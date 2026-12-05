@@ -94,6 +94,15 @@ details li b{color:var(--ink);font-weight:500}
  .pcs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
 }
 @media(max-width:600px){.tb{padding:0 9px;font-size:13px}.bar h1{font-size:19px;width:100%}.clk{font-size:17px}}
+.puzzlePlay #bUndo,.puzzlePlay #bResign,.puzzlePlay #bDraw,.puzzlePlay #bHint,
+.puzzlePlay .pcs,.puzzlePlay .record-head,.puzzlePlay #moves{display:none}
+.puzzlePlay #banner{white-space:normal;width:max-content;text-align:center}
+#puzzleList h3,#puzzleTitle{font-size:16px;color:var(--gold);margin:12px 0 6px}
+.puzzleNums{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
+.puzzleNums button{padding:0;min-height:44px}
+.puzzleActions{display:flex;gap:6px;flex-wrap:wrap}
+.puzzleActions button{min-height:44px}
+@media(max-width:420px){#setup .card{padding:14px}.puzzlePlay #stage{height:54dvh}}
 </style>
 </head>
 <body>
@@ -121,7 +130,18 @@ details li b{color:var(--ink);font-weight:500}
       <div class="pc" id="pc-b"><div class="row"><span class="dot b"></span><b>흑</b><span class="who" id="who-b"></span><span class="clk off" id="clk-b">00:00</span></div><div class="caps" id="caps-b"></div></div>
       <div class="pc" id="pc-w"><div class="row"><span class="dot w"></span><b>백</b><span class="who" id="who-w"></span><span class="clk off" id="clk-w">00:00</span></div><div class="caps" id="caps-w"></div></div>
     </div>
-    <div class="status" id="status">전투 준비 중</div>
+    <div class="status" id="status" aria-live="polite">전투 준비 중</div>
+    <section id="puzzlePanel" hidden aria-labelledby="puzzleTitle">
+      <h3 id="puzzleTitle"></h3>
+      <p id="puzzleLine" class="desc" hidden></p>
+      <div class="puzzleActions">
+        <button class="tb" id="puzzleRetry">다시 하기</button>
+        <button class="tb" id="puzzleHint">힌트</button>
+        <button class="tb" id="puzzleAnswer">정답 보기</button>
+        <button class="primary" id="puzzleNext">다음 퍼즐</button>
+        <button class="tb" id="puzzleChoose">퍼즐 고르기</button>
+      </div>
+    </section>
     <div class="record-head"><h3>기보</h3><span id="copyNote" role="status"></span><button class="tb" id="bCopy" disabled>기보 복사</button></div>
     <div id="moves"><p class="empty">아직 둔 수가 없습니다.</p></div>
     <details>
@@ -143,7 +163,8 @@ details li b{color:var(--ink);font-weight:500}
   <div class="card">
     <h2 id="setupT">새 전투 준비</h2>
     <div class="field"><span class="lbl">대결 방식</span>
-      <div class="seg" data-k="mode"><button data-v="ai">컴퓨터와 대결</button><button data-v="pvp">둘이서 (한 화면)</button></div></div>
+      <div class="seg" data-k="mode"><button data-v="ai">컴퓨터와 대결</button><button data-v="pvp">둘이서 (한 화면)</button><button data-v="puzzle">퍼즐 도전</button></div></div>
+    <section id="puzzlePicker" hidden><h2>퍼즐 고르기</h2><p id="puzzleStats"></p><div id="puzzleList"></div></section>
     <div class="field ai-only"><span class="lbl">내 진영</span>
       <div class="seg" data-k="color"><button data-v="w">백 (먼저 둠)</button><button data-v="b">흑</button><button data-v="r">무작위</button></div></div>
     <div class="field ai-only"><span class="lbl">컴퓨터 난이도</span>
@@ -494,7 +515,7 @@ const HM={last:hm(0xe2b553,.3),sel:hm(0xffd76a,.55),move:hm(0x7dffb0,.8),cap:hm(
 function addHL(sq,k,mat,y){const m=new THREE.Mesh(HG[k],mat);m.rotation.x=-Math.PI/2;const p=sqPos(sq);m.position.set(p.x,y,p.z);hlGroup.add(m)}
 function drawHL(){hlGroup.clear();
   if(lastMove){addHL(lastMove.f,'sq',HM.last,.004);addHL(lastMove.t,'sq',HM.last,.004)}
-  if(hint){addHL(hint.f,'sq',HM.hint,.006);addHL(hint.t,'sq',HM.hint,.006)}
+  if(hint){addHL(hint.f,'sq',HM.hint,.006);if(hint.t!=null)addHL(hint.t,'sq',HM.hint,.006)}
   if(started&&!gameOver&&pos.inCheck(pos.turn))addHL(pos.kingSq(pos.turn),'sq',HM.check,.008);
   if(sel>=0){addHL(sel,'sq',HM.sel,.01);if(cfg.showMoves==='1'){const seen=new Set();for(const m of legalCache)if(m.f===sel&&!seen.has(m.t)){seen.add(m.t);addHL(m.t,m.c?'ring':'dot',m.c?HM.cap:HM.move,.012)}}}}
 
@@ -543,6 +564,156 @@ let pos=Pos.start(),hist=[],legalCache=pos.legal(),sel=-1,lastMove=null,hint=nul
 let timeCtl=0;const clock={w:0,b:0};
 const FIRST_DRAW_OFFER_PLY=20;
 let evaluatingDraw=false,nextOfferPly=FIRST_DRAW_OFFER_PLY,gameDate='',decisionKind='',noticeTimer,copyTimer,hintThinking=false;
+const puzzles = `7k/8/1Q6/8/8/8/3K2R1/8 w b6h6
+8/8/8/8/6b1/8/2k5/KN4q1 b g1b1
+8/8/8/1p5R/N7/4K3/8/4k3 w h5h1
+8/8/7q/8/k3n3/8/8/3K4 b h6d2
+2k5/R7/2BK4/8/8/5n2/8/8 w a7a8
+8/8/3k4/3r4/8/1q6/1P6/K7 b d5d1
+8/8/3K4/8/Q7/8/5R2/1k6 w a4d1
+7K/5b2/8/8/5q2/8/6kN/8 b f4h6
+k4N2/2K5/8/5p2/8/8/8/7R w h1a1
+6n1/8/8/8/8/5k1q/8/6K1 b h3g2
+6k1/8/6K1/8/4nB2/3R4/8/8 w d3d8
+8/8/6P1/3k4/1q6/7r/8/K7 b h3a3
+8/8/8/8/3K1R2/3Q4/8/2k5 w d3e2 c1b1 f4f1
+8/7b/7q/1k6/8/5N2/8/K7 b h6c1 a1a2 h7g8
+1R6/8/8/3N4/p7/5K2/8/k7 w d5c3 a4a3 b8b1
+8/8/8/q7/3n4/7k/8/3K4 b a5a2 d1e1 a2e2
+1Rn4k/5K2/8/8/8/6B1/8/8 w f7g6 h8g8 b8c8
+1K6/3P4/2k5/8/8/8/4r3/2q5 b c1f4 b8c8 f4c7
+8/8/8/6R1/4K3/3Q4/8/2k5 w d3e2 c1b1 g5g1
+K7/8/3k4/1q6/5N1b/8/8/8 b d6c6 f4g6 b5b7
+k7/3K4/8/4R2N/1p6/8/8/8 w d7c7 b4b3 e5a5
+8/8/6k1/8/8/8/2q4n/6K1 b h2g4 g1h1 c2h2
+7n/7R/8/8/K7/8/3B4/1k6 w a4b3 b1a1 h7h1
+3q4/7r/5P2/8/8/6k1/8/1K6 b d8d2 b1a1 h7h1
+6k1/7p/8/4r3/3P4/8/6P1/6K1 w d4e5
+3K4/8/4N3/8/2b2R2/8/8/2k5 b c4e6
+1N4k1/8/q7/4b3/8/8/8/3K4 w b8a6
+1k6/1p6/8/8/3n4/5B2/7K/4R3 b d4f3
+7q/6k1/8/4r3/8/8/1B3P2/2K5 w b2e5
+4K3/7R/4k3/8/8/2Q5/8/b7 b a1c3`.split('\n').map(row => {
+  const [board, side, ...line] = row.split(' ');
+  return {fen: board+' '+side+' - - 0 1', side, line};
+});
+const puzzleStages = [
+  {start:0, end:12, name:'한 수 메이트'},
+  {start:12, end:24, name:'두 수 메이트'},
+  {start:24, end:30, name:'기물 따먹기'}
+];
+const puzzleStore = 'fchess.puzzles.v1';
+const validPuzzle = id => Number.isInteger(id) && id>=0 && id<puzzles.length;
+const countValue = n => Number.isSafeInteger(n) && n>=0 ? n : 0;
+function readPuzzleRecord(){
+  let data={};
+  try{data=JSON.parse(localStorage.getItem(puzzleStore))||{}}catch{}
+  const solved=new Set(Array.isArray(data.solved)?data.solved.filter(validPuzzle):[]);
+  const current=validPuzzle(data.current)?data.current:0;
+  const streak=countValue(data.streak);
+  return {solved,current,ply:data.ply===2 && puzzles[current].line.length===3?2:0,
+    streak,best:Math.max(streak,countValue(data.best)),missed:data.missed===true};
+}
+const record=readPuzzleRecord();
+let puzzle=null;
+function savePuzzleRecord(){
+  try{localStorage.setItem(puzzleStore,JSON.stringify({...record,solved:[...record.solved]}))}catch{}
+}
+function stageOf(id){return puzzleStages.find(stage=>id<stage.end)}
+function puzzleMenu(){
+  const list=$('#puzzleList');
+  list.replaceChildren();
+  for(const [i,stage] of puzzleStages.entries()){
+    const heading=document.createElement('h3');
+    const count=[...record.solved].filter(id=>id>=stage.start && id<stage.end).length;
+    heading.textContent=(i+1)+'단계 · '+stage.name+' ('+count+'/'+(stage.end-stage.start)+')';
+    const group=document.createElement('div');
+    group.className='puzzleNums';
+    for(let id=stage.start;id<stage.end;id++){
+      const button=document.createElement('button'),num=id-stage.start+1,solved=record.solved.has(id);
+      button.className='tb';button.textContent=num+(solved?' ★':'');
+      button.setAttribute('aria-label',(i+1)+'단계 '+num+'번'+(solved?' 풀이 완료':''));
+      button.onclick=()=>enterPuzzle(id,false);
+      group.append(button);
+    }
+    list.append(heading,group);
+  }
+  $('#puzzleStats').textContent='연속 정답 '+record.streak+'개 · 최고 '+record.best+'개';
+}
+function enterPuzzle(id,resume){
+  if(busy||promoOpen)return;
+  const ply=resume?record.ply:0;
+  const missed=id===record.current && record.missed;
+  record.current=id;record.ply=ply;record.missed=missed;savePuzzleRecord();
+  puzzle={id,phase:'active',demo:false};
+  $('#setup').classList.remove('show');Snd.init();startGame(ply);
+}
+function puzzleMove(){
+  const code=puzzles[puzzle.id].line[hist.length];
+  return legalCache.find(m=>sqName(m.f)+sqName(m.t)+m.pr.toLowerCase()===code);
+}
+function resetStreak(){
+  record.streak=0;record.missed=true;savePuzzleRecord();
+}
+function attemptPuzzle(m){
+  if(m===puzzleMove()){play(m);return}
+  puzzle.phase='wrong';sel=-1;hint=null;resetStreak();
+  drawHL();updateUI();statusBanner();
+}
+function puzzleTurn(){
+  const {id,demo}=puzzle,line=puzzles[id].line;
+  if(hist.length===line.length){
+    puzzle.phase=demo?'shown':'solved';
+    if(!demo && !record.solved.has(id)){
+      record.solved.add(id);
+      if(!record.missed)record.streak++;
+      record.best=Math.max(record.best,record.streak);
+    }
+    record.current=nextPuzzleId(id);record.ply=0;record.missed=false;savePuzzleRecord();
+    Snd.play(demo?'move':'win');
+  }else if(demo || hist.length===1){
+    setBanner(demo?'정답 수를 보여 드릴게요':'상대가 응수합니다');play(puzzleMove());return;
+  }else{
+    record.ply=hist.length;savePuzzleRecord();
+  }
+  drawHL();updateUI();statusBanner();
+}
+function nextPuzzleId(id){
+  for(let n=1;n<=puzzles.length;n++){
+    const next=(id+n)%puzzles.length;
+    if(!record.solved.has(next))return next;
+  }
+  return (id+1)%puzzles.length;
+}
+function puzzleMessage(){
+  if(puzzle.phase==='wrong')return '아쉬워요, 다시 해 볼까요?';
+  if(puzzle.phase==='solved')return '정답!';
+  if(puzzle.phase==='shown')return '정답 수순을 모두 보았어요';
+  const task=puzzle.id>=24?'되잡히지 않게 기물을 잡으세요!':
+    puzzle.id>=12 && !hist.length?'두 수 만에 체크메이트!':'한 수 만에 체크메이트!';
+  return sideK(pos.turn)+' 차례 · '+task;
+}
+function puzzleControls(){
+  const {phase,id}=puzzle,stage=stageOf(id),done=phase==='solved'||phase==='shown';
+  $('#puzzleTitle').textContent=stage.name+' · '+(id-stage.start+1)+'번';
+  const answer=$('#puzzleLine');
+  answer.hidden=!done;
+  answer.textContent=done?hist.map(({m})=>sideK(sideOf(m.p))+' '+sqName(m.f)+' → '+sqName(m.t)).join(' / '):'';
+  $('#puzzleHint').hidden=done;$('#puzzleAnswer').hidden=done;
+  $('#puzzleNext').hidden=!done;$('#puzzleRetry').hidden=phase!=='wrong' && phase!=='shown';
+  $$('#puzzlePanel button').forEach(button=>button.disabled=busy||promoOpen);
+  $('#status').textContent=puzzleMessage();
+}
+$('#puzzleRetry').onclick=()=>enterPuzzle(puzzle.id,false);
+$('#puzzleNext').onclick=()=>enterPuzzle(nextPuzzleId(puzzle.id),false);
+$('#puzzleHint').onclick=()=>{
+  puzzle.phase='active';sel=-1;hint={f:puzzleMove().f};
+  drawHL();updateUI();setBanner('파란 칸의 기물을 움직여 보세요 · '+sqName(hint.f));
+};
+$('#puzzleAnswer').onclick=()=>{
+  resetStreak();puzzle.phase='active';puzzle.demo=true;play(puzzleMove());
+};
+$('#puzzleChoose').onclick=()=>{cfg.mode='puzzle';syncSeg();$('#setup').classList.add('show')};
 syncAll(true);
 
 /* ---------- AI worker ---------- */
@@ -564,8 +735,8 @@ const nameOf=c=>aiColor?(c===aiColor?'컴퓨터':'나'):(c==='w'?'백':'흑');
 const sideK=c=>c==='w'?'백':'흑';
 function fmt(ms){ms=Math.max(0,ms);const s=ms/1000;if(s<10)return s.toFixed(1);const m=Math.floor(s/60),ss=Math.floor(s%60);return String(m).padStart(2,'0')+':'+String(ss).padStart(2,'0')}
 function updateClocks(){for(const c of'wb'){const el=$('#clk-'+c);el.classList.toggle('off',!timeCtl);if(timeCtl){const t=fmt(clock[c]);if(el.textContent!==t)el.textContent=t;el.classList.toggle('low',clock[c]<20000)}}}
-function humanTurn(){return started&&!gameOver&&!evaluatingDraw&&pos.turn!==aiColor}
-function canDecide(){return humanTurn()&&!busy&&!thinking&&!hintThinking&&!promoOpen}
+function humanTurn(){return (!puzzle || (puzzle.phase==='active' && !puzzle.demo))&&started&&!gameOver&&!evaluatingDraw&&pos.turn!==aiColor}
+function canDecide(){return !puzzle&&humanTurn()&&!busy&&!thinking&&!hintThinking&&!promoOpen}
 function finalAgreement(){return gameOver&&['resign','agreement'].includes(gameOver.kind)}
 function updateUI(){
   for(const c of'wb'){$('#pc-'+c).classList.toggle('on',started&&!gameOver&&pos.turn===c);
@@ -587,8 +758,9 @@ function updateUI(){
   $('#bCopy').disabled=!started||busy;
   $('#bNew').disabled=busy;
   $('#startBtn').disabled=busy;
+  if(puzzle)puzzleControls();
   updateClocks()}
-function statusBanner(){if(!started)return;if(gameOver){setBanner(gameOver.title);return}
+function statusBanner(){if(!started)return;if(puzzle){setBanner(puzzleMessage(),puzzle.phase==='wrong'?'warn':'');return}if(gameOver){setBanner(gameOver.title);return}
   const chk=pos.inCheck(pos.turn);
   if(aiColor&&pos.turn===aiColor)setBanner('<span class="spin"></span>컴퓨터가 수를 고민하는 중…');
   else setBanner((aiColor?'당신의 차례':sideK(pos.turn)+'의 차례')+(chk?' · 체크!':'')+(sel<0?' — 기물을 눌러 선택하세요':''),chk?'warn':'')}
@@ -678,7 +850,7 @@ async function play(m){busy=true;sel=-1;hint=null;drawHL();cancelHint();clearTim
   finally{skipping=false}
   if(camMode==='cine'){camMode='orbit'}
   syncAll(false);lastMove={f:m.f,t:m.t};busy=false;nextTurn()}
-function nextTurn(){legalCache=pos.legal();const st=pos.status();
+function nextTurn(){legalCache=pos.legal();if(puzzle){puzzleTurn();return}const st=pos.status();
   if(st){const loser=pos.turn,winner=loser==='w'?'b':'w';endGame(st,st==='mate'?winner:null);return}
   drawHL();updateUI();statusBanner();
   if(pos.inCheck(pos.turn))Snd.play('check');
@@ -709,15 +881,23 @@ function endGame(kind,winner){reqId++;thinking=false;evaluatingDraw=false;sel=-1
   Snd.play(!winner?'draw':(!aiColor||winner===humanColor)?'win':'lose');
   if(kind==='mate'){const K=meshes[pos.kingSq(pos.turn)];if(K)anim(.9,k=>{K.rotation.x=-1.35*k;K.position.y=.12*k},ease.out)}
   setTimeout(()=>{if(gameOver===result){$('#overT').textContent=title;$('#overD').textContent=desc;$('#overM').classList.add('show')}},1100)}
-function startGame(){cancelThink();reqId++;cancelHint();
+function startGame(resumePly=0){cancelThink();reqId++;cancelHint();
   const today=new Date();gameDate=[today.getFullYear(),today.getMonth()+1,today.getDate()].map(n=>String(n).padStart(2,'0')).join('.');
   evaluatingDraw=false;nextOfferPly=FIRST_DRAW_OFFER_PLY;clearTimeout(noticeTimer);clearTimeout(copyTimer);$('#copyNote').textContent='';
-  pos=Pos.start();hist=[];sel=-1;lastMove=null;hint=null;gameOver=null;started=true;busy=false;thinking=false;
+  document.body.classList.toggle('puzzlePlay',!!puzzle);$('#puzzlePanel').hidden=!puzzle;
+  pos=puzzle?Pos.fromFen(puzzles[puzzle.id].fen):Pos.start();hist=[];sel=-1;lastMove=null;hint=null;gameOver=null;started=true;busy=false;thinking=false;
   humanColor=cfg.color==='r'?(Math.random()<.5?'w':'b'):cfg.color;aiColor=cfg.mode==='ai'?(humanColor==='w'?'b':'w'):null;
-  timeCtl=+cfg.time*60000;clock.w=clock.b=timeCtl;
-  syncAll(true);rotateTo(aiColor?(humanColor==='w'?0:Math.PI):0,1.2);
+  if(puzzle){
+    humanColor=pos.turn;aiColor=null;
+    for(let i=0;i<resumePly;i++){
+      legalCache=pos.legal();const m=puzzleMove();
+      hist.push({m,san:toSan(m,legalCache)});pos.make(m);lastMove=m;
+    }
+  }
+  timeCtl=puzzle?0:+cfg.time*60000;clock.w=clock.b=timeCtl;
+  syncAll(true);rotateTo((puzzle||aiColor)?(humanColor==='w'?0:Math.PI):0,1.2);
   $('#setupClose').classList.remove('hidden');Snd.play('start');nextTurn()}
-function undo(){if(!started||busy||evaluatingDraw||finalAgreement()||!hist.length)return;
+function undo(){if(puzzle||!started||busy||evaluatingDraw||finalAgreement()||!hist.length)return;
   let n=1;if(aiColor&&!thinking&&pos.turn===humanColor)n=2;if(gameOver&&aiColor&&pos.turn!==humanColor)n=1;
   if(n>hist.length)n=hist.length;if(aiColor&&n===1&&hist.length===1&&sideOf(hist[0].m.p)===aiColor)return;
   cancelThink();reqId++;cancelHint();thinking=false;
@@ -741,7 +921,7 @@ function pick(cx,cy){const r=renderer.domElement.getBoundingClientRect();ndc.set
   return ps>=0?ps:bs}
 async function clickSq(sq){if(!humanTurn()||busy||promoOpen||sq<0){if(sq<0&&sel>=0){sel=-1;drawHL();statusBanner()}return}
   if(sel>=0){const ms=legalCache.filter(m=>m.f===sel&&m.t===sq);
-    if(ms.length){let m=ms[0];if(ms.length>1){const c=await askPromo();if(!c||!humanTurn())return;m=ms.find(x=>lower(x.pr)===c)||ms[0]}play(m);return}}
+    if(ms.length){let m=ms[0];if(ms.length>1){const c=await askPromo();if(!c||!humanTurn())return;m=ms.find(x=>lower(x.pr)===c)||ms[0]}if(puzzle)attemptPuzzle(m);else play(m);return}}
   const p=pos.b[sq];
   if(p&&sideOf(p)===pos.turn&&sq!==sel){sel=sq;Snd.play('select')}else sel=-1;
   drawHL();statusBanner()}
@@ -804,10 +984,15 @@ async function copyPgn(){
 $('#bResign').onclick=()=>askDecision('resign');$('#bDraw').onclick=offerDraw;$('#bCopy').onclick=copyPgn;
 function syncSeg(){$$('.seg').forEach(s=>{const k=s.dataset.k;s.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===String(cfg[k]))))});
   $$('.ai-only').forEach(el=>el.classList.toggle('hidden',cfg.mode!=='ai'));$$('.pvp-only').forEach(el=>el.classList.toggle('hidden',cfg.mode!=='pvp'));
+  const choosing=cfg.mode==='puzzle';
+  $('#puzzlePicker').hidden=!choosing;
+  for(const k of ['time','cine','showMoves'])$('.seg[data-k="'+k+'"]').closest('.field').classList.toggle('hidden',choosing);
+  $('#startBtn').textContent=choosing?'이어서 풀기':'전투 시작';
+  if(choosing)puzzleMenu();
   $('#lvDesc').textContent=LVDESC[cfg.level];
   $('#bSfx').setAttribute('aria-pressed',String(cfg.sfx==='1'));$('#bMus').setAttribute('aria-pressed',String(cfg.music==='1'));$('#bCine').setAttribute('aria-pressed',String(cfg.cine==='1'))}
 $$('.seg').forEach(s=>s.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cfg[s.dataset.k]=b.dataset.v;saveCfg();syncSeg();Snd.play('select');if(s.dataset.k==='showMoves')drawHL()}));
-$('#startBtn').onclick=()=>{$('#setup').classList.remove('show');Snd.init();startGame()};
+$('#startBtn').onclick=()=>{if(cfg.mode==='puzzle'){enterPuzzle(record.current,true);return}puzzle=null;$('#setup').classList.remove('show');Snd.init();startGame()};
 $('#setupClose').onclick=()=>$('#setup').classList.remove('show');
 $('#bNew').onclick=()=>{syncSeg();$('#setup').classList.add('show')};
 $('#overNew').onclick=()=>{$('#overM').classList.remove('show');syncSeg();$('#setup').classList.add('show')};
