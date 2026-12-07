@@ -36,6 +36,11 @@ dialog::backdrop{background:#090714bd}
 #stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
 #banner{position:absolute;top:12px;left:50%;transform:translateX(-50%);padding:8px 16px;border-radius:999px;background:rgba(14,12,25,.78);border:1px solid var(--line);font-weight:500;pointer-events:none;white-space:nowrap;max-width:92%;overflow:hidden;text-overflow:ellipsis;transition:opacity .2s}
 #banner.warn{border-color:var(--red);color:#ffd2c8}
+#banner.with-piece{width:max-content;white-space:normal;text-align:center;border-radius:14px;line-height:1.35;word-break:keep-all}
+#pieceInfo{font-size:14px}
+.puzzlePlay #pieceInfo{display:block}
+#pieceLabel{position:absolute;pointer-events:none;white-space:nowrap;background:#171321;color:var(--ink);border:1px solid var(--gold);border-radius:8px;padding:2px 8px;font-size:12px}
+#pieceLabel b{font-size:15px;color:var(--gold)}
 #banner.cine{border-color:var(--gold);color:var(--gold)}
 #loadmsg{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);text-align:center;padding:24px}
 .spin{display:inline-block;width:12px;height:12px;border:2px solid var(--gold);border-right-color:transparent;border-radius:50%;animation:sp 0.8s linear infinite;margin-right:8px;vertical-align:-1px}
@@ -123,7 +128,8 @@ details li b{color:var(--ink);font-weight:500}
 <main class="grid">
   <section id="stage" aria-label="3D 체스판">
     <div id="loadmsg">전장을 준비하는 중…</div>
-    <div id="banner">기물을 눌러 선택하세요</div>
+    <div id="banner"><span id="turnInfo">기물을 눌러 선택하세요</span><span id="pieceInfo"></span></div>
+    <div id="pieceLabel" hidden><b></b> · <span></span></div>
   </section>
   <aside class="panel">
     <div class="pcs">
@@ -657,7 +663,7 @@ function resetStreak(){
 }
 function attemptPuzzle(m){
   if(m===puzzleMove()){play(m);return}
-  puzzle.phase='wrong';sel=-1;hint=null;resetStreak();
+  puzzle.phase='wrong';sel=-1;showPiece(-1);hint=null;resetStreak();
   drawHL();updateUI();statusBanner();
 }
 function puzzleTurn(){
@@ -707,7 +713,7 @@ function puzzleControls(){
 $('#puzzleRetry').onclick=()=>enterPuzzle(puzzle.id,false);
 $('#puzzleNext').onclick=()=>enterPuzzle(nextPuzzleId(puzzle.id),false);
 $('#puzzleHint').onclick=()=>{
-  puzzle.phase='active';sel=-1;hint={f:puzzleMove().f};
+  puzzle.phase='active';sel=-1;showPiece(-1);hint={f:puzzleMove().f};
   drawHL();updateUI();setBanner('파란 칸의 기물을 움직여 보세요 · '+sqName(hint.f));
 };
 $('#puzzleAnswer').onclick=()=>{
@@ -730,7 +736,35 @@ function cancelThink(){if(worker&&pend.size){worker.terminate();pend.clear();wor
 
 /* ---------- UI helpers ---------- */
 const banner=$('#banner');
-function setBanner(html,cls){banner.innerHTML=html;banner.className=cls||''}
+const pieceDetails={
+  p:['폰','병사','앞으로 한 칸(처음엔 두 칸까지), 잡을 땐 대각선 앞으로'],
+  n:['나이트','기사','L자로 뛰고, 다른 기물을 뛰어넘어요'],
+  b:['비숍','마법사','대각선으로 원하는 만큼'],
+  r:['룩','돌 골렘','가로·세로로 원하는 만큼'],
+  q:['퀸','마법 여왕','가로·세로·대각선 어디로든 원하는 만큼'],
+  k:['킹','대검의 왕','어느 쪽으로든 한 칸. 잡히면 안 돼요']
+};
+const label=$('#pieceLabel'),pieceInfo=$('#pieceInfo'),turnInfo=$('#turnInfo'),labelPoint=V();
+let viewed=-1,labelHeight=0;
+function showPiece(sq){
+  viewed=sq;label.hidden=sq<0;banner.classList.toggle('with-piece',sq>=0);
+  if(sq<0){pieceInfo.textContent='';return}
+  const p=pos.b[sq],[name,role,move]=pieceDetails[lower(p)];
+  const who=sq===sel?'고른 기물':sideOf(p)===(aiColor?humanColor:pos.turn)?'내 기물':'상대 기물';
+  label.querySelector('b').textContent=name;label.querySelector('span').textContent=role;
+  pieceInfo.textContent=(puzzle?'':' · ')+who+': '+name+' · '+role+' — '+move;
+  const g=meshes[sq];
+  labelHeight=(new THREE.Box3().setFromObject(g).max.y-g.position.y)/g.scale.y;
+}
+function positionLabel(){
+  if(viewed<0)return;
+  const g=meshes[viewed],w=stage.clientWidth,h=stage.clientHeight;
+  labelPoint.set(0,labelHeight,0).applyMatrix4(g.matrixWorld).project(camera);
+  const x=(1+labelPoint.x)*w/2-label.offsetWidth/2,y=(1-labelPoint.y)*h/2-label.offsetHeight-4;
+  label.style.left=Math.max(4,Math.min(w-label.offsetWidth-4,x))+'px';
+  label.style.top=Math.max(4,Math.min(h-label.offsetHeight-4,Math.max(banner.offsetTop+banner.offsetHeight+3,y)))+'px';
+}
+function setBanner(html,cls){turnInfo.innerHTML=html;banner.className=cls||'';banner.classList.toggle('with-piece',viewed>=0)}
 const nameOf=c=>aiColor?(c===aiColor?'컴퓨터':'나'):(c==='w'?'백':'흑');
 const sideK=c=>c==='w'?'백':'흑';
 function fmt(ms){ms=Math.max(0,ms);const s=ms/1000;if(s<10)return s.toFixed(1);const m=Math.floor(s/60),ss=Math.floor(s%60);return String(m).padStart(2,'0')+':'+String(ss).padStart(2,'0')}
@@ -763,7 +797,7 @@ function updateUI(){
 function statusBanner(){if(!started)return;if(puzzle){setBanner(puzzleMessage(),puzzle.phase==='wrong'?'warn':'');return}if(gameOver){setBanner(gameOver.title);return}
   const chk=pos.inCheck(pos.turn);
   if(aiColor&&pos.turn===aiColor)setBanner('<span class="spin"></span>컴퓨터가 수를 고민하는 중…');
-  else setBanner((aiColor?'당신의 차례':sideK(pos.turn)+'의 차례')+(chk?' · 체크!':'')+(sel<0?' — 기물을 눌러 선택하세요':''),chk?'warn':'')}
+  else setBanner((aiColor?'당신의 차례':sideK(pos.turn)+'의 차례')+(chk?' · 체크!':'')+(viewed<0?' — 기물을 눌러 선택하세요':''),chk?'warn':'')}
 
 function toSan(m,legal){let s;
   if(m.fl==='k')s='O-O';else if(m.fl==='q')s='O-O-O';
@@ -841,7 +875,7 @@ async function animPromote(sq,np){const old=meshes[sq],p=sqPos(sq);Snd.play('pro
   await anim(.5,k=>g.scale.setScalar(Math.max(.01,ease.back(k))),ease.lin)}
 
 /* ---------- game flow ---------- */
-async function play(m){busy=true;sel=-1;hint=null;drawHL();cancelHint();clearTimeout(noticeTimer);updateUI();
+async function play(m){busy=true;sel=-1;showPiece(-1);hint=null;drawHL();cancelHint();clearTimeout(noticeTimer);updateUI();
   const san=toSan(m,legalCache);hist.push({m,san,clk:{w:clock.w,b:clock.b}});
   try{const capSq=m.fl==='e'?m.t+(m.p==='P'?-8:8):m.c?m.t:-1;
     if(capSq>=0)await animCapture(m,capSq,cfg.cine==='1');else await animMove(m);
@@ -867,7 +901,7 @@ async function doHint(){if(!humanTurn()||busy||hintThinking)return;const id=++hi
   const m=legalCache.find(x=>x.f===r.f&&x.t===r.t&&(x.pr||'')===(r.pr||''));if(!m)return;
   hint={f:m.f,t:m.t};drawHL();setBanner('추천 수: '+fig(toSan(m,legalCache)))}
 const TITLES={mate:'체크메이트!',stalemate:'스테일메이트 — 무승부',fifty:'50수 규칙 — 무승부',threefold:'같은 국면 3회 반복 — 무승부',material:'남은 기물로는 체크메이트 불가 — 무승부',time:'시간 초과!'};
-function endGame(kind,winner){reqId++;thinking=false;evaluatingDraw=false;sel=-1;cancelHint();clearTimeout(noticeTimer);
+function endGame(kind,winner){reqId++;thinking=false;evaluatingDraw=false;sel=-1;showPiece(-1);cancelHint();clearTimeout(noticeTimer);
   if($('#decision').open)$('#decision').close('no');
   if(promoOpen){$('#promoM').classList.remove('show');promoOpen=false;promoRes(null);promoRes=null}
   let title=TITLES[kind],desc='';
@@ -881,7 +915,7 @@ function endGame(kind,winner){reqId++;thinking=false;evaluatingDraw=false;sel=-1
   Snd.play(!winner?'draw':(!aiColor||winner===humanColor)?'win':'lose');
   if(kind==='mate'){const K=meshes[pos.kingSq(pos.turn)];if(K)anim(.9,k=>{K.rotation.x=-1.35*k;K.position.y=.12*k},ease.out)}
   setTimeout(()=>{if(gameOver===result){$('#overT').textContent=title;$('#overD').textContent=desc;$('#overM').classList.add('show')}},1100)}
-function startGame(resumePly=0){cancelThink();reqId++;cancelHint();
+function startGame(resumePly=0){showPiece(-1);cancelThink();reqId++;cancelHint();
   const today=new Date();gameDate=[today.getFullYear(),today.getMonth()+1,today.getDate()].map(n=>String(n).padStart(2,'0')).join('.');
   evaluatingDraw=false;nextOfferPly=FIRST_DRAW_OFFER_PLY;clearTimeout(noticeTimer);clearTimeout(copyTimer);$('#copyNote').textContent='';
   document.body.classList.toggle('puzzlePlay',!!puzzle);$('#puzzlePanel').hidden=!puzzle;
@@ -900,7 +934,7 @@ function startGame(resumePly=0){cancelThink();reqId++;cancelHint();
 function undo(){if(puzzle||!started||busy||evaluatingDraw||finalAgreement()||!hist.length)return;
   let n=1;if(aiColor&&!thinking&&pos.turn===humanColor)n=2;if(gameOver&&aiColor&&pos.turn!==humanColor)n=1;
   if(n>hist.length)n=hist.length;if(aiColor&&n===1&&hist.length===1&&sideOf(hist[0].m.p)===aiColor)return;
-  cancelThink();reqId++;cancelHint();thinking=false;
+  showPiece(-1);cancelThink();reqId++;cancelHint();thinking=false;
   let clk=null;for(let i=0;i<n;i++){const h=hist.pop();pos.unmake();clk=h.clk}
   if(clk){clock.w=clk.w;clock.b=clk.b}
   gameOver=null;sel=-1;hint=null;const l=hist[hist.length-1];lastMove=l?{f:l.m.f,t:l.m.t}:null;
@@ -908,7 +942,7 @@ function undo(){if(puzzle||!started||busy||evaluatingDraw||finalAgreement()||!hi
 
 /* ---------- promotion ---------- */
 let promoRes=null;
-function askPromo(){promoOpen=true;$('#promoM').classList.add('show');return new Promise(r=>promoRes=r)}
+function askPromo(){showPiece(-1);promoOpen=true;$('#promoM').classList.add('show');return new Promise(r=>promoRes=r)}
 $$('#promoM button').forEach(b=>b.onclick=()=>{$('#promoM').classList.remove('show');promoOpen=false;const r=promoRes;promoRes=null;if(r)r(b.dataset.p)});
 
 /* ---------- input ---------- */
@@ -918,12 +952,19 @@ function pick(cx,cy){const r=renderer.domElement.getBoundingClientRect();ndc.set
   if(hits.length){let o=hits[0].object;while(o&&o.parent!==pieceRoot)o=o.parent;ps=meshes.indexOf(o)}
   const h2=ray.intersectObject(boardPlane);if(h2.length){const p=h2[0].point,f=Math.floor(p.x+4),rk=Math.floor(4-p.z);if(f>=0&&f<8&&rk>=0&&rk<8)bs=rk*8+f}
   if(sel>=0&&bs>=0&&legalCache.some(m=>m.f===sel&&m.t===bs)&&!(ps>=0&&legalCache.some(m=>m.f===sel&&m.t===ps)))return bs;
+  if(ps>=0&&sideOf(pos.b[ps])!==pos.turn)return ps;
   return ps>=0?ps:bs}
-async function clickSq(sq){if(!humanTurn()||busy||promoOpen||sq<0){if(sq<0&&sel>=0){sel=-1;drawHL();statusBanner()}return}
+async function clickSq(sq){
+  if(busy||promoOpen)return;
+  const p=pos.b[sq];
+  if(!humanTurn()){
+    if(thinking&&!gameOver){showPiece(p?sq:-1);statusBanner()}
+    return
+  }
   if(sel>=0){const ms=legalCache.filter(m=>m.f===sel&&m.t===sq);
     if(ms.length){let m=ms[0];if(ms.length>1){const c=await askPromo();if(!c||!humanTurn())return;m=ms.find(x=>lower(x.pr)===c)||ms[0]}if(puzzle)attemptPuzzle(m);else play(m);return}}
-  const p=pos.b[sq];
   if(p&&sideOf(p)===pos.turn&&sq!==sel){sel=sq;Snd.play('select')}else sel=-1;
+  showPiece(p&&(sel>=0||sideOf(p)!==pos.turn)?sq:-1);
   drawHL();statusBanner()}
 const cv=renderer.domElement,ptrs=new Map();let drag=null,pinch0=0,zoom0=1;
 cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
@@ -938,10 +979,10 @@ const endPtr=e=>{const had=ptrs.delete(e.pointerId);if(!had)return;
     if(click){if(busy&&camMode==='cine'){skipping=true;return}clickSq(pick(e.clientX,e.clientY))}}};
 cv.addEventListener('pointerup',endPtr);cv.addEventListener('pointercancel',e=>{ptrs.delete(e.pointerId);drag=null});
 cv.addEventListener('wheel',e=>{e.preventDefault();orbit.zoom=Math.min(1.5,Math.max(.55,orbit.zoom*(1+e.deltaY*.001)))},{passive:false});
-let hvT=0;function hover(e){const now=performance.now();if(now-hvT<50)return;hvT=now;if(!humanTurn()||busy){cv.style.cursor=busy&&camMode==='cine'?'pointer':'grab';return}
-  const s=pick(e.clientX,e.clientY);const ok=s>=0&&((pos.b[s]&&sideOf(pos.b[s])===pos.turn)||(sel>=0&&legalCache.some(m=>m.f===sel&&m.t===s)));cv.style.cursor=ok?'pointer':'grab'}
+let hvT=0;function hover(e){const now=performance.now();if(now-hvT<50)return;hvT=now;if((!humanTurn()&&!thinking)||busy||promoOpen){cv.style.cursor=busy&&camMode==='cine'?'pointer':'grab';return}
+  const s=pick(e.clientX,e.clientY);const ok=s>=0&&(pos.b[s]||(sel>=0&&legalCache.some(m=>m.f===sel&&m.t===s)));cv.style.cursor=ok?'pointer':'grab'}
 document.addEventListener('keydown',e=>{if(busy&&camMode==='cine'&&(e.key===' '||e.key==='Enter'||e.key==='Escape')){skipping=true;e.preventDefault();return}
-  if(e.key==='Escape'&&sel>=0){sel=-1;drawHL();statusBanner()}});
+  if(e.key==='Escape'&&!busy&&!promoOpen&&viewed>=0){sel=-1;showPiece(-1);drawHL();statusBanner()}});
 
 /* ---------- toolbar & setup ---------- */
 function askDecision(kind){
@@ -1027,7 +1068,7 @@ function loop(now){requestAnimationFrame(loop);const rdt=Math.min(1,Math.max(0,(
   if(!started&&camMode==='orbit'&&!drag)orbit.theta+=dt*.08;
   if(camMode==='orbit'){orbitPos(camera.position);camLook.copy(orbit.target)}else{camera.position.copy(cine.pos);camLook.copy(cine.look)}
   if(shakeAmp>.001){camera.position.add(tmpV.set(rand(-1,1),rand(-1,1),rand(-1,1)).multiplyScalar(shakeAmp));shakeAmp*=Math.pow(.004,dt)}
-  camera.lookAt(camLook);const r0=performance.now();renderer.render(scene,camera);perfAcc+=performance.now()-r0;perfN++;
+  camera.lookAt(camLook);const r0=performance.now();renderer.render(scene,camera);perfAcc+=performance.now()-r0;perfN++;positionLabel();
   if(perfN===90){if(perfAcc/perfN>20&&quality>0){quality--;if(quality===1)renderer.setPixelRatio(1);else{renderer.shadowMap.enabled=false;scene.traverse(o=>{if(o.material)[].concat(o.material).forEach(m=>m.needsUpdate=true)})}resize()}perfAcc=0;perfN=0}}
 requestAnimationFrame(loop);
 
