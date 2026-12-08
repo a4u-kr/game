@@ -161,7 +161,7 @@ details li b{color:var(--ink);font-weight:500}
       <symbol id="flat-p" viewBox="0 0 48 48"><path d="M20 22a8 8 0 1 1 8 0l2 4-3 2q0 7 7 9l2 4H12l2-4q7-2 7-9l-3-2z"/></symbol>
     </defs></svg>
     <div id="banner"><span id="turnInfo">기물을 눌러 선택하세요</span><span id="pieceInfo"></span></div>
-    <div id="pieceLabel" hidden><b></b> · <span></span></div>
+    <div id="pieceLabel" hidden><b></b><span></span></div>
   </section>
   <aside class="panel">
     <div class="pcs">
@@ -196,7 +196,7 @@ details li b{color:var(--ink);font-weight:500}
     <div class="field"><span class="lbl">대결 방식</span>
       <div class="seg" data-k="mode"><button data-v="ai">컴퓨터와 대결</button><button data-v="pvp">둘이서 (한 화면)</button><button data-v="puzzle">퍼즐 도전</button></div></div>
     <div class="field"><span class="lbl">스킨</span>
-      <div class="seg" data-k="skin"><button data-v="fantasy">판타지</button><button data-v="war">현대 전쟁</button></div></div>
+      <div class="seg" data-k="skin"><button data-v="classic">기본</button><button data-v="fantasy">판타지</button><button data-v="war">현대 전쟁</button></div></div>
     <section id="puzzlePicker" hidden><h2>퍼즐 고르기</h2><p id="puzzleStats"></p><div id="puzzleList"></div></section>
     <div class="field ai-only"><span class="lbl">내 진영</span>
       <div class="seg" data-k="color"><button data-v="w">백 (먼저 둠)</button><button data-v="b">흑</button><button data-v="r">무작위</button></div></div>
@@ -391,6 +391,8 @@ const Snd={ctx:null,
     this.env(g,t,.005,vol,dur);s.connect(f);f.connect(g);g.connect(this.sfx);s.start(t,Math.random());s.stop(t+dur+.05)},
   play(n){if(!this.ctx||cfg.sfx!=='1')return;const T=this.tone.bind(this),N=this.noise.bind(this);
     switch(n){
+      case 'woodMove':T(620,'sine',.055,.24,0,260);N(.018,.12,'bandpass',1500);break;
+      case 'woodHit':T(840,'triangle',.065,.27,0,340);N(.025,.22,'bandpass',2100);break;
       case 'select':T(880,'triangle',.07,.12);break;
       case 'move':N(.12,.3,'lowpass',700);T(150,'sine',.14,.35,0,70);break;
       case 'step':for(let i=0;i<3;i++)N(.05,.12,'lowpass',500,i*.11);break;
@@ -983,6 +985,79 @@ SKINS.war={
     if(D){await anim(.24,k=>D.scale.setScalar(1-k));pieceRoot.remove(D)}
   }
 };
+// Profiles are shared by both armies and reused when the board is rebuilt.
+function turnedWood(kind,profile){
+  GEO['classic'+kind]=new THREE.LatheGeometry(profile.map(([r,y])=>new THREE.Vector2(r,y)),32);
+}
+const foot=[[.30,.095],[.33,.12],[.32,.15],[.26,.17],[.26,.20],[.22,.22]];
+function stem(kind,neck,collar,top){
+  turnedWood(kind,[...foot,[.17,.28],[.11,neck],[.14,collar-.04],[.22,collar],
+    [.21,collar+.04],[.15,collar+.06],...top]);
+}
+stem('p',.34,.40,[[.10,.48],[0,.48]]);
+turnedWood('r',[...foot,[.21,.29],[.19,.57],[.24,.60],[.27,.65],[.27,.71],[.19,.71],[.19,.68],[0,.68]]);
+turnedWood('n',[...foot,[.20,.25],[.24,.28],[.22,.32],[0,.32]]);
+stem('b',.48,.58,[[.11,.67],[0,.67]]);
+stem('q',.53,.70,[[.13,.79],[.18,.85],[.23,.99],[.21,1.02],[0,1.02]]);
+stem('k',.61,.78,[[.13,.89],[.20,.94],[.18,1.02],[.09,1.06],[0,1.06]]);
+// A wedge cut into the outline leaves daylight in the bishop's mitre.
+const mitre=new THREE.Shape();
+mitre.moveTo(0,.64);
+mitre.quadraticCurveTo(-.32,.73,0,1.03);
+mitre.lineTo(.073,.95);mitre.lineTo(-.055,.77);mitre.lineTo(.112,.90);
+mitre.quadraticCurveTo(.26,.73,0,.64);
+GEO.classicMitre=new THREE.ExtrudeGeometry(mitre,{depth:.13,bevelThickness:.014,bevelSize:.012,bevelSegments:2});
+function woodSet(body,rim){
+  const base=std(body,.38,0);
+  return {base,trim:std(rim,.4,0)};
+}
+SKINS.classic={
+  materials:{w:woodSet(0xf2cc92,0xc48c50),b:woodSet(0x603720,0x422519)},
+  buildModel(t,g,M,A){
+    A('classic'+t,M.base,[0,0,0],[1,1,1]);
+    if(t==='p')A('sph',M.base,[0,.56,0],[.31,.31,.31]);
+    if(t==='r')for(let i=0;i<6;i++){
+      const a=i*Math.PI/3;
+      A('box',M.base,[.217*Math.sin(a),.75,.217*Math.cos(a)],[.15,.10,.09],[0,a,0]);
+    }
+    if(t==='n'){
+      A('sph',M.base,[0,.56,-.04],[.29,.61,.37],[.23,0,0]);
+      A('sph',M.trim,[0,.61,-.16],[.16,.52,.18],[.23,0,0]);
+      A('sph',M.base,[0,.78,.082],[.25,.26,.36]);
+      A('sph',M.base,[0,.73,.21],[.19,.18,.29],[.38,0,0]);
+      for(const x of [-.072,.072])A('cone',M.base,[x,.91,-.015],[.09,.18,.11],[-.15,0,0]);
+    }
+    if(t==='b'){
+      A('classicMitre',M.base,[0,0,-.065],[1,1,1]);
+      A('sph',M.base,[0,1.055,0],[.09,.09,.09]);
+    }
+    if(t==='q'){
+      for(let i=0;i<8;i++){
+        const a=i*Math.PI/4;
+        A('sph',M.base,[.205*Math.sin(a),1.045,.205*Math.cos(a)],[.092,.11,.092]);
+      }
+      A('sph',M.base,[0,1.07,0],[.16,.19,.16]);
+    }
+    if(t==='k'){
+      A('box',M.base,[0,1.16,0],[.085,.27,.085]);
+      A('box',M.base,[0,1.20,0],[.245,.075,.085]);
+    }
+  },
+  walk(g,a,b,kind,duration=.32){return anim(duration,k=>g.position.lerpVectors(a,b,k))},
+  castleWalkKind:'r',
+  async capture(A,D,a,d,b){
+    const contact=d.clone().addScaledVector(a.clone().sub(d).normalize(),.68);
+    classicCaptureActive=true;
+    try{
+      setBanner('화면을 누르면 건너뛰기','cine');
+      await this.walk(A,a,contact,null,.30);
+      if(!skipping)Snd.play('woodHit');
+      await Promise.all([anim(.16,k=>D.scale.setScalar(1-k)),this.walk(A,contact,b,null,.25)]);
+      pieceRoot.remove(D);
+    }finally{classicCaptureActive=false}
+  }
+};
+let classicCaptureActive=false;
 function skinName(name){return typeof name==='string'&&Object.prototype.hasOwnProperty.call(SKINS,name)?name:'fantasy'}
 cfg.skin=skinName(cfg.skin);
 cfg.warTeam='olive';
@@ -1273,11 +1348,12 @@ const pieceDetails={
 const label=$('#pieceLabel'),pieceInfo=$('#pieceInfo'),turnInfo=$('#turnInfo'),labelPoint=V();
 let viewed=-1,labelHeight=0;
 function drawPieceGuide(){
-  document.title=$('h1').textContent=cfg.skin==='war'?'현대 전쟁 체스':'판타지 체스';
+  document.title=$('h1').textContent=cfg.skin==='classic'?'체스':cfg.skin==='war'?'현대 전쟁 체스':'판타지 체스';
   const list=$('#pieceGuide');list.replaceChildren();
   for(const [kind,[name]] of Object.entries(pieceDetails)){
     const item=document.createElement('li'),title=document.createElement('b');
-    title.textContent=name;item.append(title,' '+SKIN.pieces[kind].guide);list.append(item);
+    const guide=SKIN===SKINS.classic?pieceDetails[kind][1]:SKIN.pieces[kind].guide;
+    title.textContent=name;item.append(title,' '+guide);list.append(item);
   }
 }
 drawPieceGuide();
@@ -1288,10 +1364,11 @@ function setSkin(name){
 function showPiece(sq){
   viewed=sq;label.hidden=sq<0;banner.classList.toggle('with-piece',sq>=0);
   if(sq<0){pieceInfo.textContent='';return}
-  const p=pos.b[sq],kind=lower(p),[name,move]=pieceDetails[kind],role=SKIN.pieces[kind].role;
+  const p=pos.b[sq],kind=lower(p),[name,move]=pieceDetails[kind],role=SKIN.pieces?.[kind].role;
   const who=sq===sel?'고른 기물':sideOf(p)===(aiColor?humanColor:pos.turn)?'내 기물':'상대 기물';
-  label.querySelector('b').textContent=name;label.querySelector('span').textContent=role;
-  pieceInfo.textContent=(puzzle?'':' · ')+who+': '+name+' · '+role+' — '+move;
+  const suffix=role?' · '+role:'',roleLabel=label.querySelector('span');
+  label.querySelector('b').textContent=name;roleLabel.textContent=suffix;roleLabel.hidden=!role;
+  pieceInfo.textContent=(puzzle?'':' · ')+who+': '+name+suffix+' — '+move;
   if(isFlat())return;
   const g=meshes[sq];
   labelHeight=(new THREE.Box3().setFromObject(g).max.y-g.position.y)/g.scale.y;
@@ -1358,10 +1435,12 @@ function toSan(m,legal){let s;
 const faceAngle=(a,b)=>Math.atan2(b.x-a.x,b.z-a.z);
 function turnTo(g,ang,d=.2){const a0=g.rotation.y,da=((ang-a0)%(2*Math.PI)+3*Math.PI)%(2*Math.PI)-Math.PI;if(Math.abs(da)<.01)return Promise.resolve();return anim(d,k=>g.rotation.y=a0+da*k)}
 async function animMove(m){const A=meshes[m.f],a=sqPos(m.f),b=sqPos(m.t),kind=lower(m.p);
-  await turnTo(A,faceAngle(a,b),.15);Snd.play(SKIN.moveSound(kind));
+  if(SKIN!==SKINS.classic){await turnTo(A,faceAngle(a,b),.15);Snd.play(SKIN.moveSound(kind))}
   const jobs=[SKIN.walk(A,a,b,kind)];
   if(m.fl==='k'||m.fl==='q'){const rf=m.fl==='k'?m.f+3:m.f-4,rt=m.fl==='k'?m.f+1:m.f-1,R=meshes[rf];if(R)jobs.push(SKIN.walk(R,sqPos(rf),sqPos(rt),SKIN.castleWalkKind,.6));meshes[rt]=R;meshes[rf]=null}
-  await Promise.all(jobs);Snd.play('move');burst(b.clone().setY(.05),{n:10,color:0xbba98a,speed:.9,life:.5,size:.2,up:.3});
+  await Promise.all(jobs);
+  if(SKIN===SKINS.classic)Snd.play('woodMove');
+  else{Snd.play('move');burst(b.clone().setY(.05),{n:10,color:0xbba98a,speed:.9,life:.5,size:.2,up:.3})}
   meshes[m.t]=A;meshes[m.f]=null;await turnTo(A,A.userData.face,.2)}
 function knock(D,dir){const p0=D.position.clone();return anim(.26,k=>{D.position.copy(p0).addScaledVector(dir,Math.sin(k*Math.PI)*.15);D.rotation.x=-Math.sin(k*Math.PI)*.22})}
 function clash(D,d,dir,col){Snd.play('clang');const p=d.clone().addScaledVector(dir,-.3);p.y=.62;burst(p,{n:28,color:col,speed:3.6,life:.38,size:.13,g:6});flashAt(p,0xfff0c0,3);shake(.06);knock(D,dir)}
@@ -1371,6 +1450,10 @@ function lunge(A,st,dir,bk,fw,t1,t2){return(async()=>{Snd.play('whoosh');
   await anim(t2,k=>{A.position.copy(st).addScaledVector(dir,bk+(fw-bk)*k);A.rotation.x=-.18+.42*k},ease.in)})()}
 const back=(A,st,dir,from,t)=>anim(t,k=>{A.position.copy(st).addScaledVector(dir,from*(1-k));A.rotation.x=.24*(1-k)});
 async function animCapture(m,capSq,full){const kind=lower(m.p),A=meshes[m.f],D=meshes[capSq],a=sqPos(m.f),d=sqPos(capSq),b=sqPos(m.t);
+  if(SKIN===SKINS.classic){
+    await SKIN.capture(A,D,a,d,b);
+    meshes[m.f]=null;meshes[capSq]=null;meshes[m.t]=A;return
+  }
   const dir=d.clone().sub(a).normalize(),dist=a.distanceTo(d),ranged=SKIN.ranged.includes(kind);
   const war=SKIN===SKINS.war,aim=faceAngle(a,d);
   const faceTarget=duration=>war&&kind==='r'?Promise.resolve():turnTo(A,aim,duration);
@@ -1529,12 +1612,12 @@ cv.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId)){hover(e);return
   if(drag.moved&&camMode==='orbit'){orbit.theta=drag.th-dx*.007;orbit.phi=Math.min(1.25,Math.max(.22,drag.ph-dy*.005))}});
 const endPtr=e=>{const had=ptrs.delete(e.pointerId);if(!had)return;
   if(ptrs.size===0&&drag){const click=!drag.moved;drag=null;
-    if(click){if(busy&&camMode==='cine'){skipping=true;return}clickSq(pick(e.clientX,e.clientY))}}};
+    if(click){if(busy&&(camMode==='cine'||classicCaptureActive)){skipping=true;return}clickSq(pick(e.clientX,e.clientY))}}};
 cv.addEventListener('pointerup',endPtr);cv.addEventListener('pointercancel',e=>{ptrs.delete(e.pointerId);drag=null});
 cv.addEventListener('wheel',e=>{e.preventDefault();orbit.zoom=Math.min(1.5,Math.max(.55,orbit.zoom*(1+e.deltaY*.001)))},{passive:false});
-let hvT=0;function hover(e){const now=performance.now();if(now-hvT<50)return;hvT=now;if((!humanTurn()&&!thinking)||busy||promoOpen){cv.style.cursor=busy&&camMode==='cine'?'pointer':'grab';return}
+let hvT=0;function hover(e){const now=performance.now();if(now-hvT<50)return;hvT=now;if((!humanTurn()&&!thinking)||busy||promoOpen){cv.style.cursor=busy&&(camMode==='cine'||classicCaptureActive)?'pointer':'grab';return}
   const s=pick(e.clientX,e.clientY);const ok=s>=0&&(pos.b[s]||(sel>=0&&legalCache.some(m=>m.f===sel&&m.t===s)));cv.style.cursor=ok?'pointer':'grab'}
-document.addEventListener('keydown',e=>{if(busy&&camMode==='cine'&&(e.key===' '||e.key==='Enter'||e.key==='Escape')){skipping=true;e.preventDefault();return}
+document.addEventListener('keydown',e=>{if(busy&&(camMode==='cine'||classicCaptureActive)&&(e.key===' '||e.key==='Enter'||e.key==='Escape')){skipping=true;e.preventDefault();return}
   if(e.key==='Escape'&&!busy&&!promoOpen&&viewed>=0){sel=-1;showPiece(-1);drawHL();statusBanner()}});
 
 /* ---------- toolbar & setup ---------- */
