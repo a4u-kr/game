@@ -196,7 +196,7 @@ details li b{color:var(--ink);font-weight:500}
     <div class="field"><span class="lbl">대결 방식</span>
       <div class="seg" data-k="mode"><button data-v="ai">컴퓨터와 대결</button><button data-v="pvp">둘이서 (한 화면)</button><button data-v="puzzle">퍼즐 도전</button></div></div>
     <div class="field"><span class="lbl">스킨</span>
-      <div class="seg" data-k="skin"><button data-v="classic">기본</button><button data-v="fantasy">판타지</button><button data-v="war">현대 전쟁</button></div></div>
+      <div class="seg" data-k="skin"><button data-v="classic">기본</button><button data-v="fantasy">판타지</button><button data-v="war">현대 전쟁</button><button data-v="dragon">드래곤 전쟁</button></div></div>
     <section id="puzzlePicker" hidden><h2>퍼즐 고르기</h2><p id="puzzleStats"></p><div id="puzzleList"></div></section>
     <div class="field ai-only"><span class="lbl">내 진영</span>
       <div class="seg" data-k="color"><button data-v="w">백 (먼저 둠)</button><button data-v="b">흑</button><button data-v="r">무작위</button></div></div>
@@ -422,6 +422,18 @@ const Snd={ctx:null,
       case 'bombhit':T(165,'sine',.22,.29,0,78);N(.17,.23,'lowpass',820,0,190);break;
       case 'tap':T(345,'sine',.12,.23,0,220);break;
       case 'sparkle':T(880,'sine',.10,.10);T(1320,'sine',.12,.08,.055);break;
+      // Dragon skin only: soft code-made sounds (no sound files).
+      case 'dWing':N(.16,.16,'bandpass',300,0,900,.7);N(.16,.13,'bandpass',300,.2,900,.7);break;
+      case 'dLight':T(660,'sine',.5,.10,0,990);T(990,'sine',.55,.08,.05,1480);T(1320,'triangle',.4,.05,.1,1980);N(.4,.06,'highpass',5000);break;
+      case 'dZap':for(let i=0;i<5;i++)N(.04,.2,'highpass',3000,i*.05);T(1800,'sawtooth',.18,.04,0,400);N(.6,.22,'lowpass',300,.1,80);break;
+      case 'dFire':N(.7,.26,'bandpass',600,0,1600,.6);N(.7,.15,'lowpass',300);break;
+      case 'dMeteor':T(90,'sine',.6,.38,0,35);N(.5,.32,'lowpass',400,0,60);N(.15,.18,'bandpass',1200);break;
+      case 'dFrost':N(.8,.16,'highpass',4000,0,2000);for(let i=0;i<5;i++)T(rand(2500,4200),'sine',.08,.035,i*.12);break;
+      case 'dIce':[1568,2093,2637].forEach((f,i)=>T(f,'triangle',.25,.06,i*.05));N(.12,.12,'highpass',5000);break;
+      case 'dDark':T(70,'sine',.9,.22,0,55);T(105,'triangle',.9,.07,0,82);N(.9,.12,'lowpass',250);break;
+      case 'dSpear':N(.1,.18,'bandpass',2000,0,600);T(900,'triangle',.07,.1,.09,500);break;
+      case 'dMorph':[523,659,784,1047,1319].forEach((f,i)=>T(f,'sine',.35,.08,i*.07));N(.6,.08,'highpass',4000,0,8000);break;
+      case 'dVanish':T(1200,'sine',.25,.07,0,2400);T(1800,'sine',.2,.045,.06,3000);break;
       case 'pop':T(490,'sine',.12,.14,0,920);break;
     }},
   musicOn(on){if(!this.ctx)return;const c=this.ctx;this.mus.gain.cancelScheduledValues(c.currentTime);this.mus.gain.setTargetAtTime(on?.17:0,c.currentTime,.6);
@@ -1058,6 +1070,507 @@ SKINS.classic={
   }
 };
 let classicCaptureActive=false;
+// Build the shared sculpture only when the dragon army first enters the board.
+function dragonSculpture(){
+  const scales=canvasTex(256,256,ctx=>{
+    ctx.fillStyle='#9c9384';ctx.fillRect(0,0,256,256);
+    for(let row=-2;row<16;row++)for(let col=-1;col<16;col++){
+      const x=col*16+(row&1)*8,y=row*16;
+      ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+16,y);
+      ctx.lineTo(x+14,y+10);ctx.lineTo(x+8,y+22);ctx.lineTo(x+2,y+10);ctx.closePath();
+      const shade=ctx.createLinearGradient(x,y,x+3,y+20);
+      shade.addColorStop(0,'#aaa69d');shade.addColorStop(.65,'#d5d2c6');shade.addColorStop(.88,'#eee9db');shade.addColorStop(1,'#9c968a');
+      ctx.fillStyle=shade;ctx.fill();ctx.lineWidth=1.4;ctx.strokeStyle='#716c62';ctx.stroke();
+    }
+  });
+  // A succession of elliptical sections gives each limb its changing thickness.
+  function ribs(name,paths,sides=10){
+    const verts=[],uv=[],indices=[];
+    for(const path of paths){
+      const offset=verts.length/3,centers=path.map(p=>V(...p.slice(0,3)));
+      const tangent=centers[1].clone().sub(centers[0]).normalize();
+      let side=Math.abs(tangent.x)<.85?V(1,0,0):V(0,0,1);
+      path.forEach(([x,y,z,r,depth=r],i)=>{
+        const axis=centers[Math.min(i+1,path.length-1)].clone().sub(centers[Math.max(0,i-1)]).normalize();
+        side.addScaledVector(axis,-side.dot(axis)).normalize();
+        const across=axis.clone().cross(side);
+        for(let j=0;j<=sides;j++){
+          const a=Math.PI*2*j/sides,p=V(x,y,z).addScaledVector(side,r*Math.cos(a)).addScaledVector(across,depth*Math.sin(a));
+          verts.push(p.x,p.y,p.z);uv.push(j/sides,i/(path.length-1));
+          const k=offset+i*(sides+1)+j;
+          if(i&&j)indices.push(k-sides-2,k-sides-1,k,k-sides-2,k,k-1);
+        }
+      });
+    }
+    const geom=new THREE.BufferGeometry();
+    geom.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));
+    geom.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+    geom.setIndex(indices);geom.computeVertexNormals();GEO[name]=geom;
+  }
+  // Tail tip to skull, with the same curve parameter for thickness and surface details.
+  const sections=[
+    [-.06,.19,.19,.002],[-.18,.142,.24,.014],[-.28,.087,.14,.024],[-.29,.086,-.04,.033],
+    [-.22,.126,-.23,.045],[-.10,.19,-.32,.060],[0,.30,-.27,.087],
+    [0,.39,-.18,.124],[0,.47,-.055,.139],[0,.52,.07,.126],
+    [0,.58,.143,.083],[0,.665,.128,.065],[0,.735,.088,.055],
+    [0,.802,.105,.046],[0,.845,.178,.047],[0,.842,.229,.041]
+  ];
+  const spine=new THREE.CatmullRomCurve3(sections.map(p=>V(p[0],p[1],p[2])));
+  function section(t){
+    const step=t*(sections.length-1),i=Math.min(Math.floor(step),sections.length-2);
+    const f=step-i,r=sections[i][3]+(sections[i+1][3]-sections[i][3])*f;
+    const p=spine.getPoint(t);return [p.x,p.y,p.z,r];
+  }
+  ribs('dragonSpine',[Array.from({length:91},(_,i)=>section(i/90))],20);
+  const ridges=[];
+  for(let i=1;i<37;i++){
+    const t=i/37,[x,y,z,r]=section(t),axis=spine.getTangent(t);
+    const up=V(0,axis.z,-axis.y).normalize(),base=V(x,y,z).addScaledVector(up,r*.84);
+    const tip=base.clone().addScaledVector(up,r*.87+.012).addScaledVector(axis,-r*.85);
+    ridges.push([[base.x,base.y,base.z,r*.30],[tip.x,tip.y,tip.z,.001]]);
+  }
+  ribs('dragonRidge',ridges,6);
+  ribs('dragonCollar',[[[0,.644,.136,.071],[0,.657,.131,.072],[0,.672,.125,.069]]],24);
+  ribs('dragonMuzzle',[[[0,1.097,.051,.034,.032],[0,1.098,.105,.078,.069],[0,1.09,.16,.077,.057],
+    [0,1.078,.203,.056,.034],[0,1.061,.281,.043,.024],[0,1.06,.293,.027,.018],[0,1.059,.296,.001,.002]]],6);
+  ribs('dragonJaw',[[[0,1.06,.09,.049,.034],[0,1.052,.153,.066,.035],[0,1.036,.19,.046,.021],
+    [0,1.027,.269,.036,.012],[0,1.031,.285,.001,.002]]],6);
+  ribs('dragonCheek',[0,1,2,3].map(i=>[[.051,1.056,.17-i*.025,.017],
+    [.082,1.038+i*.01,.149-i*.028,.012],[.103,1.015+i*.024,.122-i*.039,.001]]),7);
+  ribs('dragonArm',[[[.062,.505,.063,.054],[.139,.438,.070,.041],[.177,.410,.125,.029],[.167,.454,.205,.025]]]);
+  ribs('dragonFoot',[[[.056,.392,-.17,.068],[.127,.314,-.124,.055],[.157,.237,-.209,.034],[.167,.174,-.170,.031]]]);
+  const claws=[];
+  for(const [x,y,z] of [[.167,.454,.205],[.167,.174,-.170]]){
+    for(const i of [-1,0,1])claws.push([[x+i*.012,y,z,.014],[x+i*.027,y-.005,z+.034,.011],
+      [x+i*.037,y-.027,z+.051,.007],[x+i*.038,y-.057,z+.044,.001]]);
+  }
+  ribs('dragonTalons',claws,7);
+  ribs('dragonHorns',[-1,1].flatMap(s=>[
+    [[s*.067,1.085,.077,.036],[s*.091,1.14,.052,.03],[s*.122,1.19,-.003,.021],[s*.124,1.235,-.052,.01],[s*.11,1.272,-.072,.001]],
+    [[s*.087,1.066,.082,.023],[s*.135,1.105,.045,.015],[s*.156,1.141,.012,.001]],
+    [[s*.025,1.105,.102,.018],[s*.037,1.155,.092,.011],[s*.04,1.177,.073,.001]]
+  ]),9);
+  // Other species: each crown gives a different head silhouette.
+  ribs('dragonHornsSilver',[-1,1].flatMap(s=>[
+    [[s*.06,1.09,.07,.03],[s*.088,1.13,0,.022],[s*.108,1.158,-.09,.013],[s*.118,1.176,-.2,.001]],
+    [[s*.082,1.07,.07,.02],[s*.128,1.082,-.01,.012],[s*.158,1.092,-.11,.001]],
+    [[s*.03,1.1,.1,.014],[s*.045,1.13,.03,.008],[s*.05,1.14,-.04,.001]]
+  ]),9);
+  ribs('dragonHornsRed',[...[-1,1].map(s=>
+    [[s*.06,1.09,.07,.04],[s*.118,1.148,.03,.032],[s*.172,1.14,-.04,.024],[s*.192,1.085,-.06,.016],[s*.184,1.036,-.012,.008],[s*.165,1.025,.028,.001]]),
+    [[0,1.088,.245,.022],[0,1.12,.258,.012],[0,1.142,.24,.001]]],9);
+  ribs('dragonHornsBlue',[-1,1].flatMap(s=>[0,1,2,3,4].map(i=>
+    [[s*.052,1.092-i*.008,.09-i*.034,.016-i*.001],[s*(.08+i*.016),1.13-i*.012,.07-i*.045,.009],[s*(.1+i*.026),1.168-i*.022,.05-i*.056,.001]])),7);
+  ribs('dragonHornsBlack',[-1,1].flatMap(s=>[
+    [[s*.065,1.09,.07,.036],[s*.122,1.128,.058,.027],[s*.152,1.165,.108,.017],[s*.14,1.18,.172,.001]],
+    [[s*.07,1.1,.04,.02],[s*.092,1.14,-.035,.012],[s*.1,1.16,-.1,.001]],
+    [[s*.04,1.03,.14,.014],[s*.06,.99,.1,.008],[s*.07,.97,.06,.001]]
+  ]),9);
+  // Each wing is built in shoulder-local coordinates so the bones and skin turn together.
+  const root=[0,0,0],wrist=[.215,.403,.005];
+  const fingers=[[.346,.523,-.04],[.382,.335,-.09],[.332,.145,-.14],[.207,.045,-.18],root];
+  ribs('dragonWingBones',[[[...root,.043],[.098,.146,-.055,.034],[...wrist,.025]],
+    [[...wrist,.017],[.207,.44,.023,.010],[.193,.452,.037,.001]],
+    ...fingers.slice(0,4).map(end=>[[...wrist,.019],[...end,.002]])],8);
+  const vertices=[];
+  for(let i=0;i<fingers.length-1;i++){
+    const a=V(...fingers[i]),b=V(...fingers[i+1]),w=V(...wrist);
+    let previous=a,mid=w.clone().lerp(a,.53);
+    for(let j=1;j<=8;j++){
+      const t=j/8,arch=Math.sin(Math.PI*t);
+      const edge=a.clone().lerp(b,t).lerp(w,.19*arch+([0,.025,.11,.04,.01,.14,.035,.015,0][j])*arch);
+      const rib=w.clone().lerp(edge,.53);rib.z-=.032*arch;
+      for(const p of [w,mid,rib,mid,previous,edge,mid,edge,rib])vertices.push(p.x,p.y,p.z);
+      previous=edge;mid=rib;
+    }
+  }
+  GEO.dragonSail=new THREE.BufferGeometry();
+  GEO.dragonSail.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));GEO.dragonSail.computeVertexNormals();
+  // A convex front ridge and a bevel let thin forged plates catch side light.
+  function forged(name,outline,depth){
+    const vertices=[],front=[0,0,depth],back=[0,0,-depth*.35];
+    for(let i=0;i<outline.length;i++){
+      const a=outline[i],b=outline[(i+1)%outline.length];
+      for(const p of [front,[...a,0],[...b,0],back,[...b,0],[...a,0]])vertices.push(...p);
+    }
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));g.computeVertexNormals();GEO[name]=g;
+  }
+  forged('squireShield',[[0,.15],[-.104,.096],[-.092,-.008],[-.055,-.099],[0,-.168],[.055,-.099],[.092,-.008],[.104,.096]],.031);
+  forged('squireWing',[[.005,.012],[-.027,-.022],[-.01,-.023],[.020,-.01],[.048,.027],[.018,.013],[.04,.051]],.006);
+  forged('squireBlade',[[0,.09],[-.027,-.029],[0,-.059],[.027,-.029]],.012);
+  ribs('squireCloak',[[[0,.213,-.125,.16,.043],[0,.29,-.108,.145,.055],[0,.431,-.078,.137,.065],
+    [0,.503,-.052,.142,.071],[0,.531,-.035,.09,.051],[0,.532,-.035,.01,.01]]],12);
+  ribs('squireSigil',[[[-.038,-.058,0,.006],[.02,-.036,0,.012],[.012,-.005,0,.016],[-.016,.021,0,.014],[.006,.046,0,.017],[.054,.038,0,.001]],
+    [[-.012,.01,0,.008],[-.054,.045,0,.013],[-.053,.068,0,.001]]],7);
+  forged('dragonScale',[[0,.5],[-.46,.19],[-.34,-.13],[0,-.61],[.39,-.09],[.45,.20]],.19);
+  // Broad reflected bands keep the gold readable as the board camera turns.
+  const sky=canvasTex(256,128,ctx=>{
+    const g=ctx.createLinearGradient(0,0,0,128);
+    for(const [at,color] of [[0,'#fff8da'],[.32,'#fffdf4'],[.46,'#837259'],[.55,'#f3deae'],[.76,'#605044'],[1,'#a79272']])g.addColorStop(at,color);
+    ctx.fillStyle=g;ctx.fillRect(0,0,256,128);
+    ctx.fillStyle='#fffdf5';ctx.fillRect(30,22,24,46);ctx.fillRect(162,18,42,21);
+  });
+  sky.mapping=THREE.EquirectangularReflectionMapping;
+  const metal=(color,roughness)=>std(color,roughness,.89,{envMap:sky,emissive:lin(0x3a2600)});
+  const gold=metal(0xf2c84b,.30);gold.bumpMap=scales;gold.bumpScale=.003;
+  // Neutral reflections let silver, red, blue and black keep their own metal colour.
+  const skyN=canvasTex(256,128,ctx=>{
+    const g=ctx.createLinearGradient(0,0,0,128);
+    for(const [at,color] of [[0,'#ffffff'],[.32,'#f3f5f8'],[.46,'#5b5e66'],[.55,'#d6dae0'],[.76,'#44464d'],[1,'#8b8f97']])g.addColorStop(at,color);
+    ctx.fillStyle=g;ctx.fillRect(0,0,256,128);
+    ctx.fillStyle='#ffffff';ctx.fillRect(30,22,24,46);ctx.fillRect(162,18,42,21);
+  });
+  skyN.mapping=THREE.EquirectangularReflectionMapping;
+  let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  const veins=canvasTex(256,256,ctx=>{
+    ctx.fillStyle='#000';ctx.fillRect(0,0,256,256);ctx.strokeStyle='#c27cff';ctx.lineCap='round';
+    for(let i=0;i<26;i++){let x=rnd()*256,y=rnd()*256;ctx.lineWidth=1+rnd()*2.4;ctx.beginPath();ctx.moveTo(x,y);
+      for(let j=0;j<5;j++){x+=(rnd()-.5)*46;y+=(rnd()-.5)*46;ctx.lineTo(x,y)}ctx.stroke()}
+  });
+  function species(body,armor,bone,horn,sail,glow,eye,eyeGlow,metalness=.86){
+    const m=(c,r,mt=metalness)=>std(c,r,mt,{envMap:skyN,emissive:lin(glow)});
+    const b=m(body,.31);b.bumpMap=scales;b.bumpScale=.003;
+    return {body:b,armor:m(armor,.28),bone:m(bone,.33),horn:m(horn,.27),
+      sail:std(sail,.38,metalness*.55,{envMap:skyN,emissive:lin(glow),opacity:.85,transparent:true,side:THREE.DoubleSide}),
+      eye:std(eye,.3,.2,{emissive:eyeGlow})};
+  }
+  const kinds={
+    q:species(0xd3d9e1,0xe3e8ef,0xb9c1cb,0xf4f7fb,0xcbd4df,0x1a2230,0xc8ecff,0x4fb8ff,.9),
+    b:species(0xb3342a,0xc8482f,0x86271f,0xead2aa,0xcf563d,0x2c0600,0xffd468,0xff7a10,.74),
+    n:species(0x3d7ec4,0x5899d6,0x2d5e9a,0xdaf3ff,0x6ba8e0,0x061a33,0xe2fbff,0x7fe0ff,.8),
+    r:species(0x2b2632,0x3b3344,0x231e29,0x5c5068,0x372d43,0x1c0b2c,0xe6c0ff,0xb25cff,.72)
+  };
+  // Black team: the same species in darker metal, so the side reads at a glance.
+  const dark={
+    k:species(0x8a4c2c,0x9c5c35,0x6e3a22,0xc99c6c,0x7a4430,0x1a0800,0,0,.84),
+    q:species(0x474d56,0x575e68,0x383d45,0x9ba3ae,0x4b5361,0x080a10,0,0,.88),
+    b:species(0x5c161a,0x6f2021,0x450f12,0xb89b80,0x651d1f,0x140000,0,0,.74),
+    n:species(0x18295a,0x23396f,0x121f45,0x90b1d9,0x203467,0x020818,0,0,.8),
+    r:species(0x16121b,0x221b28,0x110d15,0x3f3549,0x201829,0x14061f,0,0,.72)
+  };
+  for(const set of [kinds.r,dark.r]){set.body.emissive=lin(0xffffff);set.body.emissiveMap=veins;set.body.emissiveIntensity=.55;set.sail.emissive=lin(0x3b1466)}
+  GEO.dragonHalo=new THREE.TorusGeometry(.3,.02,6,40);GEO.dragonHaloGlow=new THREE.RingGeometry(.2,.37,40);
+  return {gold,kinds,dark,
+    eyeW:std(0xd2f2ff,.3,.2,{emissive:0x4fc0ff}),eyeB:std(0xffb4a6,.3,.2,{emissive:0xff3020}),
+    spark:std(0xd8f4ff,.2,.1,{emissive:0x58c8ff,emissiveIntensity:1.2}),
+    ember:std(0xffb050,.3,.1,{emissive:0xff6a10,emissiveIntensity:1.1}),
+    ice:std(0xe8fbff,.12,.1,{emissive:0x5fc8f0,emissiveIntensity:.7,opacity:.88,transparent:true}),
+    armor:metal(0xf1bf49,.27),bone:metal(0xe0b040,.32),horn:metal(0xffdf88,.26),
+    plate:std(0xc1a468,.40,.72),
+    sail:std(0xf1c456,.36,.47,{envMap:sky,emissive:lin(0x382100),opacity:.85,transparent:true,side:THREE.DoubleSide}),
+    eye:std(0xffe990,.30,.2,{emissive:0xffa520}),
+    ink:std(0x252423,.71,.12),steel:std(0x646d73,.35,.80),edge:std(0x90999a,.38,.75),leather:std(0x534032,.82,.04)};
+}
+let dragonParts;
+const dragonFloatHeight=.19;
+// Per species: body size (the gold king stays largest), crown, wing shape and one glowing mark.
+const DRAGON_KINDS={
+  k:{size:1,horns:'dragonHorns',wing:[1,1,1]},
+  q:{size:.86,horns:'dragonHornsSilver',wing:[.96,1.14,1.06],mark:'spark'},
+  b:{size:.84,horns:'dragonHornsRed',wing:[1.1,.9,1],mark:'ember'},
+  n:{size:.82,horns:'dragonHornsBlue',wing:[.9,1.1,1.1],mark:'ice'},
+  r:{size:.85,horns:'dragonHornsBlack',wing:[1.06,1,.96]}
+};
+// Still parts of one species are baked into one shape per material, so a dragon is drawn with few meshes.
+function dragonBake(group){
+  group.updateMatrixWorld(true);
+  const byMat=new Map();
+  group.traverse(o=>{if(o.isMesh){if(!byMat.has(o.material))byMat.set(o.material,[]);byMat.get(o.material).push(o)}});
+  return [...byMat].map(([mat,list])=>{
+    const pos=[],nor=[],uvs=[],useUv=list.every(m=>m.geometry.attributes.uv),v=new THREE.Vector3(),n=new THREE.Vector3();
+    for(const m of list){
+      const g=m.geometry.index?m.geometry.toNonIndexed():m.geometry,P=g.attributes.position,N=g.attributes.normal,U=g.attributes.uv;
+      const M=m.matrixWorld,NM=new THREE.Matrix3().getNormalMatrix(M),order=M.determinant()<0?[0,2,1]:[0,1,2];
+      for(let i=0;i+2<P.count;i+=3)for(const o of order){
+        const k=i+o;v.fromBufferAttribute(P,k).applyMatrix4(M);pos.push(v.x,v.y,v.z);
+        n.fromBufferAttribute(N,k).applyMatrix3(NM).normalize();nor.push(n.x,n.y,n.z);
+        if(useUv)uvs.push(U.getX(k),U.getY(k));
+      }
+    }
+    const geo=new THREE.BufferGeometry();
+    geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+    geo.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));
+    if(useUv)geo.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
+    geo.computeBoundingSphere();return {geo,mat};
+  });
+}
+function dragonBody(kind,D,side){
+  const S=DRAGON_KINDS[kind],C=Object.assign({},side==='b'?D.dark[kind]:kind==='k'?{body:D.gold,armor:D.armor,bone:D.bone,horn:D.horn,sail:D.sail}:D.kinds[kind]);
+  C.eye=side==='b'?D.eyeB:D.eyeW;
+  const body=new THREE.Group(),head=new THREE.Group();
+  body.add(head);head.position.set(0,-.248,.117);
+  const part=(parent,key,material,position=[0,0,0],scale=[1,1,1],rotation)=>parent.add(mk(key,material,position,scale,rotation));
+  part(body,'dragonSpine',C.body);part(body,'dragonRidge',C.bone);
+  part(head,'dragonMuzzle',C.body);part(head,'dragonJaw',C.bone);part(head,S.horns,C.horn);
+  for(const s of [-1,1]){
+    const mirror=[s,1,1];
+    for(const [key,mat] of [['dragonFoot',C.body],['dragonArm',C.body],['dragonTalons',C.horn]])part(body,key,mat,[0,0,0],mirror);
+    // Overlapping flank and neck plates taper toward both ends of the body.
+    for(const [x,y,z,size,tilt] of [[.074,.32,-.249,.082,.73],[.102,.366,-.211,.104,.84],
+      [.119,.401,-.153,.12,.91],[.129,.438,-.094,.126,.96],[.13,.471,-.035,.125,1.03],
+      [.121,.495,.024,.115,1.04],[.102,.527,.085,.106,.85],[.077,.577,.13,.085,.36],
+      [.060,.626,.138,.072,-.14],[.049,.701,.105,.063,-.44],[.043,.753,.089,.055,-.18],
+      [.039,.803,.113,.049,.65]]){
+      part(body,'dragonScale',C.armor,[s*x,y,z],[size,size*1.35,size*.72],[tilt,s*1.35,0]);
+    }
+    part(head,'dragonCheek',C.armor,[0,0,0],mirror);
+    part(head,'ico',D.ink,[s*.068,1.102,.161],[.023,.022,.059],[-.13,s*.22,0]);
+    part(head,'ico',C.eye,[s*.077,1.103,.162],[.011,.012,.045],[-.13,s*.22,0]);
+    part(head,'ico',C.armor,[s*.065,1.118,.149],[.048,.032,.096],[-.25,s*.20,0]);
+    part(head,'ico',D.ink,[s*.032,1.076,.274],[.015,.009,.025]);
+    for(let i=0;i<4;i++)part(head,'cone',C.horn,[s*(.050-i*.004),1.052-i*.003,.197+i*.019],
+      [.012,.021-i*.002,.012],[Math.PI-.16,0,0]);
+  }
+  if(S.mark==='spark')part(head,'ico',D.spark,[0,1.118,.135],[.018,.03,.026],[.5,0,0]);
+  if(S.mark==='ember')part(body,'ico',D.ember,[0,.455,.068],[.052,.075,.03],[-.3,0,0]);
+  if(S.mark==='ice')part(body,'ico',D.ice,[-.06,.17,.2],[.03,.07,.03],[.4,0,.3]);
+  return {baked:dragonBake(body),C,S};
+}
+function dragonFlyer(g,M,D,kind){
+  if(!D.bodies)D.bodies={};
+  const key=kind+M.side,{baked,C,S}=D.bodies[key]||(D.bodies[key]=dragonBody(kind,D,M.side));
+  const hover=new THREE.Group(),wings=[];
+  for(const disc of g.children)disc.receiveShadow=true;
+  // An unseen column fills the gap under the floating body, so a click there still picks the dragon.
+  const reach=mk('cyl',M.base,[0,.5,0],[.56,.9,.56]);reach.visible=false;reach.castShadow=false;g.add(reach);
+  // A glowing team ring under each dragon tells the two sides apart from any angle.
+  const halo=mk('dragonHalo',M.halo,[0,.112,0],[1,1,1],[Math.PI/2,0,0]);halo.castShadow=false;g.add(halo);
+  const glow=new THREE.Mesh(GEO.dragonHaloGlow,M.haloGlow);glow.rotation.x=-Math.PI/2;glow.position.y=.104;g.add(glow);
+  // Center the curled tail and head over the pedestal; smaller species keep the same center.
+  g.add(hover);hover.position.set(.058*S.size,dragonFloatHeight,.11*S.size);hover.scale.setScalar(S.size);g.userData.hover=hover;
+  for(const {geo,mat} of baked){const m=new THREE.Mesh(geo,mat);m.castShadow=true;hover.add(m)}
+  hover.add(mk('dragonCollar',M.collar,[0,0,0],[1,1,1]));hover.add(mk('ico',M.gem,[0,.667,.193],[.053,.057,.027]));
+  for(const s of [-1,1]){
+    const shoulder=new THREE.Group();shoulder.position.set(s*.079,.493,-.013);
+    shoulder.rotation.set(-Math.PI/6,-s*.12,0);
+    hover.add(shoulder);wings.push(shoulder);
+    const wing=new THREE.Group();wing.scale.set(S.wing[0],S.wing[1],S.wing[2]);shoulder.add(wing);
+    wing.add(mk('dragonSail',C.sail,[0,0,0],[s,1,1]));wing.add(mk('dragonWingBones',C.bone,[0,0,0],[s,1,1]));
+  }
+  hover.userData.wings=wings;
+}
+function dragonIdle(time){
+  if(busy)return;
+  for(const piece of meshes){
+    if(!piece||!piece.userData.hover)continue;
+    const hover=piece.userData.hover,phase=time*(2*Math.PI/2.6)+piece.userData.ph;
+    hover.position.y=dragonFloatHeight+.03*Math.sin(phase);
+    const flap=.085*Math.sin(phase+.7);
+    hover.userData.wings[0].rotation.z=flap;hover.userData.wings[1].rotation.z=-flap;
+  }
+}
+// ③ Dragon attacks: each species breathes its own power; the captured piece shrinks away into sparkles.
+const DRAGON_FX={k:0xffe08a,q:0x9fd8ff,b:0xff7a2a,n:0xbfeeff,r:0xb05cff,p:0xfff0c0};
+function dragonMouth(A,dir){const s=(DRAGON_KINDS[lower(A.userData.p)]||{size:.8}).size;return A.position.clone().addScaledVector(dir,.42*s+.12).setY(.19+.82*s)}
+// A glowing tube that shoots from the mouth to the target, then fades.
+function dragonBeam(from,to,col,width,dur){
+  const len=from.distanceTo(to),g=new THREE.Group(),parts=[];
+  for(const [c,o,w] of [[col,.32,width],[0xfff6d8,.55,width*.3]]){
+    const m=new THREE.Mesh(new THREE.CylinderGeometry(1,1,1,12,1,true),addM(c,o));m.rotation.x=Math.PI/2;g.add(m);parts.push([m,o,w]);
+  }
+  g.position.copy(from);g.lookAt(to);
+  addFx(g,dur,k=>{const grow=Math.min(1,k/.25),fade=k<.7?1:1-(k-.7)/.3,l=Math.max(.001,len*grow);
+    for(const [m,o,w] of parts){m.scale.set(w*fade+.001,l,w*fade+.001);m.position.z=l/2;m.material.opacity=o*fade}});
+}
+function dragonZap(from,to,col,dur=.4){
+  const pts=[];for(let i=0;i<=10;i++){const p=from.clone().lerp(to,i/10);if(i&&i<10){p.x+=rand(-.2,.2);p.y+=rand(-.12,.12);p.z+=rand(-.2,.2)}pts.push(p)}
+  const cv=new THREE.CatmullRomCurve3(pts),g=new THREE.Group();
+  g.add(new THREE.Mesh(new THREE.TubeGeometry(cv,40,.025,5),addM(0xffffff)),new THREE.Mesh(new THREE.TubeGeometry(cv,40,.1,6),addM(col,.5)));
+  addFx(g,dur,k=>{const o=k<.2?1:Math.max(0,1-(k-.2)/.8);g.children[0].material.opacity=o;g.children[1].material.opacity=o*.5});
+}
+// A breath of glowing particles: fire, snow or dark mist.
+function dragonStream(from,to,cols,dur,size,spread=.3){
+  const travel=.32,vel=to.clone().sub(from).divideScalar(travel),wob=vel.length()*spread*.25;
+  return anim(dur,()=>{for(let i=0;i<3;i++)burst(from,{n:1,color:cols[(Math.random()*cols.length)|0],size:size*rand(.7,1.2),life:travel*1.05,
+    vel:vel.clone().add(randUnit().multiplyScalar(wob)),drag:1,grow:1.5})},ease.lin);
+}
+async function dragonMeteor(d){
+  const t=d.clone().setY(.4),s=t.clone().add(V(-1.6,5.5,-1.2)),m=new THREE.Mesh(new THREE.IcosahedronGeometry(.5,1),addM(0xffb040));
+  m.scale.setScalar(.34);if(!skipping)Snd.play('dFire');
+  addFx(m,.6,k=>{m.position.lerpVectors(s,t,k*k);m.rotation.x+=.2;m.material.opacity=k<.97?1:0});
+  await anim(.6,k=>{burst(s.clone().lerp(t,k*k),{n:2,color:k<.5?0xffd060:0xff6a20,size:.3,life:.35,speed:.4})},ease.lin);
+  if(!skipping){Snd.play('dMeteor');shake(.07)}
+  ring(t,0xff8a30,5);burst(t,{n:40,color:0xffa040,speed:3.2,life:.6,size:.2,up:1});flashAt(t,0xff8a30,5);
+}
+function dragonIce(d){
+  const g=new THREE.Group();
+  for(let i=0;i<7;i++){const a=i/7*Math.PI*2,c=new THREE.Mesh(new THREE.ConeGeometry(.07,.5,5),addM(0xcff4ff,.85));
+    c.position.set(Math.cos(a)*.28,0,Math.sin(a)*.28);c.rotation.set(Math.sin(a)*.5,0,-Math.cos(a)*.5);g.add(c)}
+  g.position.set(d.x,.1,d.z);
+  addFx(g,.9,k=>{const s=k<.3?k/.3:1;for(const c of g.children){c.scale.set(1,s,1);c.position.y=.25*s;c.material.opacity=k<.75?.85:.85*(1-(k-.75)/.25)}});
+}
+function dragonMist(t,col){const m=new THREE.Mesh(new THREE.SphereGeometry(.5,16,12),addM(col,.7));m.position.copy(t);
+  addFx(m,.9,k=>{m.scale.setScalar(.3+k*1.7);m.material.opacity=.75*(1-k)})}
+// The captured piece shrinks and floats up in sparkles (no harm shown).
+function dragonVanish(D,d,col){
+  const p=d.clone().setY(.6);
+  burst(p,{n:34,color:col,speed:2.4,life:.7,size:.18,up:.8});burst(p,{n:16,color:0xffffff,speed:1.2,life:.9,size:.12,up:1.2});
+  flashAt(d,col,4);ring(d,col,4);if(!skipping)Snd.play('dVanish');
+  const y0=D.position.y;
+  return anim(.35,k=>{D.scale.setScalar(Math.max(.001,1-k));D.position.y=y0+k*.35},ease.in).then(()=>pieceRoot.remove(D));
+}
+async function dragonAttack(kind,A,a,d,dir,full){
+  const mouth=dragonMouth(A,dir),t=d.clone().setY(.55),col=DRAGON_FX[kind],play=n=>{if(!skipping)Snd.play(n)};
+  if(kind==='k'){
+    play('dLight');burst(mouth,{n:12,color:col,speed:.6,life:.3,size:.14});await wait(full?.25:.1);
+    dragonBeam(mouth,t,col,full?.09:.065,full?.95:.5);flashAt(t,col,4);
+    if(full){await wait(.3);dragonBeam(V(d.x,6.5,d.z),d.clone().setY(.08),0xffe7a0,.16,.85);burst(t,{n:30,color:0xffe9a0,speed:2,life:.7,size:.16,up:.6});play('dLight');shake(.04)}
+    await wait(full?.45:.28);
+  }else if(kind==='q'){
+    play('dZap');dragonZap(mouth,t,col);flashAt(t,col,4);shake(.03);
+    if(full){await wait(.2);bolt(d,col);play('dZap');await wait(.18);bolt(d,col);dragonZap(mouth,t,col);shake(.05)}
+    await wait(full?.35:.25);
+  }else if(kind==='b'){
+    play('dFire');await dragonStream(mouth,t,[0xff7a2a,0xffc040,0xff4a10],full?.7:.4,.24);
+    if(full)await dragonMeteor(d);else{play('dMeteor');flashAt(t,col,4);burst(t,{n:20,color:0xffa040,speed:2,life:.45,size:.18})}
+  }else if(kind==='n'){
+    play('dFrost');await dragonStream(mouth,t,[0x8fdcff,0x5fc0ff,0xd8f6ff],full?.75:.42,.21,.5);
+    dragonIce(d);play('dIce');await wait(full?.4:.2);
+  }else if(kind==='r'){
+    play('dDark');await dragonStream(mouth,t,[0xb05cff,0x6a2bd0,0xe0a0ff],full?.75:.42,.26,.35);
+    dragonMist(t,col);ring(d,col,4);burst(t,{n:36,color:0xc98aff,speed:2.4,life:.6,size:.2});flashAt(t,col,4);play('dDark');if(full){shake(.05);await wait(.35)}
+  }
+}
+const dragonSkinParts={
+  walk(g,a,b,kind,duration=.42){
+    const up=kind==='p'?0:Math.min(.35,.12+a.distanceTo(b)*.06);
+    if(up&&!skipping)Snd.play('dWing');
+    return anim(duration,k=>{g.position.lerpVectors(a,b,k);g.position.y=a.y+Math.sin(k*Math.PI)*up});
+  },
+  async capture(A,D,a,d,b){
+    const kind=lower(A.userData.p),full=cfg.cine==='1',dir=d.clone().sub(a).normalize(),dist=a.distanceTo(d),col=DRAGON_FX[kind];
+    let cj=null;
+    if(full){
+      let side=V(-dir.z,0,dir.x);if(side.dot(camera.position.clone().sub(d))<0)side.negate();
+      const look=a.clone().lerp(d,.5);look.y=.6;
+      const cp=look.clone().addScaledVector(side,2.3+dist*.75).addScaledVector(dir,-.5);cp.y=1.5+dist*.3;
+      setBanner('화면을 누르면 건너뛰기','cine');cj=cineTo(cp,look,.7);
+    }
+    await turnTo(A,faceAngle(a,d),full?.3:.15);if(cj)await cj;
+    if(kind==='p'){
+      if(!skipping)Snd.play('dSpear');
+      const reach=Math.max(0,dist-.62);
+      await anim(.14,k=>A.position.copy(a).addScaledVector(dir,-.1*k),ease.out);
+      await anim(.14,k=>A.position.copy(a).addScaledVector(dir,-.1+(reach+.1)*k),ease.in);
+      if(!skipping)Snd.play('clang');
+      const hit=a.clone().addScaledVector(dir,reach+.25);hit.y=.6;burst(hit,{n:24,color:col,speed:3,life:.35,size:.13});flashAt(hit,0xfff0c0,3);
+      await dragonVanish(D,d,col);
+      await this.walk(A,A.position.clone(),b,kind,.25);
+    }else{
+      await dragonAttack(kind,A,a,d,dir,full);
+      await dragonVanish(D,d,col);
+      await this.walk(A,a,b,kind,full?.5:.38);
+    }
+    if(full)await Promise.all([turnTo(A,A.userData.face,.3),cineBack(.7)]);else await turnTo(A,A.userData.face,.15);
+  }
+};
+// ④ Polymorph: a promoted pawn turns into the chosen dragon inside a glowing magic circle.
+function dragonShout(text){
+  const r=renderer.domElement.getBoundingClientRect(),el=document.createElement('div');
+  el.textContent=text;
+  el.style.cssText='position:fixed;left:'+(r.left+r.width/2)+'px;top:'+(r.top+r.height*.32)+'px;transform:translate(-50%,-50%);'+
+    'font:900 '+Math.max(28,Math.round(r.width*.06))+'px sans-serif;color:#ffe38a;text-shadow:0 0 14px #ff9d2e,0 3px 0 #6a3a00;'+
+    'pointer-events:none;z-index:50;opacity:1;transition:opacity .2s';
+  document.body.appendChild(el);
+  
+  setTimeout(()=>{el.style.opacity='0'},600);setTimeout(()=>el.remove(),820);
+}
+function dragonCircle(p,col,dur){
+  const g=new THREE.Group();
+  const outer=new THREE.Mesh(new THREE.RingGeometry(.48,.54,48),addM(col,.9)),inner=new THREE.Mesh(new THREE.RingGeometry(.3,.33,6),addM(col,.8));
+  const star=new THREE.Mesh(new THREE.RingGeometry(.36,.4,3),addM(0xffffff,.7));
+  for(const m of [outer,inner,star]){m.rotation.x=-Math.PI/2;g.add(m)}
+  g.position.set(p.x,.12,p.z);
+  addFx(g,dur,k=>{const s=k<.15?k/.15:1,o=k<.8?1:1-(k-.8)/.2;g.scale.setScalar(s);inner.rotation.z=k*4;star.rotation.z=-k*3;
+    outer.material.opacity=.9*o;inner.material.opacity=.8*o;star.material.opacity=.7*o});
+}
+async function dragonPromote(sq,np){
+  const old=meshes[sq],p=sqPos(sq),full=cfg.cine==='1',white=np===np.toUpperCase(),col=white?0xffc23a:0xe0409e;
+  if(!skipping)Snd.play('dMorph');
+  let cj=null;
+  if(full){
+    const toCam=camera.position.clone().sub(p);toCam.y=0;toCam.setLength(2.6);
+    const look=p.clone();look.y=.7;cj=cineTo(p.clone().add(toCam).setY(1.6),look,.6);setBanner('화면을 누르면 건너뛰기','cine');
+  }
+  dragonCircle(p,col,full?2.2:1.1);
+  if(cj)await cj;
+  // The pawn rises in a column of light and swells.
+  dragonBeam(V(p.x,6.5,p.z),p.clone().setY(.1),col,full?.2:.14,full?1.4:.7);
+  const y0=old?old.position.y:0;
+  await anim(full?.9:.4,k=>{
+    if(old){old.position.y=y0+k*.25;old.scale.set(1+k*.35,1+k*.5,1+k*.35)}
+    if(Math.random()<.6)burst(p.clone().setY(.3+k*.8),{n:2,color:col,speed:.8,life:.45,size:.16,up:.6});
+  },ease.in);
+  burst(p.clone().setY(.7),{n:46,color:col,speed:2.6,life:.7,size:.2,up:.5});burst(p.clone().setY(.7),{n:24,color:0xffffff,speed:1.6,life:.8,size:.14});
+  flashAt(p,col,6);ring(p,col,4);if(!skipping){Snd.play('dLight');shake(.04)}
+  dragonShout('폴리모프!');
+  if(old)pieceRoot.remove(old);
+  const g=build(np);g.position.copy(p);pieceRoot.add(g);meshes[sq]=g;
+  // Only the dragon itself grows and flies; its base and team ring stay on the square.
+  const h=g.userData.hover,size=(DRAGON_KINDS[lower(np)]||{size:1}).size;
+  if(full){
+    await anim(.45,k=>{h.scale.setScalar(size*(.2+.8*ease.back(k)));h.position.y=dragonFloatHeight+k*1.1},ease.out);
+    if(!skipping)Snd.play('dWing');
+    await anim(.55,k=>{h.position.y=dragonFloatHeight+1.1*(1-k)},ease.io);
+    await cineBack(.7);
+  }else{
+    await anim(.4,k=>h.scale.setScalar(size*Math.max(.01,ease.back(k))),ease.lin);
+  }
+  h.scale.setScalar(size);h.position.y=dragonFloatHeight;
+}
+function dragonSquire(A,M,D){
+  for(const s of [-1,1]){
+    const z=s*.018;
+    A('sph',D.steel,[s*.053,.139,z+.02],[.074,.078,.136]);
+    A('tcyl',D.steel,[s*.052,.231,z],[.060,.165,.076],[s*.08,0,0]);
+    A('ico',D.edge,[s*.051,.309,z+.025],[.076,.072,.065]);
+    A('sph',D.steel,[s*.049,.379,0],[.082,.17,.093],[s*.15,0,s*.04]);
+    A('sph',D.steel,[s*.113,.535,.012],[.065,.136,.073],[.15,0,s*.09]);
+    A('tcyl',D.edge,[s*.128,.473,.049],[.059,.106,.070],[-.66,0,s*.18]);
+    A('ico',D.steel,[s*.14,.437,.084],[.067,.069,.076]);
+    A('sph',D.edge,[s*.104,.573,0],[.097,.062,.113]);
+    A('sph',D.steel,[s*.099,.596,-.004],[.105,.067,.125]);
+    A('squireWing',D.edge,[s*.045,.724,-.012],[s,1,1],[0,s*.55,0]);
+  }
+  A('squireCloak',M.cloth,[0,.034,-.017],[.77,1.09,.79]);
+  A('sph',D.steel,[0,.53,0],[.204,.225,.144]);
+  A('squireShield',M.cloth,[0,.499,.055],[.61,.86,.74],[.10,0,0]);
+  A('cyl',D.leather,[0,.454,.002],[.178,.03,.147]);
+  A('cyl',D.edge,[0,.636,0],[.104,.055,.097]);
+  A('sph',D.steel,[0,.692,0],[.111,.101,.114]);
+  A('ico',D.steel,[0,.684,.034],[.119,.088,.076]);
+  A('box',D.ink,[0,.696,.063],[.077,.009,.012]);
+  A('cyl',D.leather,[.148,.486,.086],[.019,.725,.019]);
+  A('squireBlade',D.edge,[.148,.871,.086],[1,1,1]);
+  A('squireShield',D.edge,[-.149,.445,.112],[1,1,1]);
+  A('squireShield',D.steel,[-.149,.445,.119],[.92,.92,.95]);
+  A('squireSigil',D.plate,[-.149,.445,.147],[.91,.97,1]);
+}
+function dragonTeam(base,band){
+  const stone=std(base,.56,.16);
+  const white=base===0xf3efdf;
+  return {side:white?'w':'b',
+    halo:std(white?0xffc23a:0xff62b4,.35,.1,{emissive:white?0xffa818:0xd02a8a,emissiveIntensity:1.1}),
+    haloGlow:new THREE.MeshBasicMaterial({color:white?0xffb830:0xe0409e,transparent:true,opacity:.45,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}),
+    base:stone,trim:stone,band:std(band,.50,.24),cloth:std(white?0x7398ab:0x62496e,.94,.01),
+    collar:std(white?0xcbd0ce:0x48434e,.36,.78),gem:std(white?0x80c4dc:0xab7ac5,.24,.35)};
+}
+SKINS.dragon={
+  materials:{w:dragonTeam(0xf3efdf,0x67c9f0),b:dragonTeam(0x352240,0xb378db)},
+  buildModel(kind,g,M,A){
+    if(!dragonParts)dragonParts=dragonSculpture();
+    if(kind==='p')dragonSquire(A,M,dragonParts);else dragonFlyer(g,M,dragonParts,kind);
+  },
+  pieces:{
+    k:{role:'골드 드래곤',guide:'골드 드래곤. 가장 큰 금빛 용. 빛을 쏜다.'},
+    q:{role:'실버 드래곤',guide:'실버 드래곤. 은빛 날개로 전장을 누빈다.'},
+    b:{role:'레드 드래곤',guide:'레드 드래곤. 대각선을 지키는 붉은 용.'},
+    n:{role:'블루 드래곤',guide:'블루 드래곤. 기물을 뛰어넘는 푸른 용.'},
+    r:{role:'블랙 드래곤',guide:'블랙 드래곤. 곧게 나아가는 검은 용.'},
+    p:{role:'용 기사 견습생',guide:'용 기사 견습생. 작은 방패를 들고 앞장선다.'}
+  },
+  walk:dragonSkinParts.walk,castleWalkKind:'r',capture:dragonSkinParts.capture
+};
 function skinName(name){return typeof name==='string'&&Object.prototype.hasOwnProperty.call(SKINS,name)?name:'fantasy'}
 cfg.skin=skinName(cfg.skin);
 cfg.warTeam='olive';
@@ -1348,6 +1861,8 @@ const pieceDetails={
 const label=$('#pieceLabel'),pieceInfo=$('#pieceInfo'),turnInfo=$('#turnInfo'),labelPoint=V();
 let viewed=-1,labelHeight=0;
 function drawPieceGuide(){
+  if(cfg.skin==='dragon')document.title=$('h1').textContent='드래곤 전쟁 체스';
+  else
   document.title=$('h1').textContent=cfg.skin==='classic'?'체스':cfg.skin==='war'?'현대 전쟁 체스':'판타지 체스';
   const list=$('#pieceGuide');list.replaceChildren();
   for(const [kind,[name]] of Object.entries(pieceDetails)){
@@ -1435,11 +1950,11 @@ function toSan(m,legal){let s;
 const faceAngle=(a,b)=>Math.atan2(b.x-a.x,b.z-a.z);
 function turnTo(g,ang,d=.2){const a0=g.rotation.y,da=((ang-a0)%(2*Math.PI)+3*Math.PI)%(2*Math.PI)-Math.PI;if(Math.abs(da)<.01)return Promise.resolve();return anim(d,k=>g.rotation.y=a0+da*k)}
 async function animMove(m){const A=meshes[m.f],a=sqPos(m.f),b=sqPos(m.t),kind=lower(m.p);
-  if(SKIN!==SKINS.classic){await turnTo(A,faceAngle(a,b),.15);Snd.play(SKIN.moveSound(kind))}
+  if(SKIN!==SKINS.dragon&&SKIN!==SKINS.classic){await turnTo(A,faceAngle(a,b),.15);Snd.play(SKIN.moveSound(kind))}
   const jobs=[SKIN.walk(A,a,b,kind)];
   if(m.fl==='k'||m.fl==='q'){const rf=m.fl==='k'?m.f+3:m.f-4,rt=m.fl==='k'?m.f+1:m.f-1,R=meshes[rf];if(R)jobs.push(SKIN.walk(R,sqPos(rf),sqPos(rt),SKIN.castleWalkKind,.6));meshes[rt]=R;meshes[rf]=null}
   await Promise.all(jobs);
-  if(SKIN===SKINS.classic)Snd.play('woodMove');
+  if(SKIN===SKINS.dragon||SKIN===SKINS.classic)Snd.play('woodMove');
   else{Snd.play('move');burst(b.clone().setY(.05),{n:10,color:0xbba98a,speed:.9,life:.5,size:.2,up:.3})}
   meshes[m.t]=A;meshes[m.f]=null;await turnTo(A,A.userData.face,.2)}
 function knock(D,dir){const p0=D.position.clone();return anim(.26,k=>{D.position.copy(p0).addScaledVector(dir,Math.sin(k*Math.PI)*.15);D.rotation.x=-Math.sin(k*Math.PI)*.22})}
@@ -1450,7 +1965,7 @@ function lunge(A,st,dir,bk,fw,t1,t2){return(async()=>{Snd.play('whoosh');
   await anim(t2,k=>{A.position.copy(st).addScaledVector(dir,bk+(fw-bk)*k);A.rotation.x=-.18+.42*k},ease.in)})()}
 const back=(A,st,dir,from,t)=>anim(t,k=>{A.position.copy(st).addScaledVector(dir,from*(1-k));A.rotation.x=.24*(1-k)});
 async function animCapture(m,capSq,full){const kind=lower(m.p),A=meshes[m.f],D=meshes[capSq],a=sqPos(m.f),d=sqPos(capSq),b=sqPos(m.t);
-  if(SKIN===SKINS.classic){
+  if(SKIN===SKINS.dragon||SKIN===SKINS.classic){
     await SKIN.capture(A,D,a,d,b);
     meshes[m.f]=null;meshes[capSq]=null;meshes[m.t]=A;return
   }
@@ -1477,7 +1992,7 @@ async function animCapture(m,capSq,full){const kind=lower(m.p),A=meshes[m.f],D=m
   meshes[m.f]=null;meshes[capSq]=null;meshes[m.t]=A;
   if(st.distanceTo(b)>.01){await turnTo(A,faceAngle(st,b),war?(full?.10:.05):.12);await SKIN.walk(A,st,b,kind,war?(full?.23:.13):.35)}
   if(full)await Promise.all([turnTo(A,A.userData.face,war?.20:.3),cineBack(war?.26:.8)]);else await turnTo(A,A.userData.face,war?.08:.2)}
-async function animPromote(sq,np){const old=meshes[sq],p=sqPos(sq);Snd.play('promote');
+async function animPromote(sq,np){if(SKIN===SKINS.dragon)return dragonPromote(sq,np);const old=meshes[sq],p=sqPos(sq);Snd.play('promote');
   await anim(.6,k=>{const a=k*22;burst(V(p.x+Math.cos(a)*.45,k*1.2,p.z+Math.sin(a)*.45),{n:1,color:0xffd36a,speed:.2,life:.5,size:.2})},ease.lin);
   if(old)pieceRoot.remove(old);const g=build(np);g.position.copy(p);g.scale.setScalar(.01);pieceRoot.add(g);meshes[sq]=g;
   burst(p.clone().setY(.6),{n:40,color:0xffe9a0,speed:2.5,life:.7,size:.2});flashAt(p,0xffd36a,4);
@@ -1575,7 +2090,10 @@ function undo(){if(puzzle||!started||busy||evaluatingDraw||finalAgreement()||!hi
 
 /* ---------- promotion ---------- */
 let promoRes=null;
-function askPromo(){showPiece(-1);promoOpen=true;updateUI();$('#promoM').classList.toggle('black',pos.turn==='b');$('#promoM').classList.add('show');return new Promise(r=>promoRes=r)}
+// Only the dragon skin renames the four promotion choices; the piece chosen is the same.
+function promoNames(){$$('#promoM button').forEach(b=>{const t=b.lastChild;if(!b.dataset.name)b.dataset.name=t.textContent;
+  t.textContent=SKIN===SKINS.dragon?SKIN.pieces[b.dataset.p].role:b.dataset.name})}
+function askPromo(){promoNames();showPiece(-1);promoOpen=true;updateUI();$('#promoM').classList.toggle('black',pos.turn==='b');$('#promoM').classList.add('show');return new Promise(r=>promoRes=r)}
 $$('#promoM button').forEach(b=>{
   b.insertAdjacentHTML('afterbegin',flatIcon(b.dataset.p));
   b.onclick=()=>{$('#promoM').classList.remove('show');promoOpen=false;updateUI();const r=promoRes;promoRes=null;if(r)r(b.dataset.p)};
@@ -1720,6 +2238,7 @@ function loop(now){requestAnimationFrame(loop);const rdt=Math.min(1,Math.max(0,(
   emb+=dt;if(emb>.18){emb=0;const a=rand(0,Math.PI*2),r=rand(5.6,8);burst(V(Math.cos(a)*r,-.4,Math.sin(a)*r),{n:1,color:0xff9050,speed:.05,up:.35,life:3,size:.07,drag:1,always:true})}
   fxLight.intensity*=Math.pow(.015,dt);HM.check.opacity=.35+Math.sin(T*6)*.2;runeRing.material.opacity=.4+Math.sin(T*1.5)*.15;
   if(!busy&&!gameOver){for(let s=0;s<64;s++){const g=meshes[s];if(!g)continue;g.position.y=s===sel?.14+Math.sin(T*5)*.04:0;g.scale.set(1,1+Math.sin(T*2+g.userData.ph)*.012,1)}}
+  if(SKIN===SKINS.dragon)dragonIdle(T);
   if(started&&timeCtl&&!gameOver&&!busy){clock[pos.turn]-=rdt*1000;if(clock[pos.turn]<=0){clock[pos.turn]=0;const w=pos.turn==='w'?'b':'w';endGame('time',w)}}
   if(started)updateClocks();
   if(!started&&camMode==='orbit'&&!drag)orbit.theta+=dt*.08;
