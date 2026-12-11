@@ -129,6 +129,26 @@ details li b{color:var(--ink);font-weight:500}
 .puzzleNums button{padding:0;min-height:44px}
 .puzzleActions{display:flex;gap:6px;flex-wrap:wrap}
 .puzzleActions button{min-height:44px}
+.profbar{margin:0 0 10px;padding:10px;border:1px solid var(--line);border-radius:12px;background:#1f1a36}
+.profBtn{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;background:transparent;border:0;text-align:left;padding:0}
+.pIcon{font-size:24px;width:40px;height:40px;display:grid;place-items:center;border-radius:50%;border:3px solid #b07a45}
+.pIcon.silver{border-color:#c9ced8}.pIcon.gold{border-color:var(--gold)}.pIcon.rainbow{border-color:#f0c766;box-shadow:0 0 0 2px #e0409e,0 0 0 4px #5fc0ff}
+.pName{flex:1;font-weight:700}.pMore{font-size:13px;color:var(--gold)}
+.pMeter{height:8px;border-radius:4px;background:#0f0c1d;margin:8px 0 4px;overflow:hidden}.pMeter i{display:block;height:100%;background:linear-gradient(90deg,#cf9a33,#f0c766)}
+.pSub{font-size:13px;color:var(--mute)}
+#recM{z-index:12}#recBody h3{font-size:16px;color:var(--gold);margin:16px 0 6px}
+.profList{display:flex;flex-wrap:wrap;gap:6px}.profList button{min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:#1f1a36;font-size:15px}
+.profList button.on{background:var(--gold);border-color:var(--gold);color:#1a1307;font-weight:700}.profList button.add{border-style:dashed}
+.steps,.badges{display:flex;flex-wrap:wrap;gap:6px}.steps span,.badges span{font-size:13px;padding:6px 8px;border-radius:8px;background:#0f0c1d;color:var(--mute)}
+.steps span.ok,.badges span.got{color:var(--ink);background:#2a2348;border:1px solid var(--gold)}.badges span:not(.got){filter:grayscale(1);opacity:.6}
+.recent,.rank{margin:0;padding-left:22px;font-size:14px}.nameIn{width:100%;min-height:44px;margin:0 0 10px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:#0f0c1d;color:var(--ink);font-size:16px}
+.codeBox{width:100%;min-height:90px;margin-top:8px;font-size:12px;word-break:break-all;background:#0f0c1d;color:var(--ink);border:1px solid var(--line);border-radius:8px}
+.ghost.small{min-height:36px;font-size:13px;margin-top:10px}
+#overPts{margin-top:10px;font-size:14px;color:var(--ink)}#overPts .sum{margin-top:6px;font-weight:700;color:var(--gold);font-size:17px}
+.shout{position:fixed;transform:translate(-50%,-50%);pointer-events:none;z-index:50;transition:opacity .25s;font:900 44px sans-serif;white-space:nowrap}
+.shout.exc{color:#fff3b0;text-shadow:0 0 16px #ffb21e,0 0 30px #ff6ad5,0 3px 0 #6a3a00}.shout.lvup{color:#bff6ff;text-shadow:0 0 16px #4fc3ff,0 3px 0 #123a6a}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#2a2348;border:1px solid var(--gold);color:var(--ink);padding:10px 16px;border-radius:12px;z-index:60;transition:opacity .3s;font-size:15px;max-width:92vw}
+@media(max-width:600px){.shout{font-size:34px}}
 @media(max-width:420px){#setup .card{padding:14px}.puzzlePlay #stage{height:54dvh}}
 </style>
 </head>
@@ -193,6 +213,7 @@ details li b{color:var(--ink);font-weight:500}
 <div class="modal" id="setup" role="dialog" aria-modal="true" aria-labelledby="setupT">
   <div class="card">
     <h2 id="setupT">새 전투 준비</h2>
+    <div class="profbar" id="profBar"></div>
     <div class="field"><span class="lbl">대결 방식</span>
       <div class="seg" data-k="mode"><button data-v="ai">컴퓨터와 대결</button><button data-v="pvp">둘이서 (한 화면)</button><button data-v="puzzle">퍼즐 도전</button></div></div>
     <div class="field"><span class="lbl">스킨</span>
@@ -222,8 +243,14 @@ details li b{color:var(--ink);font-weight:500}
 </div>
 
 <div class="modal" id="overM" role="dialog" aria-modal="true" aria-labelledby="overT">
-  <div class="card"><h2 id="overT"></h2><p id="overD"></p>
-    <div class="actions"><button class="ghost" id="overClose">판 다시 보기</button><button class="primary" id="overNew">새 게임</button></div>
+  <div class="card"><h2 id="overT"></h2><p id="overD"></p><div id="overPts"></div>
+    <div class="actions"><button class="ghost" id="overRec">내 기록</button><button class="ghost" id="overClose">판 다시 보기</button><button class="primary" id="overNew">새 게임</button></div>
+  </div>
+</div>
+
+<div class="modal" id="recM" role="dialog" aria-modal="true" aria-labelledby="recT">
+  <div class="card"><h2 id="recT">내 기록</h2><div id="recBody"></div>
+    <div class="actions"><button class="primary" id="recClose">닫기</button></div>
   </div>
 </div>
 
@@ -1789,6 +1816,7 @@ function puzzleTurn(){
   const {id,demo}=puzzle,line=puzzles[id].line;
   if(hist.length===line.length){
     puzzle.phase=demo?'shown':'solved';
+    if(!demo)Prog.onPuzzle(id);
     if(!demo && !record.solved.has(id)){
       record.solved.add(id);
       if(!record.missed)record.streak++;
@@ -1839,7 +1867,7 @@ $('#puzzleHint').onclick=()=>{
 $('#puzzleAnswer').onclick=()=>{
   resetStreak();puzzle.phase='active';puzzle.demo=true;autoPuzzleMove();
 };
-$('#puzzleChoose').onclick=()=>{cfg.mode='puzzle';syncSeg();$('#setup').classList.add('show')};
+$('#puzzleChoose').onclick=()=>{cfg.mode='puzzle';syncSeg();Prog.bar();$('#setup').classList.add('show')};
 syncAll(true);
 
 /* ---------- AI worker ---------- */
@@ -2015,7 +2043,8 @@ function pulseFlat(sq,gold=false){
   const ring=document.createElement('i');ring.className=gold?'pulse gold':'pulse';
   ring.onanimationend=()=>ring.remove();flatCells[sq].append(ring);
 }
-async function play(m,automatic=false){busy=true;sel=-1;showPiece(-1);hint=null;drawHL();cancelHint();clearTimeout(noticeTimer);updateUI();
+async function play(m,automatic=false){const exc=automatic?(Prog.stopAnalysis(),null):Prog.judge(m);busy=true;sel=-1;showPiece(-1);hint=null;drawHL();cancelHint();clearTimeout(noticeTimer);updateUI();
+  if(exc)Prog.excellent(exc);
   const san=toSan(m,legalCache);hist.push({m,san,clk:{w:clock.w,b:clock.b}});
   const capSq=m.fl==='e'?m.t+(m.p==='P'?-8:8):m.c?m.t:-1;
   try{
@@ -2026,6 +2055,7 @@ async function play(m,automatic=false){busy=true;sel=-1;showPiece(-1);hint=null;
     }
     else if(capSq>=0)await animCapture(m,capSq,cfg.cine==='1');else await animMove(m);
     pos.make(m);if(m.pr&&!isFlat())await animPromote(m.t,m.pr);
+    if(m.pr&&!automatic)Prog.onPromote();
   }catch(e){console.error(e);if(pos.st.length<hist.length)pos.make(m)}
   finally{skipping=false}
   if(camMode==='cine'){camMode='orbit'}
@@ -2039,6 +2069,7 @@ function nextTurn(){legalCache=pos.legal();if(puzzle){
   if(st){const loser=pos.turn,winner=loser==='w'?'b':'w';endGame(st,st==='mate'?winner:null);return}
   drawHL();updateUI();statusBanner();
   if(pos.inCheck(pos.turn))Snd.play('check');
+  Prog.analyze();
   if(aiColor&&pos.turn===aiColor)aiMove();
   else if(!aiColor&&cfg.autoRotate==='1')rotateTo(pos.turn==='w'?0:Math.PI)}
 // 초중급(mix): each move looks 2 or 3 moves ahead at random, so it sits between 초급 and 중급.
@@ -2052,7 +2083,7 @@ let hintReq=0;const cancelHint=()=>{hintReq++;hintThinking=false};
 async function doHint(){if(!humanTurn()||busy||hintThinking)return;const id=++hintReq,h0=pos.h;hintThinking=true;updateUI();setBanner('<span class="spin"></span>추천 수를 찾는 중…');
   const r=await think(HINT);if(id!==hintReq)return;hintThinking=false;updateUI();if(pos.h!==h0||busy||!r)return;
   const m=legalCache.find(x=>x.f===r.f&&x.t===r.t&&(x.pr||'')===(r.pr||''));if(!m)return;
-  hint={f:m.f,t:m.t};drawHL();setBanner('추천 수: '+fig(toSan(m,legalCache)))}
+  Prog.hintUsed();hint={f:m.f,t:m.t};drawHL();setBanner('추천 수: '+fig(toSan(m,legalCache)))}
 const TITLES={mate:'체크메이트!',stalemate:'스테일메이트 — 무승부',fifty:'50수 규칙 — 무승부',threefold:'같은 국면 3회 반복 — 무승부',material:'남은 기물로는 체크메이트 불가 — 무승부',time:'시간 초과!'};
 function endGame(kind,winner){reqId++;thinking=false;evaluatingDraw=false;sel=-1;showPiece(-1);cancelHint();clearTimeout(noticeTimer);
   if($('#decision').open)$('#decision').close('no');
@@ -2065,6 +2096,7 @@ function endGame(kind,winner){reqId++;thinking=false;evaluatingDraw=false;sel=-1
   else desc='승부가 나지 않았습니다.';
   desc+=' 총 '+Math.ceil(hist.length/2)+'수.';
   const result=gameOver={kind,winner,title};drawHL();updateUI();statusBanner();
+  Prog.onEnd(kind,winner);
   Snd.play(!winner?'draw':(!aiColor||winner===humanColor)?'win':'lose');
   if(kind==='mate'&&!isFlat()){const K=meshes[pos.kingSq(pos.turn)];if(K)anim(.9,k=>{K.rotation.x=-1.35*k;K.position.y=.12*k},ease.out)}
   setTimeout(()=>{if(gameOver===result){$('#overT').textContent=title;$('#overD').textContent=desc;$('#overM').classList.add('show')}},1100)}
@@ -2086,15 +2118,187 @@ function startGame(resumePly=0){showPiece(-1);cancelThink();reqId++;cancelHint()
   flatReversed=!!(puzzle||aiColor)&&humanColor==='b';
   applyView();
   syncAll(true);rotateTo((puzzle||aiColor)?(humanColor==='w'?0:Math.PI):0,1.2);
-  $('#setupClose').classList.remove('hidden');Snd.play('start');nextTurn()}
+  Prog.onStart();$('#setupClose').classList.remove('hidden');Snd.play('start');nextTurn()}
 function undo(){if(puzzle||!started||busy||evaluatingDraw||finalAgreement()||!hist.length)return;
   let n=1;if(aiColor&&!thinking&&pos.turn===humanColor)n=2;if(gameOver&&aiColor&&pos.turn!==humanColor)n=1;
   if(n>hist.length)n=hist.length;if(aiColor&&n===1&&hist.length===1&&sideOf(hist[0].m.p)===aiColor)return;
   showPiece(-1);cancelThink();reqId++;cancelHint();thinking=false;
-  let clk=null;for(let i=0;i<n;i++){const h=hist.pop();pos.unmake();clk=h.clk}
+  Prog.onUndo(!!gameOver);let clk=null;for(let i=0;i<n;i++){const h=hist.pop();pos.unmake();clk=h.clk}
   if(clk){clock.w=clk.w;clock.b=clk.b}
   gameOver=null;sel=-1;hint=null;const l=hist[hist.length-1];lastMove=l?{f:l.m.f,t:l.m.t}:null;
   $('#overM').classList.remove('show');syncAll(true);Snd.play('move');nextTurn()}
+
+/* ---------- progress: profiles, points, levels, badges, Excellent!! (stored on this device only) ---------- */
+const Prog=(()=>{
+  const KEY='fchess.progress.v1',ICONS=['🐉','🦁','🐺','🦉','🐯','🐻','🦊','🐰'],MAXP=4,MAXLV=30;
+  const LVPTS={1:10,2:20,6:30,3:40,4:80,5:150},LVORDER=['1','2','6','3','4','5'];
+  const LVTITLE=[[30,'체스 마스터'],[25,'체스 마법사'],[20,'용기사'],[15,'성의 주인'],[10,'용감한 기사'],[5,'꼬마 병사'],[1,'체스 새싹']];
+  const BADGES={first:['🏅','첫 승리','처음으로 컴퓨터를 이겼어요'],clean:['✨','깔끔한 승리','무르기·힌트 없이 이겼어요'],
+    w1:['🌱','입문 정복','입문 컴퓨터를 이겼어요'],w2:['🛡️','초급 정복','초급 컴퓨터를 이겼어요'],w6:['⚔️','초중급 정복','초중급 컴퓨터를 이겼어요'],
+    w3:['🏰','중급 정복','중급 컴퓨터를 이겼어요'],w4:['👑','상급 정복','상급 컴퓨터를 이겼어요'],w5:['🐲','고수 정복','고수 컴퓨터를 이겼어요'],
+    pz0:['1️⃣','한 수 메이트 완료','한 수 메이트 퍼즐을 다 풀었어요'],pz1:['2️⃣','두 수 메이트 완료','두 수 메이트 퍼즐을 다 풀었어요'],
+    pz2:['🎯','기물 따먹기 완료','기물 따먹기 퍼즐을 다 풀었어요'],pz10:['🧩','퍼즐 10개','퍼즐 10개를 풀었어요'],
+    exc10:['🌟','Excellent 10번','Excellent!!를 10번 받았어요'],exc5:['💫','한 판에 Excellent 5번','한 판에서 Excellent!!를 5번 받았어요'],
+    morph:['🔮','폴리모프!','드래곤 전쟁에서 폰을 용으로 바꿨어요']};
+  const num=n=>Number.isSafeInteger(n)&&n>=0?n:0;
+  function clean(d){
+    const out={v:1,active:null,lastBackup:num(d&&d.lastBackup),profiles:[]};
+    for(const p of (d&&Array.isArray(d.profiles)?d.profiles:[]).slice(0,MAXP)){
+      if(!p||typeof p.name!=='string'||!p.name.trim())continue;
+      const lv={};for(const k of LVORDER){const s=p.lv&&p.lv[k]||{};lv[k]={w:num(s.w),l:num(s.l),d:num(s.d)}}
+      let id=typeof p.id==='string'&&p.id?p.id.slice(0,12):'';if(!id||out.profiles.some(q=>q.id===id))id=Math.random().toString(36).slice(2,9);
+      out.profiles.push({id,name:p.name.trim().slice(0,8),
+        icon:ICONS.includes(p.icon)?p.icon:ICONS[0],pts:num(p.pts),lv,exc:num(p.exc),
+        badges:(Array.isArray(p.badges)?p.badges:[]).filter(b=>BADGES[b]),
+        pz:(Array.isArray(p.pz)?p.pz:[]).filter(i=>Number.isInteger(i)&&i>=0&&i<puzzles.length),
+        recent:(Array.isArray(p.recent)?p.recent:[]).slice(0,10).filter(r=>r&&typeof r.t==='string').map(r=>({t:r.t.slice(0,40),p:num(r.p)}))})}
+    if(d&&out.profiles.some(p=>p.id===d.active))out.active=d.active;
+    return out}
+  let data;try{data=clean(JSON.parse(localStorage.getItem(KEY))||{})}catch(e){data=clean({})}
+  const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}};
+  const me=()=>data.profiles.find(p=>p.id===data.active)||null;
+  const need=n=>25*n*(n-1);
+  const levelOf=pts=>{let n=1;while(n<MAXLV&&need(n+1)<=pts)n++;return n};
+  const titleOf=lv=>LVTITLE.find(([n])=>lv>=n)[1];
+  const tier=lv=>lv>=30?'rainbow':lv>=20?'gold':lv>=10?'silver':'bronze';
+  const nextChallenge=p=>{const k=LVORDER.find(k=>!p.lv[k].w);return k?LVNAME[k]+' 이기기':'모든 단계를 이겼어요!'};
+  const el=(t,c,txt)=>{const e=document.createElement(t);if(c)e.className=c;if(txt!=null)e.textContent=txt;return e};
+  // ---- big centered text (Excellent!!, level up) and small toasts ----
+  function shout(text,cls){const r=stage.getBoundingClientRect(),e=el('div','shout '+(cls||''),text);
+    e.style.left=(r.left+r.width/2)+'px';e.style.top=(r.top+r.height*.3)+'px';document.body.appendChild(e);
+    setTimeout(()=>{e.style.opacity='0'},800);setTimeout(()=>e.remove(),1050)}
+  function toast(text){const e=el('div','toast',text);document.body.appendChild(e);setTimeout(()=>{e.style.opacity='0'},2200);setTimeout(()=>e.remove(),2500)}
+  function addPts(p,n){const before=levelOf(p.pts);p.pts+=n;const after=levelOf(p.pts);
+    if(after>before){setTimeout(()=>{shout('레벨 업! Lv'+after,'lvup');Snd.play('win')},400);
+      if(Date.now()-data.lastBackup>7*864e5)setTimeout(()=>toast('기록을 백업해 둘까요? 새 게임 → 내 기록 → 기록 백업'),2600)}
+    return after>before?after:0}
+  const badge=(p,k)=>{if(!p||p.badges.includes(k))return false;p.badges.push(k);setTimeout(()=>toast('새 배지: '+BADGES[k][0]+' '+BADGES[k][1]),1200);return true};
+  // ---- one game ----
+  // The profile and level are fixed when a game starts, so switching profile or level mid-game cannot move points.
+  const fresh=()=>({undo:false,hintH:new Set(),hint:false,exc:0,excPts:0,award:null,owner:data.active,lvk:String(cfg.level),seen:new Set()});
+  let G=fresh();
+  const owner=()=>data.profiles.find(p=>p.id===G.owner)||null;
+  function onStart(){stopAnalysis(true);G=fresh()}
+  function hintUsed(){G.hint=true;G.hintH.add(pos.h)}
+  // ---- Excellent!!: score every move in a separate worker while the player is thinking ----
+  const asrc=document.getElementById('engine').textContent+'\nonmessage=e=>{const d=e.data,p=Pos.fromFen(d.fen);p.hh=d.hh;const out=[],t0=Date.now();'+
+    'for(const m of p.legal()){p.make(m);let s;if(!p.legal().length)s=p.inCheck(p.turn)?100000:0;else s=-search(p,{depth:3,q:1,time:400}).score;p.unmake();'+
+    'out.push([m.f,m.t,m.pr||"",s]);if(Date.now()-t0>8000){postMessage({id:d.id,out:null});return}}postMessage({id:d.id,out})}';
+  let aw=null,A=null,aid=0,aurl=null;
+  // Stop a calculation that is still running (after a move, undo or new game) so the next one starts at once.
+  function stopAnalysis(){if(aw&&A&&!A.out){aw.terminate();aw=null}A=null}
+  function analyze(){stopAnalysis();if(puzzle||gameOver||!started||(aiColor&&pos.turn===aiColor))return;
+    if(!aw){try{aurl=aurl||URL.createObjectURL(new Blob([asrc],{type:'text/javascript'}));aw=new Worker(aurl);aw.onmessage=e=>{if(A&&e.data.id===A.id)A.out=e.data.out||[]};aw.onerror=()=>{aw=null}}catch(e){aw=null;return}}
+    A={id:++aid,h:pos.h,out:null};aw.postMessage({id:A.id,fen:pos.toFen(),hh:pos.hh.slice()})}
+  function judge(m){const a=A;stopAnalysis();
+    if(puzzle||!a||a.h!==pos.h||!a.out||!a.out.length||legalCache.length<2||hist.length<6)return null;
+    const sc=a.out.map(x=>x[3]).sort((x,y)=>y-x),mine=a.out.find(x=>x[0]===m.f&&x[1]===m.t&&x[2]===(m.pr||''));
+    if(!mine||sc.length<2)return null;
+    // Excellent: the move is in a small top group (within 25 of the best, at most 3 moves)
+    // and clearly better (40+) than every move outside that group.
+    const top=sc.filter(v=>v>=sc[0]-25).length,rest=sc[top];
+    if(mine[3]<sc[0]-25||top>3||(rest!==undefined&&mine[3]-rest<40))return null;
+    return {hinted:G.hintH.has(pos.h),key:pos.h+':'+m.f+'-'+m.t+(m.pr||'')}}
+  function excellent(j){shout('Excellent!!','exc');Snd.play('sparkle');
+    // The same move in the same position counts once per game, even after undo.
+    if(!aiColor||G.seen.has(j.key))return;G.seen.add(j.key);G.exc++;const p=owner();if(!p)return;p.exc++;
+    if(!j.hinted&&G.excPts<10){const n=Math.min(2,10-G.excPts);G.excPts+=n;addPts(p,n)}
+    if(p.exc>=10)badge(p,'exc10');if(G.exc>=5)badge(p,'exc5');save()}
+  // ---- end of a game against the computer ----
+  function onEnd(kind,winner){const box=$('#overPts');box.replaceChildren();
+    if(!aiColor){if(G.exc)box.append(el('div','',`Excellent!! ${G.exc}번`));return}
+    const p=owner();
+    if(!p){box.append(el('div','',(G.exc?`Excellent!! ${G.exc}번 · `:'')+'손님은 기록되지 않아요. 프로필을 만들면 포인트를 모을 수 있어요.'));return}
+    if(G.award&&G.award.win){box.append(el('div','','이 판의 승리 포인트는 이미 받았어요.'));return}
+    const lvk=G.lvk,base=LVPTS[lvk]||0,st=p.lv[lvk]||(p.lv[lvk]={w:0,l:0,d:0}),lines=[];let pts=0;
+    const res=winner===humanColor?'w':winner?'l':'d';
+    if(res==='w'){lines.push([base,LVNAME[lvk]+' 승리']);pts+=base;
+      if(!st.w){lines.push([base,'처음 '+LVNAME[lvk]+' 승리 보너스']);pts+=base}
+      if(!G.undo&&!G.hint){const c=Math.round(base*.2);lines.push([c,'깔끔한 승리(무르기·힌트 없음)']);pts+=c}}
+    else if(res==='d'){const n=Math.round(base/2);lines.push([n,LVNAME[lvk]+' 무승부']);pts+=n}
+    else{const mine=hist.filter(h=>sideOf(h.m.p)===humanColor).length;if(mine>=10){lines.push([2,'끝까지 둔 노력']);pts+=2}}
+    const firstWin=res==='w'&&!p.badges.includes('first');
+    st[res]++;const up=addPts(p,pts);
+    p.recent.unshift({t:`${gameDate} ${LVNAME[lvk]} ${res==='w'?'승':res==='l'?'패':'무'}`,p:pts});p.recent=p.recent.slice(0,10);
+    if(res==='w'){if(firstWin)badge(p,'first');badge(p,'w'+lvk);if(!G.undo&&!G.hint)badge(p,'clean')}
+    G.award={win:res==='w',pts,res,lvk};save();
+    for(const[n,t]of lines)if(n)box.append(el('div','',(n?'+'+n+'  ':'')+t));
+    const sum=el('div','sum',`+${pts} 포인트  ·  Lv${levelOf(p.pts)}`+(up?' 레벨 업!':''));box.append(sum);
+    if(G.exc)box.append(el('div','',`Excellent!! ${G.exc}번`+(G.excPts?` (+${G.excPts}점은 둘 때 받았어요)`:'')))}
+  // Undo after a lost/drawn game takes that small award back so the game can be finished again.
+  function onUndo(wasOver){G.undo=true;const p=owner();
+    if(wasOver&&p&&G.award&&!G.award.win){p.pts=Math.max(0,p.pts-G.award.pts);const s=p.lv[G.award.lvk];if(s&&s[G.award.res]>0)s[G.award.res]--;p.recent.shift();G.award=null;save()}}
+  function onPuzzle(id){const p=me();if(!p||p.pz.includes(id))return;p.pz.push(id);
+    const stg=puzzleStages.findIndex(s=>id>=s.start&&id<s.end),n=stg===0?5:stg===1?8:6;let pts=n;
+    const s=puzzleStages[stg];if(s&&p.pz.filter(i=>i>=s.start&&i<s.end).length===s.end-s.start){pts+=30;badge(p,'pz'+stg)}
+    if(p.pz.length>=10)badge(p,'pz10');const up=addPts(p,pts);save();if(!up)toast('+'+pts+' 포인트')}
+  function onPromote(){if(aiColor&&SKIN===SKINS.dragon){const p=owner();if(badge(p,'morph'))save()}}
+  // ---- profile bar in the setup card ----
+  function bar(){const b=$('#profBar');b.replaceChildren();const p=me();
+    const btn=el('button','profBtn');btn.type='button';btn.onclick=openRec;
+    if(!p){btn.append(el('span','pIcon','👤'),el('span','pName','손님 (기록 안 됨)'),el('span','pMore','프로필 만들기 ▸'))}
+    else{const lv=levelOf(p.pts),lo=need(lv),hi=lv>=MAXLV?lo:need(lv+1);
+      btn.append(el('span','pIcon '+tier(lv),p.icon),el('span','pName',`${p.name}  Lv${lv} ${titleOf(lv)}`),el('span','pMore','내 기록 ▸'));
+      const meter=el('div','pMeter');const fill=el('i');fill.style.width=(hi>lo?Math.round((p.pts-lo)/(hi-lo)*100):100)+'%';meter.append(fill);
+      b.append(btn,meter,el('div','pSub',`포인트 ${p.pts}`+(lv<MAXLV?` / 다음 레벨 ${hi}`:'')+`  ·  다음 도전: ${nextChallenge(p)}`));return}
+    b.append(btn)}
+  // ---- 내 기록 window ----
+  function openRec(){render();$('#recM').classList.add('show')}
+  function render(){const c=$('#recBody');c.replaceChildren();const p=me();
+    // profiles
+    c.append(el('h3','','프로필'));const pl=el('div','profList');
+    for(const q of data.profiles){const b=el('button',q.id===data.active?'on':'',`${q.icon} ${q.name}`);b.type='button';b.onclick=()=>{data.active=q.id;save();render();bar()};pl.append(b)}
+    const g=el('button',data.active?'':'on','👤 손님');g.type='button';g.onclick=()=>{data.active=null;save();render();bar()};pl.append(g);
+    if(data.profiles.length<MAXP){const n=el('button','add','+ 새 프로필');n.type='button';n.onclick=newProfile;pl.append(n)}
+    c.append(pl);
+    if(p){const lv=levelOf(p.pts);
+      c.append(el('h3','',`${p.icon} ${p.name} · Lv${lv} ${titleOf(lv)} · ${p.pts}점`));
+      const steps=el('div','steps');for(const k of LVORDER){const s=p.lv[k];steps.append(el('span',s.w?'ok':'',`${LVNAME[k]} ${s.w?'✔':'🔒'} ${s.w}승 ${s.l}패 ${s.d}무`))}
+      c.append(el('p','desc','난이도 계단 (🔒는 아직 못 이긴 단계예요. 누구나 고를 수 있어요)'),steps);
+      c.append(el('h3','',`배지 ${p.badges.length}/${Object.keys(BADGES).length}`));const bg=el('div','badges');
+      for(const[k,[ic,nm,ds]]of Object.entries(BADGES)){const b=el('span',p.badges.includes(k)?'got':'',ic+' '+nm);b.title=ds;bg.append(b)}c.append(bg);
+      if(p.recent.length){c.append(el('h3','','최근 기록'));const ul=el('ul','recent');for(const r of p.recent)ul.append(el('li','',`${r.t}  +${r.p}`));c.append(ul)}
+      const del=el('button','ghost small','이 프로필 지우기');del.type='button';del.onclick=()=>{if(confirm(`'${p.name}' 프로필의 기록이 모두 사라져요. 지울까요?`)){data.profiles=data.profiles.filter(x=>x!==p);data.active=null;save();render();bar()}};c.append(del)}
+    // ranking on this device
+    if(data.profiles.length>1){c.append(el('h3','','이 기기 랭킹'));const ol=el('ol','rank');
+      for(const q of [...data.profiles].sort((a,b)=>b.pts-a.pts))ol.append(el('li','',`${q.icon} ${q.name}  Lv${levelOf(q.pts)}  ${q.pts}점`));c.append(ol)}
+    // backup
+    c.append(el('h3','','기록 지키기'));
+    c.append(el('p','desc','기록은 이 기기에만 저장돼요. 브라우저 기록을 지우면 사라질 수 있어요. 가끔 백업 코드를 복사해 메모나 카톡 "나에게"에 보관하세요. 아이폰은 홈 화면에 추가해서 쓰면 더 안전해요.'));
+    const row=el('div','actions');const bb=el('button','ghost','기록 백업'),rb=el('button','ghost','기록 불러오기');bb.type=rb.type='button';
+    const ta=el('textarea','codeBox');ta.hidden=true;const msg=el('p','desc');
+    bb.onclick=()=>{ta.hidden=false;ta.readOnly=true;ta.value=exportCode();ta.focus();ta.select();data.lastBackup=Date.now();save();msg.textContent='이 코드를 전부 복사해서 보관하세요.'};
+    rb.onclick=()=>{if(ta.hidden||ta.readOnly){ta.hidden=false;ta.readOnly=false;ta.value='';ta.placeholder='백업 코드를 붙여 넣고 한 번 더 누르세요';ta.focus();msg.textContent='';return}
+      const r=importCode(ta.value);msg.textContent=r};
+    row.append(bb,rb);c.append(row,ta,msg)}
+  function newProfile(){const c=$('#recBody');c.replaceChildren(el('h3','','새 프로필'));
+    const name=el('input','nameIn');name.maxLength=8;name.placeholder='이름 (8글자까지)';let icon=ICONS[data.profiles.length%ICONS.length];
+    const ic=el('div','profList');for(const i of ICONS){const b=el('button',i===icon?'on':'',i);b.type='button';b.onclick=()=>{icon=i;[...ic.children].forEach(x=>x.className=x===b?'on':'')};ic.append(b)}
+    const row=el('div','actions'),ok=el('button','primary','만들기'),no=el('button','ghost','취소');ok.type=no.type='button';
+    no.onclick=render;ok.onclick=()=>{const n=name.value.trim().slice(0,8);if(!n){name.focus();return}
+      const lv={};for(const k of LVORDER)lv[k]={w:0,l:0,d:0};
+      const p={id:Math.random().toString(36).slice(2,9),name:n,icon,pts:0,lv,exc:0,badges:[],pz:[],recent:[]};
+      data.profiles.push(p);data.active=p.id;save();render();bar()};
+    row.append(no,ok);c.append(name,ic,row);name.focus()}
+  // ---- backup code: FCP1.<base64 of JSON>.<check number> ----
+  const hash=s=>{let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return (h>>>0).toString(16)};
+  function exportCode(){let pz=null;try{pz=JSON.parse(localStorage.getItem(puzzleStore))}catch(e){}
+    const s=JSON.stringify({progress:data,puzzles:pz}),bytes=new TextEncoder().encode(s);let bin='';for(const b of bytes)bin+=String.fromCharCode(b);
+    return 'FCP1.'+btoa(bin)+'.'+hash(s)}
+  function importCode(code){try{const parts=code.trim().split('.'),[tag,b64,h]=parts;
+      if(parts.length!==3||tag!=='FCP1'||!/^[A-Za-z0-9+/]+=*$/.test(b64||'')||!/^[0-9a-f]{1,8}$/.test(h||''))return '코드 모양이 달라요. 처음부터 끝까지 다 붙여 넣었는지 확인해 주세요.';
+      const bin=atob(b64),s=new TextDecoder().decode(Uint8Array.from(bin,ch=>ch.charCodeAt(0)));if(hash(s)!==h)return '코드가 망가졌어요. 다시 복사해 주세요.';
+      const d=JSON.parse(s);if(!d||!d.progress||d.progress.v!==1)return '이 게임의 백업 코드가 아니에요.';
+      if(!confirm('지금 이 기기의 기록을 백업 코드의 기록으로 바꿀까요?'))return '취소했어요.';
+      data=clean(d.progress);save();
+      try{if(d.puzzles)localStorage.setItem(puzzleStore,JSON.stringify(d.puzzles));else localStorage.removeItem(puzzleStore)}catch(e){}
+      setTimeout(()=>location.reload(),800);return '불러왔어요! 잠깐 뒤 다시 시작합니다.'}
+    catch(e){return '코드를 읽지 못했어요. 다시 확인해 주세요.'}}
+  $('#recClose').onclick=()=>{$('#recM').classList.remove('show');bar()};
+  $('#overRec').onclick=()=>{$('#overM').classList.remove('show');openRec()};
+  bar();
+  return {onStart,onEnd,onUndo,onPuzzle,onPromote,hintUsed,analyze,judge,excellent,stopAnalysis,bar,_data:()=>data,_levelOf:levelOf,_analysis:()=>A}
+})();
 
 /* ---------- promotion ---------- */
 let promoRes=null;
@@ -2207,9 +2411,9 @@ $('#setupClose').onclick=()=>{
 $('#bNew').onclick=()=>{
   if(puzzleTimer!==null){clearTimeout(puzzleTimer);puzzleTimer=null;pausedReply=true}
   else if(thinking){reqId++;cancelThink();thinking=false;pausedReply=true}
-  syncSeg();$('#setup').classList.add('show');
+  syncSeg();Prog.bar();$('#setup').classList.add('show');
 };
-$('#overNew').onclick=()=>{$('#overM').classList.remove('show');syncSeg();$('#setup').classList.add('show')};
+$('#overNew').onclick=()=>{$('#overM').classList.remove('show');syncSeg();Prog.bar();$('#setup').classList.add('show')};
 $('#overClose').onclick=()=>$('#overM').classList.remove('show');
 $('#bUndo').onclick=undo;$('#bHint').onclick=doHint;
 $('#bView').onclick=()=>{
