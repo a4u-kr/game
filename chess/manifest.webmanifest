@@ -1,0 +1,13 @@
+{
+  "name": "판타지 체스",
+  "short_name": "Chess",
+  "start_url": "./",
+  "scope": "./",
+  "display": "browser",
+  "background_color": "#141124",
+  "theme_color": "#141124",
+  "icons": [
+    { "src": "icon-192.png?v=20261211", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png?v=20261211", "sizes": "512x512", "type": "image/png" }
+  ]
+}
