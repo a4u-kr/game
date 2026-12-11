@@ -201,7 +201,7 @@ details li b{color:var(--ink);font-weight:500}
     <div class="field ai-only"><span class="lbl">내 진영</span>
       <div class="seg" data-k="color"><button data-v="w">백 (먼저 둠)</button><button data-v="b">흑</button><button data-v="r">무작위</button></div></div>
     <div class="field ai-only"><span class="lbl">컴퓨터 난이도</span>
-      <div class="seg" data-k="level"><button data-v="1">입문</button><button data-v="2">초급</button><button data-v="3">중급</button><button data-v="4">상급</button><button data-v="5">고수</button></div>
+      <div class="seg" data-k="level"><button data-v="1">입문</button><button data-v="2">초급</button><button data-v="6">초중급</button><button data-v="3">중급</button><button data-v="4">상급</button><button data-v="5">고수</button></div>
       <p class="desc" id="lvDesc"></p></div>
     <div class="field"><span class="lbl">시간 제한 (각자)</span>
       <div class="seg" data-k="time"><button data-v="0">없음</button><button data-v="3">3분</button><button data-v="5">5분</button><button data-v="10">10분</button><button data-v="30">30분</button></div></div>
@@ -360,9 +360,9 @@ function search(pos,o){
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const stage=$('#stage');
-const LEVELS={1:{depth:1,q:0,noise:220,rnd:.25,time:1500},2:{depth:2,q:1,noise:90,rnd:.04,time:2000},3:{depth:3,q:1,noise:25,rnd:0,time:2500},4:{depth:5,q:1,noise:0,time:2000},5:{depth:9,q:1,noise:0,time:3800}};
-const LVNAME={1:'입문',2:'초급',3:'중급',4:'상급',5:'고수'};
-const LVDESC={1:'막 규칙을 배운 수준. 실수가 잦아 쉽게 이길 수 있습니다.',2:'기물 몇 개는 지키지만 자주 놓칩니다.',3:'2~3수 앞을 보고, 공짜 기물은 잘 주지 않습니다.',4:'4수 이상 계산합니다. 집중해야 이깁니다.',5:'시간을 들여 깊게 계산합니다. 가장 강합니다.'};
+const LEVELS={1:{depth:1,q:0,noise:220,rnd:.25,time:1500},2:{depth:2,q:1,noise:90,rnd:.04,time:2000},3:{depth:3,q:1,noise:25,rnd:0,time:2500},6:{depth:3,q:1,noise:60,rnd:.04,time:2500,mix:.5},4:{depth:5,q:1,noise:0,time:2000},5:{depth:9,q:1,noise:0,time:3800}};
+const LVNAME={1:'입문',2:'초급',6:'초중급',3:'중급',4:'상급',5:'고수'};
+const LVDESC={6:'초급과 중급 사이. 공짜 기물은 잘 잡지만, 두 단계 작전은 절반쯤 놓칩니다.',1:'막 규칙을 배운 수준. 실수가 잦아 쉽게 이길 수 있습니다.',2:'기물 몇 개는 지키지만 자주 놓칩니다.',3:'2~3수 앞을 보고, 공짜 기물은 잘 주지 않습니다.',4:'4수 이상 계산합니다. 집중해야 이깁니다.',5:'시간을 들여 깊게 계산합니다. 가장 강합니다.'};
 const HINT={depth:4,q:1,noise:0,time:1500};
 const SYM={P:'♙',N:'♘',B:'♗',R:'♖',Q:'♕',p:'♟',n:'♞',b:'♝',r:'♜',q:'♛'};
 const FIG={K:'♔',Q:'♕',R:'♖',B:'♗',N:'♘'},fig=s=>s.replace(/[KQRBN]/g,c=>FIG[c]);
@@ -2041,8 +2041,10 @@ function nextTurn(){legalCache=pos.legal();if(puzzle){
   if(pos.inCheck(pos.turn))Snd.play('check');
   if(aiColor&&pos.turn===aiColor)aiMove();
   else if(!aiColor&&cfg.autoRotate==='1')rotateTo(pos.turn==='w'?0:Math.PI)}
+// 초중급(mix): each move looks 2 or 3 moves ahead at random, so it sits between 초급 and 중급.
+function levelOpts(l){const o=LEVELS[l]||LEVELS[3];return o.mix&&Math.random()<o.mix?{...o,depth:2}:o}
 async function aiMove(){thinking=true;const id=++reqId,t0=performance.now();
-  const r=await think(LEVELS[cfg.level]);
+  const r=await think(levelOpts(cfg.level));
   const left=(isFlat()?500:650)-(performance.now()-t0);if(left>0)await new Promise(res=>setTimeout(res,left));
   if(id!==reqId||gameOver||!started)return;thinking=false;
   const m=r&&legalCache.find(x=>x.f===r.f&&x.t===r.t&&(x.pr||'')===(r.pr||''))||legalCache[0];if(m)play(m,true)}
