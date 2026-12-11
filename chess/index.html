@@ -1474,6 +1474,7 @@ function dragonShout(text){
   document.body.appendChild(el);
   
   setTimeout(()=>{el.style.opacity='0'},600);setTimeout(()=>el.remove(),820);
+  return el;
 }
 function dragonCircle(p,col,dur){
   const g=new THREE.Group();
@@ -1481,8 +1482,11 @@ function dragonCircle(p,col,dur){
   const star=new THREE.Mesh(new THREE.RingGeometry(.36,.4,3),addM(0xffffff,.7));
   for(const m of [outer,inner,star]){m.rotation.x=-Math.PI/2;g.add(m)}
   g.position.set(p.x,.12,p.z);
-  addFx(g,dur,k=>{const s=k<.15?k/.15:1,o=k<.8?1:1-(k-.8)/.2;g.scale.setScalar(s);inner.rotation.z=k*4;star.rotation.z=-k*3;
+  // Returned control lets a skipped promotion clear the circle at once.
+  const c={done:false,g};
+  addFx(g,dur,k=>{if(c.done){g.visible=false;return}const s=k<.15?k/.15:1,o=k<.8?1:1-(k-.8)/.2;g.scale.setScalar(s);inner.rotation.z=k*4;star.rotation.z=-k*3;
     outer.material.opacity=.9*o;inner.material.opacity=.8*o;star.material.opacity=.7*o});
+  return c;
 }
 async function dragonPromote(sq,np){
   const old=meshes[sq],p=sqPos(sq),full=cfg.cine==='1',white=np===np.toUpperCase(),col=white?0xffc23a:0xe0409e;
@@ -1492,7 +1496,7 @@ async function dragonPromote(sq,np){
     const toCam=camera.position.clone().sub(p);toCam.y=0;toCam.setLength(2.6);
     const look=p.clone();look.y=.7;cj=cineTo(p.clone().add(toCam).setY(1.6),look,.6);setBanner('화면을 누르면 건너뛰기','cine');
   }
-  dragonCircle(p,col,full?2.2:1.1);
+  const circle=dragonCircle(p,col,full?2.2:1.1);
   if(cj)await cj;
   // The pawn rises in a column of light and swells.
   dragonBeam(V(p.x,6.5,p.z),p.clone().setY(.1),col,full?.2:.14,full?1.4:.7);
@@ -1503,7 +1507,7 @@ async function dragonPromote(sq,np){
   },ease.in);
   burst(p.clone().setY(.7),{n:46,color:col,speed:2.6,life:.7,size:.2,up:.5});burst(p.clone().setY(.7),{n:24,color:0xffffff,speed:1.6,life:.8,size:.14});
   flashAt(p,col,6);ring(p,col,4);if(!skipping){Snd.play('dLight');shake(.04)}
-  dragonShout('폴리모프!');
+  const shout=dragonShout('폴리모프!');
   if(old)pieceRoot.remove(old);
   const g=build(np);g.position.copy(p);pieceRoot.add(g);meshes[sq]=g;
   // Only the dragon itself grows and flies; its base and team ring stay on the square.
@@ -1517,6 +1521,8 @@ async function dragonPromote(sq,np){
     await anim(.4,k=>h.scale.setScalar(size*Math.max(.01,ease.back(k))),ease.lin);
   }
   h.scale.setScalar(size);h.position.y=dragonFloatHeight;
+  // Skipped: clear the magic circle and the text so they do not linger into the next turn.
+  if(skipping){circle.done=true;circle.g.visible=false;shout.remove()}
 }
 function dragonSquire(A,M,D){
   for(const s of [-1,1]){
