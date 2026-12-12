@@ -226,7 +226,7 @@ details li b{color:var(--ink);font-weight:500}
     <div class="field"><span class="lbl">대결 방식</span>
       <div class="seg" data-k="mode"><button data-v="ai">컴퓨터와 대결</button><button data-v="pvp">둘이서 (한 화면)</button><button data-v="puzzle">퍼즐 도전</button></div></div>
     <div class="field"><span class="lbl">스킨</span>
-      <div class="seg" data-k="skin"><button data-v="classic">기본</button><button data-v="fantasy">판타지</button><button data-v="war">현대 전쟁</button><button data-v="dragon">드래곤 전쟁</button><button data-v="xmas">크리스마스</button></div></div>
+      <div class="seg" data-k="skin"><button data-v="classic">기본</button><button data-v="fantasy">판타지</button><button data-v="war">현대 전쟁</button><button data-v="dragon">드래곤 전쟁</button><button data-v="xmas">크리스마스</button><button data-v="greek">그리스 신화</button></div></div>
     <section id="puzzlePicker" hidden><h2>퍼즐 고르기</h2><p id="puzzleStats"></p><div id="puzzleList"></div></section>
     <div class="field ai-only"><span class="lbl">내 진영</span>
       <div class="seg" data-k="color"><button data-v="w">백 (먼저 둠)</button><button data-v="b">흑</button><button data-v="r">무작위</button></div></div>
@@ -478,6 +478,13 @@ const Snd={ctx:null,
       case 'xThrow':N(.16,.1,'bandpass',1200,0,500,.8);break;
       case 'xPoof':N(.28,.22,'lowpass',900,0,250);T(300,'sine',.14,.12,0,140);break;
       case 'xShatter':for(let i=0;i<6;i++)T(rand(2500,4500),'triangle',.15,.05,i*.035);N(.3,.16,'highpass',3500);break;
+      // Greek skin only: harp, drum, lightning, smoke and thunder made in code.
+      case 'gHarp':[1047,1319,1568,2093].forEach((f,i)=>T(f,'triangle',.25,.04,i*.035));break;
+      case 'gDrum':T(110,'sine',.25,.22,0,55);N(.1,.06,'lowpass',300);break;
+      case 'gZap':N(.25,.22,'highpass',2000);T(1800,'sawtooth',.12,.05,0,200);T(80,'sine',.5,.25,.05,40);break;
+      case 'gSmoke':N(.6,.18,'lowpass',600,0,150);T(160,'sine',.4,.1,0,70);break;
+      case 'gThunder':N(1.4,.28,'lowpass',400,0,80);T(55,'sine',1.2,.25,0,35);N(.2,.12,'highpass',1500);break;
+      case 'gWin':[523,659,784,1047,1319].forEach((f,i)=>T(f,'triangle',.5,.07,i*.1));break;
       case 'xGift':[523,659,784,1047].forEach((f,i)=>T(f,'triangle',.3,.08,i*.09));break;
     }},
   musicOn(on){if(!this.ctx)return;const c=this.ctx;this.mus.gain.cancelScheduledValues(c.currentTime);this.mus.gain.setTargetAtTime(on?.17:0,c.currentTime,.6);
@@ -1810,11 +1817,253 @@ function xmasTheme(on){
 let xmasSnowT=0;
 function xmasSnow(dt){xmasSnowT+=dt;while(xmasSnowT>.06){xmasSnowT-=.06;
   burst(V(rand(-7,7),rand(5,7),rand(-7,7)),{n:1,color:0xffffff,vel:V(rand(-.15,.15),-.55,rand(-.15,.15)),life:11,size:rand(.05,.11),drag:1,always:true})}}
+// ---------- Greek myth skin: ⚪ Olympus gods vs ⚫ Titans & monsters (opens at Lv5) ----------
+// Built from shared simple shapes, like the Christmas skin. Sizes follow the approved 2nd mock-up.
+GEO.gtaper=new THREE.CylinderGeometry(.25,.5,1,12);
+GEO.gdome=new THREE.SphereGeometry(.5,16,8,0,Math.PI*2,0,Math.PI/2);
+GEO.gring=new THREE.TorusGeometry(.5,.04,6,32);
+GEO.gfat=new THREE.TorusGeometry(.5,.19,8,20);
+GEO.gbarrel=new THREE.LatheGeometry([[0,0],[.5,0],[.49,.15],[.47,.45],[.47,.75],[.5,.88],[.3,1],[0,1]].map(([x,y])=>new THREE.Vector2(x,y)),20);
+GEO.gbolt=(()=>{const s=new THREE.Shape();[[.02,.2],[-.06,.02],[0,.02],[-.04,-.2],[.07,.04],[.01,.04],[.06,.2]].forEach(([x,y],i)=>i?s.lineTo(x,y):s.moveTo(x,y));
+  const g=new THREE.ExtrudeGeometry(s,{depth:.025,bevelEnabled:false});g.center();return g})();
+// Medusa's 8 wavy snakes: one shared tube each, plus where each head sits and which way it looks.
+const GSNAKE=[];
+for(let i=0;i<8;i++){const a=Math.PI*.12+i/7*Math.PI*1.76+(i%2?.12:-.05),sa=Math.sin(a),ca=Math.cos(a),px=ca,pz=-sa,up=i%2?.2:.12,len=i%2?.2:.27,pts=[];
+  for(let k=0;k<=8;k++){const t=k/8,r=.08+t*len,wig=.045*Math.sin(t*Math.PI*2.6+i*1.3)*Math.min(1,t*3);
+    pts.push(new THREE.Vector3(sa*r+px*wig,.93+Math.sin(t*Math.PI*.9)*up+t*(i%2?.06:-.05),ca*r+pz*wig-.02))}
+  GEO['gsn'+i]=new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),14,.017,5,false);
+  const e=pts[8],o=new THREE.Object3D();o.position.copy(e);o.lookAt(e.clone().multiplyScalar(2).sub(pts[7]));
+  GSNAKE.push({e:[e.x,e.y,e.z],r:[o.rotation.x,o.rotation.y,o.rotation.z]})}
+const GK={
+  robe:std(0xfbf7ee,.65,0),sky:std(0x6f9fd8,.5,0,{side:THREE.DoubleSide}),gold:std(0xf2c14e,.28,.75,{emissive:lin(0x5a3a00),emissiveIntensity:.35}),
+  skin:std(0xf0c4a0,.7,0),hairW:std(0xf7f7f7,.75,0),blueEye:std(0x2a5fa8,.4,0),boltM:std(0xfff27a,.3,.2,{emissive:lin(0xffc400),emissiveIntensity:1.6}),
+  aDress:std(0xbfd2e8,.5,0),hairB:std(0x5a3a24,.6,0),greyEye:std(0x6a7a8a,.4,0),crest:std(0x1f3f8a,.6,0),shieldB:std(0x2f4f9a,.5,0),
+  owl:std(0xa48a6a,.8,0),cream:std(0xfff2c0,.6,0),beak:std(0xf2a23a,.6,0),
+  tunic:std(0x4aa3c4,.55,0),hat:std(0xd8b066,.5,0),hairH:std(0x7a4a28,.7,0),feather:std(0xffffff,.5,0),snakeS:std(0x5a9a4a,.5,0),
+  coat:std(0xfafafa,.55,0),mane:std(0xe8d39a,.6,0),pegEye:std(0x2a4a7a,.4,0),
+  lion:std(0xc8923a,.75,0),lionD:std(0x9a5a22,.8,0),tunicH:std(0xa86a3a,.6,0),tan:std(0xd8a074,.7,0),beardH:std(0x4a2e1a,.8,0),
+  bronze:std(0xc07a3a,.32,.65),bronzeD:std(0x8a4a1a,.4,.5),wood:std(0x7a4a22,.85,0),red:std(0xc8302c,.55,0),redCape:std(0xc8302c,.6,0,{side:THREE.DoubleSide}),shaft:std(0x8a5a32,.8,0),
+  black:std(0x161616,.4,0),white:std(0xffffff,.85,0),
+  // Titans & monsters: Kronos purple + gold, Hades black + blue fire, so the two never look alike.
+  kp:std(0x6a3fb0,.5,.15),kcape:std(0x8a55d0,.5,0,{side:THREE.DoubleSide}),kskin:std(0xc9b8a8,.7,0),kbeard:std(0x8f8f9c,.8,0),
+  glass:std(0xd8f0ff,.05,0,{transparent:true,opacity:.4}),sand:std(0xf2c14e,.5,0,{emissive:lin(0xc88a10),emissiveIntensity:.6}),amber:glowM(0xffb347),
+  mDress:std(0x1f7a5a,.45,.15),mSkin:std(0xb9d9b0,.6,0),shades:std(0x101418,.15,.6),mSmile:std(0x3a5a3a,.6,0),
+  snake:[std(0x3f9a3a,.35,.15),std(0x2f7a2e,.35,.15),std(0x5cb84a,.35,.15)],tongue:std(0xe0303a,.4,0),yel:glowM(0xffe14a),
+  hBlack:std(0x1c1a24,.45,.25),hCape:std(0x121018,.5,0,{side:THREE.DoubleSide}),hBlue:std(0x7fd0ff,.3,0,{emissive:lin(0x2a8cff),emissiveIntensity:1.4}),
+  hSkin:std(0xe8dacd,.6,0),hHair:std(0x0d0b12,.6,0),hMetal:std(0x2a2533,.25,.8),blueGlow:glowM(0x7fd8ff),
+  flame:std(0x2a6cff,.3,0,{emissive:lin(0x1a50ff),emissiveIntensity:1.6,transparent:true,opacity:.85}),flameCore:glowM(0xaee8ff),
+  cFur:std(0x2a2330,.7,.1),cFur2:std(0x3a3040,.7,0),cEye:glowM(0xff6a1a),iron:std(0x3a3640,.3,.8),silver:std(0xc8ccd6,.2,.9),mouth:std(0x5a1018,.6,0),
+  cySkin:std(0x9ea3c0,.7,0),vest:std(0x5a3c28,.75,0),cyIron:std(0x4a4a58,.35,.7),cyIris:std(0x3a8a5a,.4,0),cyDark:std(0x3a3046,.6,0),
+  bone:std(0xf0ead6,.6,0),sRobe:std(0x4a4a52,.6,.1),sDark:std(0x2e2e34,.5,.3),sock:std(0x1a1622,.6,0),cyan:glowM(0x7fe8ff)
+};
+function greekBuild(kind,g,M,A){
+  const PI=Math.PI,X=GK;
+  // Shape helpers on any adder; dy shifts mock-up heights (base top .12) to game heights (.10).
+  const H=(Af,dy)=>{const P=(k,m,p,s,r)=>Af(k,m,[p[0],p[1]+dy,p[2]],s,r);return{P,
+    sph:(m,p,r,sc=[1,1,1],rot)=>P('sph',m,p,[2*r*sc[0],2*r*sc[1],2*r*sc[2]],rot),
+    cyl:(m,p,r,h,rot)=>P('cyl',m,p,[2*r,h,2*r],rot),tap:(m,p,r,h,rot)=>P('gtaper',m,p,[2*r,h,2*r],rot),
+    cone:(m,p,r,h,rot)=>P('cone',m,p,[2*r,h,2*r],rot),box:(m,p,s,rot)=>P('box',m,p,s,rot),
+    tor:(m,p,r,rot=[PI/2,0,0],k='xtor')=>P(k,m,p,[2*r,2*r,2*r],rot),ring:(m,p,r,rot=[PI/2,0,0])=>P('gring',m,p,[2*r,2*r,2*r],rot),
+    dome:(m,p,r)=>P('gdome',m,p,[2*r,2*r,2*r]),body:(m,r,h,k='xbody')=>P(k,m,[0,.12,0],[2*r,h,2*r]),
+    cape:(m,p,rb,h)=>P('xcape',m,p,[2*rb,h,2*rb]),
+    eyes:(m,y,z,sep,r)=>{P('sph',m,[-sep,y,z],[2*r,2*r,2*r]);P('sph',m,[sep,y,z],[2*r,2*r,2*r])}}};
+  const h=H(A,-.02);
+  const sub=(p,r,s=1)=>{const G=new THREE.Group();G.position.set(p[0],p[1]-.02,p[2]);if(r)G.rotation.set(r[0],r[1],r[2]);G.scale.setScalar(s);g.add(G);
+    return H((k,m,pp,sc,rr)=>{const x=mk(k,m,pp,sc,rr);G.add(x);return x},0)};
+  const wing=(p,ry,s,mat,n=4,rz=0)=>{const w=sub(p,[0,ry,rz],s);for(let i=0;i<n;i++){const a=.15+i*(1.1/(n-1));w.sph(mat,[Math.cos(a)*.13*(1-i*.08),Math.sin(a)*.13,0],.1,[1.25-i*.12,.28,.12],[0,0,a])}};
+  if(M.side==='w'){
+    if(kind==='k'){ // Zeus
+      h.body(X.robe,.33,.63);h.cape(X.sky,[0,.43,-.03],.35,.6);h.box(X.gold,[.02,.44,.26],[.07,.62,.03],[-.1,0,.55]);h.ring(X.gold,[0,.15,0],.255);
+      h.cyl(X.robe,[-.25,.54,.04],.043,.3,[0,0,.35]);h.sph(X.skin,[-.3,.4,.06],.05);h.cyl(X.robe,[.27,.8,.03],.043,.3,[0,0,-.38]);h.sph(X.skin,[.33,.94,.03],.05);
+      h.P('gbolt',X.boltM,[.36,1.1,.04],[1.15,1.15,1.15],[0,0,-.15]);
+      h.sph(X.skin,[0,.88,0],.135);h.sph(X.hairW,[0,.91,-.03],.145);h.sph(X.hairW,[0,.79,.05],.15,[1,1.05,.75]);h.cone(X.hairW,[0,.64,.07],.11,.2,[PI,0,0]);
+      for(const s of[-1,1]){h.sph(X.hairW,[s*.045,.86,.13],.04,[1.3,.55,.6]);h.box(X.hairW,[s*.048,.925,.123],[.035,.012,.012])}
+      h.eyes(X.blueEye,.9,.12,.048,.017);h.tor(X.gold,[0,.97,0],.13,[PI/2,0,0],'gring');
+      for(let i=0;i<8;i++){const a=PI*.2+i/7*PI*1.6;h.sph(X.gold,[Math.sin(a)*.13,.98,-Math.cos(a)*.13],.028,[1.4,.5,.6],[0,a,.5])}}
+    else if(kind==='q'){ // Athena: helmet, round shield, owl on her shoulder
+      h.body(X.aDress,.3,.62);h.tor(X.gold,[0,.47,0],.15);h.box(X.gold,[0,.63,.11],[.2,.13,.04],[-.25,0,0]);
+      for(const s of[-1,1])h.cyl(X.skin,[s*.17,.58,.03],.032,.3,[0,0,s*.35]);
+      h.sph(X.skin,[0,.85,0],.11);h.sph(X.hairB,[0,.77,-.07],.1,[1,1.3,.8]);h.eyes(X.greyEye,.86,.098,.04,.016);
+      h.dome(X.gold,[0,.87,-.01],.125);h.cyl(X.gold,[0,.88,-.01],.127,.03);for(const s of[-1,1])h.box(X.gold,[s*.11,.83,.03],[.025,.09,.07]);
+      h.box(X.crest,[0,1.03,-.03],[.05,.12,.27]);h.box(X.gold,[0,.98,.08],[.05,.03,.05]);
+      const sh=sub([-.24,.46,.13],[0,-.75,0]);sh.cyl(X.gold,[0,0,0],.19,.035,[PI/2,0,0]);sh.tor(X.shieldB,[0,0,.02],.16,[0,0,0],'gring');sh.sph(X.gold,[0,0,.02],.045,[1,1,.5]);
+      const ow=sub([.19,.73,.01],[0,-.3,0]);ow.sph(X.owl,[0,0,0],.05,[1,1.2,.9]);ow.sph(X.owl,[0,.07,.005],.042);
+      for(const s of[-1,1]){ow.sph(X.cream,[s*.017,.075,.035],.016);ow.sph(X.black,[s*.017,.075,.049],.008);ow.cone(X.owl,[s*.025,.115,0],.01,.03,[0,0,-s*.3])}
+      ow.cone(X.beak,[0,.06,.045],.008,.02,[PI/2+.3,0,0])}
+    else if(kind==='b'){ // Hermes: winged hat and sandals, staff
+      h.body(X.tunic,.27,.48);h.tor(X.gold,[0,.4,0],.155);for(const s of[-1,1])wing([s*.24,.16,.12],s>0?0:PI,.55,X.feather,3);
+      h.sph(X.skin,[0,.7,0],.11);for(let i=0;i<4;i++){const a=PI*.55+i/3*PI*.9;h.sph(X.hairH,[Math.sin(a)*.09,.71,Math.cos(a)*.09],.045)}
+      h.eyes(X.black,.72,.1,.038,.015);for(let i=0;i<3;i++){const a=-.5+i*.5;h.sph(X.black,[Math.sin(a)*.03,.67-Math.cos(a)*.012,.105],.008)}
+      h.cyl(X.hat,[0,.79,0],.18,.02);h.dome(X.hat,[0,.79,0],.1);for(const s of[-1,1])wing([s*.1,.84,0],s>0?0:PI,.75,X.feather,3);
+      h.cyl(X.gold,[.24,.5,.07],.012,.78);h.sph(X.gold,[.24,.91,.07],.035);for(const s of[-1,1])wing([.24+s*.01,.88,.07],s>0?0:PI,.35,X.feather,3);
+      for(const y of[.62,.72])h.tor(X.snakeS,[.24,y,.07],.03,[PI/2-.3,0,0])}
+    else if(kind==='n'){ // Pegasus
+      h.body(X.coat,.25,.34);h.cyl(X.coat,[0,.58,.02],.125,.38,[.3,0,0]);h.sph(X.coat,[0,.78,.02],.12);
+      h.tap(X.coat,[0,.74,.17],.1,.24,[1.25,0,0]);h.sph(X.coat,[0,.71,.28],.07,[1,.9,1]);for(const s of[-1,1])h.sph(X.black,[s*.03,.715,.345],.012);
+      h.eyes(X.pegEye,.82,.1,.075,.02);for(const s of[-1,1])h.cone(X.coat,[s*.05,.91,-.01],.03,.09,[-.2,0,-s*.25]);
+      for(let i=0;i<4;i++)h.sph(X.mane,[0,.88-i*.08,-.08-i*.03],.045,[.6,1,1]);h.tor(X.gold,[0,.74,.2],.075,[1.25,0,0],'gring');
+      for(const s of[-1,1])wing([s*.08,.62,-.08],s>0?-.3:PI+.3,1.75,X.feather,5,.35)}
+    else if(kind==='r'){ // Heracles: lion-skin hood and a wooden club
+      h.body(X.tunicH,.34,.54,'gbarrel');h.tor(X.bronze,[0,.36,0],.31,[PI/2,0,0],'gring');h.cape(X.lion,[0,.4,-.02],.36,.52);
+      for(const s of[-1,1]){h.sph(X.tan,[s*.32,.58,.02],.1);h.cyl(X.tan,[s*.36,.44,.05],.063,.26,[0,0,s*.15]);h.cyl(X.bronze,[s*.38,.33,.06],.06,.05)}
+      h.sph(X.tan,[0,.77,.02],.12);h.sph(X.beardH,[0,.72,.06],.095,[1,.8,.8]);h.eyes(X.black,.79,.12,.042,.016);h.box(X.beardH,[0,.815,.12],[.09,.015,.015]);
+      h.sph(X.lion,[0,.83,-.02],.15,[1,.85,1.05]);h.tor(X.lionD,[0,.8,-.02],.13,[.3,0,0],'gfat');
+      h.sph(X.lion,[0,.88,.11],.06,[1,.7,1]);h.sph(X.black,[0,.9,.17],.02);for(const s of[-1,1]){h.sph(X.black,[s*.04,.92,.13],.016);h.sph(X.lion,[s*.11,.95,0],.035)}
+      const cl=sub([.36,.6,.02],[0,0,-.45]);cl.tap(X.wood,[0,.2,0],.07,.52,[PI,0,0]);for(let i=0;i<4;i++)cl.sph(X.wood,[Math.sin(i*2.1)*.055,.3+i*.06,Math.cos(i*2.1)*.055],.022)}
+    else{ // Spartan soldier: red cape, crested helmet, round shield
+      h.cape(X.redCape,[0,.32,-.02],.22,.36);h.body(X.red,.2,.31);h.cyl(X.bronze,[0,.36,0],.158,.15);
+      h.sph(X.skin,[0,.53,0],.11);h.eyes(X.black,.54,.1,.035,.013);
+      h.dome(X.bronze,[0,.55,-.005],.12);for(const s of[-1,1])h.box(X.bronze,[s*.1,.5,.03],[.025,.08,.07]);h.box(X.bronze,[0,.56,.115],[.02,.09,.02]);
+      h.box(X.red,[0,.7,-.02],[.035,.1,.26]);h.box(X.bronze,[0,.66,.09],[.03,.03,.06]);
+      const sh=sub([-.17,.34,.1],[0,-.6,0]);sh.cyl(X.bronze,[0,0,0],.15,.035,[PI/2,0,0]);sh.tor(X.bronzeD,[0,0,.02],.135,[0,0,0],'gring');
+      sh.box(X.red,[-.025,0,.02],[.025,.15,.01],[0,0,-.35]);sh.box(X.red,[.025,0,.02],[.025,.15,.01],[0,0,.35]);
+      h.cyl(X.shaft,[.17,.42,.04],.01,.6);h.cone(X.bronze,[.17,.75,.04],.022,.07)}
+  }else{
+    if(kind==='k'){ // Kronos: Titan king with a golden hourglass (no scythe)
+      h.body(X.kp,.35,.62);h.cape(X.kcape,[0,.43,-.03],.38,.62);h.ring(X.gold,[0,.2,0],.29);h.ring(X.gold,[0,.62,0],.265);
+      const hg=sub([0,.44,.32]);hg.cone(X.glass,[0,.07,0],.085,.13,[PI,0,0]);hg.cone(X.glass,[0,-.07,0],.085,.13);
+      hg.cone(X.sand,[0,-.1,0],.06,.06);hg.cone(X.sand,[0,.1,0],.04,.05,[PI,0,0]);hg.cyl(X.sand,[0,0,0],.006,.12);
+      for(const y of[-.145,.145])hg.cyl(X.gold,[0,y,0],.11,.025);for(let i=0;i<3;i++){const a=i/3*PI*2;hg.cyl(X.gold,[Math.sin(a)*.1,0,Math.cos(a)*.1],.008,.29)}
+      for(const s of[-1,1]){h.cyl(X.kp,[s*.2,.52,.17],.052,.3,[.9,0,s*.4]);h.sph(X.kskin,[s*.11,.44,.3],.055)}
+      h.sph(X.kskin,[0,.88,0],.14);h.sph(X.kbeard,[0,.76,.06],.13,[1,.85,.7]);h.cone(X.kbeard,[0,.6,.07],.1,.24,[PI,0,0]);h.sph(X.kbeard,[0,.92,-.04],.145);
+      h.eyes(X.amber,.9,.125,.05,.019);h.box(X.kbeard,[-.05,.93,.128],[.05,.014,.014],[0,0,-.2]);h.box(X.kbeard,[.05,.93,.128],[.05,.014,.014],[0,0,.2]);
+      h.cyl(X.gold,[0,1.0,0],.148,.07);for(let i=0;i<5;i++){const a=(i-2)*.55;h.cone(X.gold,[Math.sin(a)*.14,1.07+(i===2?.03:0),Math.cos(a)*.14],.03,i===2?.16:.11)}
+      h.sph(X.amber,[0,1.0,.15],.025)}
+    else if(kind==='q'){ // Medusa: 8 wavy green snakes, sunglasses hide her stone-gaze
+      h.body(X.mDress,.31,.62);h.tor(X.gold,[0,.47,0],.15);for(const s of[-1,1])h.cyl(X.mSkin,[s*.17,.58,.03],.032,.3,[0,0,s*.35]);
+      h.sph(X.mSkin,[0,.86,0],.115);h.box(X.shades,[0,.885,.108],[.15,.035,.02]);for(const s of[-1,1])h.box(X.gold,[s*.078,.89,.06],[.012,.012,.1]);
+      for(let i=0;i<3;i++){const a=-.5+i*.5;h.sph(X.mSmile,[Math.sin(a)*.03,.82-Math.cos(a)*.013,.105],.008)}
+      h.sph(X.snake[1],[0,.9,-.02],.12,[1,.85,1]);
+      GSNAKE.forEach((s,i)=>{const m=X.snake[i%3];h.P('gsn'+i,m,[0,0,0],[1,1,1]);const hd=sub(s.e,s.r);
+        hd.sph(m,[0,0,.012],.03,[.95,.7,1.4]);for(const e of[-1,1]){hd.sph(X.yel,[e*.018,.014,.026],.008);hd.box(X.tongue,[e*.006,-.008,.07],[.004,.004,.035],[0,e*.35,0])}})}
+    else if(kind==='b'){ // Hades: black robes, blue fire crown
+      h.body(X.hBlack,.3,.54);h.cape(X.hCape,[0,.4,-.02],.33,.56);h.ring(X.hBlue,[0,.44,0],.2);h.ring(X.hBlue,[0,.15,0],.29);
+      for(const s of[-1,1]){h.sph(X.hBlack,[s*.16,.63,0],.07,[1,.7,1]);h.sph(X.hBlue,[s*.16,.67,.05],.022)}
+      h.sph(X.hSkin,[0,.76,0],.11);h.sph(X.hHair,[0,.79,-.03],.115);h.cone(X.hHair,[0,.66,.07],.05,.12,[PI-.25,0,0]);
+      h.eyes(X.blueGlow,.78,.1,.04,.016);h.box(X.hHair,[-.042,.805,.103],[.04,.012,.012],[0,0,-.25]);h.box(X.hHair,[.042,.805,.103],[.04,.012,.012],[0,0,.25]);
+      h.cyl(X.hMetal,[0,.865,0],.12,.05);h.ring(X.hBlue,[0,.845,0],.12);
+      for(let i=0;i<9;i++){const a=i/9*PI*2,hh=[.24,.15,.19,.13,.17,.13,.19,.15][i%8]*(i===0?1.15:1),tw=i%2?.12:-.12;
+        const f=sub([Math.sin(a)*.1,.89,Math.cos(a)*.1],[Math.cos(a)*.15,0,-Math.sin(a)*.15+tw*.3]);
+        f.sph(X.flame,[0,hh*.32,0],.034,[1,hh/.075,1]);f.cone(X.flame,[tw*.05,hh*.78,0],.022,hh*.45,[0,0,tw]);f.sph(X.flameCore,[0,hh*.2,.01],.014,[1,hh/.07,1])}}
+    else if(kind==='n'){ // Cerberus: three-headed guard dog of the underworld (tough, not gory)
+      h.body(X.cFur,.27,.34);h.cyl(X.cFur,[0,.56,0],.18,.32,[.2,0,0]);
+      for(let i=0;i<5;i++){const a=PI*.7+i/4*PI*.6;h.cone(X.cFur2,[Math.sin(a)*.16,.6+(i%2)*.03,Math.cos(a)*.16],.035,.13,[Math.cos(a)*-.8,0,Math.sin(a)*.8])}
+      for(const x of[-.13,.13]){h.cyl(X.cFur,[x,.22,.18],.055,.2);for(const k of[-1,1])h.cone(X.silver,[x+k*.02,.14,.24],.012,.04,[PI/2,0,0])}
+      h.tor(X.iron,[0,.62,.03],.165,[PI/2-.2,0,0]);
+      for(let i=0;i<10;i++){const a=i/10*PI*2;h.cone(X.silver,[Math.sin(a)*.2,.62-Math.cos(a)*.035,Math.cos(a)*.2+.03],.017,.07,[Math.cos(a)*PI/2-.2,0,-Math.sin(a)*PI/2])}
+      for(const[x,y,z,ry,rx,s]of[[0,.84,.06,0,-.25,1.2],[-.21,.73,.05,-.85,.05,1.02],[.21,.73,.05,.85,.15,1.02]]){
+        h.cyl(X.cFur,[x*.6,y-.08,z*.5],.07,.16,[0,0,-x*2.2]);const d=sub([x,y,z],[rx,ry,0],s);
+        d.sph(X.cFur,[0,0,0],.085,[1,.9,1.1]);d.tap(X.cFur,[0,-.025,.1],.055,.15,[PI/2,0,0]);d.sph(X.black,[0,-.012,.178],.022,[1.2,.8,1]);
+        d.box(X.cFur2,[0,-.072,.08],[.075,.022,.11],[.28,0,0]);d.box(X.mouth,[0,-.058,.088],[.06,.02,.09],[.15,0,0]);
+        for(const e of[-1,1]){d.cone(X.white,[e*.025,-.06,.15],.009,.035,[PI,0,0]);d.box(X.cEye,[e*.036,.022,.08],[.034,.012,.01],[0,e*.25,e*.32]);
+          d.box(X.black,[e*.036,.042,.074],[.05,.014,.02],[0,0,e*.4]);d.cone(X.cFur,[e*.052,.1,-.025],.03,.12,[-.25,0,-e*.22])}
+        for(let k=0;k<2;k++)d.cone(X.cFur2,[0,.06-k*.03,-.08-k*.012],.02,.06,[-1.2,0,0])}}
+    else if(kind==='r'){ // Cyclops: one big friendly-stern eye and a smith's hammer
+      h.body(X.vest,.34,.46,'gbarrel');h.ring(X.cyDark,[0,.3,0],.315);
+      for(const s of[-1,1]){h.sph(X.cySkin,[s*.31,.54,.02],.1);h.cyl(X.cySkin,[s*.35,.39,.05],.068,.28,[0,0,s*.12]);h.sph(X.cySkin,[s*.37,.24,.07],.065);h.sph(X.cySkin,[s*.18,.73,0],.04)}
+      h.sph(X.cySkin,[0,.72,0],.19,[1,.95,.95]);h.sph(X.white,[0,.76,.13],.075,[1,1,.6]);h.sph(X.cyIris,[0,.76,.165],.045,[1,1,.5]);h.sph(X.black,[0,.76,.182],.022);
+      h.box(X.cyDark,[0,.85,.15],[.15,.025,.03],[.2,0,0]);for(let i=0;i<3;i++){const a=-.5+i*.5;h.sph(X.cyDark,[Math.sin(a)*.05,.65-Math.cos(a)*.02,.17],.01)}
+      h.sph(X.cySkin,[0,.71,.17],.04);h.cone(X.cyDark,[0,.9,0],.03,.07);
+      const hm=sub([.4,.55,.02],[0,0,-.35]);hm.cyl(X.wood,[0,.15,0],.018,.42);hm.box(X.cyIron,[0,.36,0],[.18,.1,.1])}
+    else{ // Skeleton soldier: round cartoon skull, dark grey gear, bronze shield
+      h.body(X.sRobe,.2,.27);for(let i=0;i<2;i++)h.tor(X.bone,[0,.33+i*.04,0],.095-i*.012,[PI/2,0,0]);
+      h.sph(X.bone,[0,.53,0],.13,[1,.95,.95]);h.sph(X.bone,[0,.46,.04],.07,[1,.6,.9]);
+      for(const s of[-1,1]){h.sph(X.sock,[s*.048,.54,.1],.038,[1,1.1,.5]);h.sph(X.cyan,[s*.048,.54,.12],.014)}
+      h.cone(X.sock,[0,.5,.12],.014,.025,[PI,0,0]);for(let i=0;i<3;i++)h.box(X.white,[-.016+i*.016,.455,.095],[.014,.018,.01]);
+      h.dome(X.sDark,[0,.56,-.01],.14);h.box(X.bronze,[0,.72,-.02],[.03,.09,.24]);
+      h.cyl(X.bone,[.15,.33,.04],.016,.2,[0,0,-.25]);h.cyl(X.bone,[-.15,.33,.04],.016,.2,[0,0,.25]);
+      const sh=sub([-.17,.3,.1],[0,-.6,0]);sh.cyl(X.bronze,[0,0,0],.12,.03,[PI/2,0,0]);sh.tor(X.bronzeD,[0,0,.02],.105,[0,0,0],'gring');sh.sph(X.bronzeD,[0,0,.02],.03,[1,1,.5])}
+  }
+}
+function greekTeam(white){return white?{side:'w',base:std(0xf4f0e6,.35,0),trim:std(0xf2c14e,.25,.8,{emissive:lin(0x5a3a00),emissiveIntensity:.3})}
+  :{side:'b',base:std(0x1a1622,.35,.35),trim:std(0xb98cff,.3,0,{emissive:lin(0x7a3dff),emissiveIntensity:1})}}
+// Gods float lightly; titans and monsters take a short heavy hop.
+function greekWalk(g,a,b,kind,duration=.4){const w=isW(g.userData.p),up=w?Math.min(.2,.1+a.distanceTo(b)*.03):(kind==='p'?.04:.07);
+  return anim(duration,k=>{g.position.lerpVectors(a,b,k);g.position.y=a.y+Math.sin(k*Math.PI)*up})}
+// Gods' side: a lightning bolt strikes and the piece turns to gold dust. Monsters' side: purple smoke swallows it.
+function greekZap(D,d){Snd.play('gZap');bolt(d,0xffe27a);const p=d.clone();p.y=.5;flashAt(p,0xfff0b0,4);shake(.06);
+  burst(p,{n:34,color:0xffd34a,speed:2.2,life:.8,size:.16,g:1.5});burst(p,{n:10,color:0xffffff,speed:1,life:.4,size:.24});
+  return D?anim(.3,k=>{D.scale.setScalar(Math.max(.01,1-k));D.rotation.y+=.3},ease.in).then(()=>pieceRoot.remove(D)):Promise.resolve()}
+function greekSmoke(D,d){Snd.play('gSmoke');const p=d.clone();p.y=.35;flashAt(p,0x9a5aff,2.2);
+  for(let i=0;i<6;i++){const m=new THREE.Mesh(GEO.sph,std(i%2?0x3a2058:0x5a2a8a,.9,0,{transparent:true,opacity:.75,depthWrite:false}));
+    const a=i/6*Math.PI*2,x=p.x+Math.cos(a)*.18,z=p.z+Math.sin(a)*.18,sp=rand(.7,1.1);
+    addFx(m,1.1,k=>{m.position.set(x+Math.cos(a)*k*.25,.25+k*.9*sp,z+Math.sin(a)*k*.25);m.scale.setScalar(.25+k*.55);m.material.opacity=.75*(1-k)})}
+  burst(p,{n:22,color:0xb07aff,speed:1,life:.9,size:.2,up:1});
+  return D?anim(.45,k=>{D.scale.setScalar(Math.max(.01,1-k));D.position.y=-k*.2},ease.in).then(()=>pieceRoot.remove(D)):Promise.resolve()}
+SKINS.greek={
+  materials:{w:greekTeam(true),b:greekTeam(false)},
+  buildModel(kind,g,M,A){greekBuild(kind,g,M,A)},
+  pieces:{
+    k:{role:'제우스 / 크로노스',guide:'번개를 든 제우스(⚪)와 모래시계를 든 티탄 왕 크로노스(⚫). 가장 큰 기물.'},
+    q:{role:'아테나 / 메두사',guide:'투구와 방패, 부엉이의 아테나(⚪)와 뱀 머리카락 메두사(⚫).'},
+    b:{role:'헤르메스 / 하데스',guide:'날개 모자 헤르메스(⚪)와 푸른 불꽃 왕관 하데스(⚫).'},
+    n:{role:'페가수스 / 케르베로스',guide:'날개 달린 말 페가수스(⚪)와 머리 셋 문지기 개 케르베로스(⚫).'},
+    r:{role:'헤라클레스 / 키클롭스',guide:'사자 가죽과 몽둥이의 헤라클레스(⚪)와 외눈 거인 키클롭스(⚫).'},
+    p:{role:'스파르타 병사 / 해골 병사',guide:'빨간 망토 스파르타 병사(⚪)와 청동 방패 해골 병사(⚫).'}
+  },
+  roles:{w:{k:'제우스',q:'아테나',b:'헤르메스',n:'페가수스',r:'헤라클레스',p:'스파르타 병사'},
+    b:{k:'크로노스',q:'메두사',b:'하데스',n:'케르베로스',r:'키클롭스',p:'해골 병사'}},
+  walk:greekWalk,castleWalkKind:'r',
+  async capture(A,D,a,d,b){
+    const kind=lower(A.userData.p),white=isW(A.userData.p),full=cfg.cine==='1',dir=d.clone().sub(a).normalize(),dist=a.distanceTo(d);
+    let cj=null;
+    if(full){let side=V(-dir.z,0,dir.x);if(side.dot(camera.position.clone().sub(d))<0)side.negate();
+      const look=a.clone().lerp(d,.5);look.y=.55;const cp=look.clone().addScaledVector(side,2.2+dist*.7).addScaledVector(dir,-.5);cp.y=1.6+dist*.28;
+      setBanner('화면을 누르면 건너뛰기','cine');cj=cineTo(cp,look,.7)}
+    classicCaptureActive=true;
+    try{
+      await turnTo(A,faceAngle(a,d),full?.3:.15);if(cj)await cj;
+      if(!skipping){Snd.play(white?'gHarp':'gDrum');await anim(full?.3:.18,k=>{A.position.y=Math.sin(k*Math.PI)*.12})}
+      if(skipping){if(D&&D.parent)pieceRoot.remove(D)}else await(white?greekZap(D,d):greekSmoke(D,d));
+      if(D&&D.parent)pieceRoot.remove(D);
+      if(full&&!skipping)await wait(.3);
+      await this.walk(A,a,b,kind,full?.45:.32);
+      if(full)await Promise.all([turnTo(A,A.userData.face,.3),cineBack(.7)]);else await turnTo(A,A.userData.face,.15);
+    }finally{classicCaptureActive=false}
+  }
+};
+// Check: a small storm cloud flashes over the king in check.
+function greekCloud(sq){if(sq<0||isFlat())return;const p=sqPos(sq),g=new THREE.Group();
+  for(const[x,y,s]of[[-.16,0,.3],[.16,0,.3],[0,.08,.38]]){const c=new THREE.Mesh(GEO.sph,std(0x8a8fa8,.9,0,{transparent:true,opacity:.9}));c.scale.set(s,s*.7,s);c.position.set(x,y,0);g.add(c)}
+  const z=new THREE.Mesh(GEO.gbolt,new THREE.MeshBasicMaterial({color:0xfff27a,toneMapped:false}));z.scale.setScalar(.9);z.position.y=-.26;g.add(z);
+  g.position.set(p.x,1.9,p.z);
+  addFx(g,1.5,k=>{g.scale.setScalar(k<.12?k/.12:k>.85?(1-k)/.15:1);z.visible=(k>.15&&k<.3)||(k>.45&&k<.55);g.rotation.y=k*.6})}
+// Win: a golden laurel wreath floats down onto the winning king.
+function greekLaurel(winner){if(isFlat())return;const ks=pos.kingSq(winner);if(ks<0)return;const c=sqPos(ks),g=new THREE.Group(),gm=std(0xf2c14e,.25,.8,{emissive:lin(0x6a4400),emissiveIntensity:.5});
+  const r=new THREE.Mesh(GEO.gring,gm);r.scale.setScalar(.36);r.rotation.x=Math.PI/2;g.add(r);
+  for(let i=0;i<14;i++){const a=i/14*Math.PI*2,l=new THREE.Mesh(GEO.sph,gm);l.scale.set(.09,.03,.045);l.position.set(Math.cos(a)*.18,.01,Math.sin(a)*.18);l.rotation.set(0,-a,.6);g.add(l)}
+  addFx(g,3.2,k=>{const t=Math.min(1,k/.55);g.position.set(c.x,3.2-(3.2-1.35)*ease.out(t),c.z);g.rotation.y=k*6;g.scale.setScalar(k>.88?(1-k)/.12:1)});
+  setTimeout(()=>{Snd.play('gWin');burst(V(c.x,1.4,c.z),{n:40,color:0xffd34a,speed:1.6,life:1,size:.14,up:.6})},1700)}
+// Board, frame, temple columns and sky change only while the Greek skin is chosen.
+let greekBoardTex=null,greekFrameMats=null,greekTemple=null;const frameMats0=frame.material,daisCol0=dais.material.color.clone(),floorCol0=floor.material.color.clone();
+function greekTheme(on){
+  if(on&&!greekBoardTex){
+    greekBoardTex=canvasTex(1024,1024,(g,W)=>{const S=W/8;let sd=5;const rn=()=>(sd=sd*16807%2147483647)/2147483647;
+      for(let r=0;r<8;r++)for(let f=0;f<8;f++){const L=(f+r)%2===1,x=f*S,y=(7-r)*S;g.fillStyle=L?'#efe9dc':'#5d6e8c';g.fillRect(x,y,S,S);
+        for(let v=0;v<2;v++){g.strokeStyle=L?`rgba(150,140,125,${.18+rn()*.15})`:`rgba(220,230,245,${.12+rn()*.12})`;g.lineWidth=1+rn()*1.5;g.beginPath();g.moveTo(x+rn()*S,y);
+          g.bezierCurveTo(x+rn()*S,y+S*.3,x+rn()*S,y+S*.7,x+rn()*S,y+S);g.stroke()}
+        g.fillStyle='rgba(255,255,255,.12)';g.fillRect(x,y,S,3);g.fillStyle='rgba(0,0,0,.12)';g.fillRect(x,y+S-3,S,3)}});
+    const ft=canvasTex(1024,1024,(g,W)=>{g.fillStyle='#e9e3d6';g.fillRect(0,0,W,W);
+      for(let i=0;i<60;i++){g.strokeStyle=`rgba(150,140,125,${.08+Math.random()*.12})`;const y=Math.random()*W;g.beginPath();g.moveTo(0,y);g.bezierCurveTo(W*.3,y+rand(-30,30),W*.6,y+rand(-30,30),W,y+rand(-30,30));g.stroke()}
+      const u=W/10.2,inn=1.1*u;g.strokeStyle='#c9972e';g.lineWidth=10;g.strokeRect(inn-10,inn-10,W-2*inn+20,W-2*inn+20);g.lineWidth=3;g.strokeRect(inn-28,inn-28,W-2*inn+56,W-2*inn+56);
+      g.fillStyle='#b8862a';g.font='bold 46px serif';g.textAlign='center';g.textBaseline='middle';
+      const txt=(s,x,y,rot)=>{g.save();g.translate(x,y);if(rot)g.rotate(Math.PI);g.fillText(s,0,0);g.restore()};
+      for(let f=0;f<8;f++){const x=(f-3.5+5.1)*u;txt(FILES[f],x,(4.6+5.1)*u);txt(FILES[f],x,(5.1-4.6)*u,1)}
+      for(let r=0;r<8;r++){const y=(3.5-r+5.1)*u;txt(String(r+1),(5.1-4.6)*u,y);txt(String(r+1),(4.6+5.1)*u,y,1)}});
+    const mar=std(0xe6dfd0,.45,0),gld=std(0xd9a944,.3,.8);greekFrameMats=[gld,gld,std(0xffffff,.5,.05,{map:ft}),mar,gld,gld];
+    greekTemple=new THREE.Group();const cm=std(0xf2ede2,.5,0),shaft=new THREE.CylinderGeometry(.3,.34,5,14);
+    for(let i=0;i<10;i++){const a=i/10*Math.PI*2+Math.PI/10,x=Math.sin(a)*12.5,z=Math.cos(a)*12.5;
+      const b=new THREE.Mesh(GEO.box,cm);b.scale.set(.95,.2,.95);b.position.set(x,-1.11,z);const s=new THREE.Mesh(shaft,cm);s.position.set(x,1.49,z);s.castShadow=true;
+      const t=new THREE.Mesh(GEO.box,cm);t.scale.set(1,.2,1);t.position.set(x,4.09,z);greekTemple.add(b,s,t)}
+    scene.add(greekTemple)}
+  if(greekTemple)greekTemple.visible=on;
+  frame.material=on?greekFrameMats:frameMats0;dais.material.color.copy(on?lin(0x9a9384):daisCol0);floor.material.color.copy(on?lin(0x2a2d40):floorCol0);
+  if(on){boardPlane.material.map=greekBoardTex;boardPlane.material.needsUpdate=true;scene.background.setHex(0x1e2848);scene.fog.color.setHex(0x1e2848);runeRing.material.color.copy(lin(0xf2c14e))}}
 function skinName(name){return typeof name==='string'&&Object.prototype.hasOwnProperty.call(SKINS,name)?name:'fantasy'}
 cfg.skin=skinName(cfg.skin);
 cfg.warTeam='olive';
 let SKIN=SKINS[cfg.skin];
-xmasTheme(cfg.skin==='xmas');
+xmasTheme(cfg.skin==='xmas');greekTheme(cfg.skin==='greek');
 function mk(k,mat,p,s,r){const m=new THREE.Mesh(GEO[k],mat);m.position.set(p[0],p[1],p[2]);m.scale.set(s[0],s[1],s[2]);if(r)m.rotation.set(r[0],r[1],r[2]);m.castShadow=true;return m}
 function build(p){const w=isW(p),M=SKIN.materials[w?'w':'b'],t=lower(p),g=new THREE.Group(),A=(...a)=>{const m=mk(...a);g.add(m);return m};
   A('cyl',M.trim,[0,.04,0],[.74,.08,.74]);A('cyl',M.base,[0,.088,0],[.66,.02,.66]);
@@ -2104,6 +2353,7 @@ let viewed=-1,labelHeight=0;
 function drawPieceGuide(){
   if(cfg.skin==='dragon')document.title=$('h1').textContent='드래곤 전쟁 체스';
   else if(cfg.skin==='xmas')document.title=$('h1').textContent='크리스마스 체스';
+  else if(cfg.skin==='greek')document.title=$('h1').textContent='그리스 신화 체스';
   else
   document.title=$('h1').textContent=cfg.skin==='classic'?'체스':cfg.skin==='war'?'현대 전쟁 체스':'판타지 체스';
   const list=$('#pieceGuide');list.replaceChildren();
@@ -2115,13 +2365,13 @@ function drawPieceGuide(){
 }
 drawPieceGuide();
 function setSkin(name){
-  cfg.skin=skinName(name);SKIN=SKINS[cfg.skin];saveCfg();xmasTheme(cfg.skin==='xmas');
+  cfg.skin=skinName(name);SKIN=SKINS[cfg.skin];saveCfg();xmasTheme(cfg.skin==='xmas');greekTheme(cfg.skin==='greek');
   syncAll(true);drawPieceGuide();showPiece(viewed);positionLabel();
 }
 // ---- skin locks: a skin opens at a profile level. Guests (no profile) use only open skins.
 // To lock a new skin, add one line here (e.g. christmas:3) and its picker button.
-const SKIN_LOCK={dragon:2,xmas:3};
-const SKIN_KO={dragon:'드래곤 전쟁',xmas:'크리스마스'};
+const SKIN_LOCK={dragon:2,xmas:3,greek:5};
+const SKIN_KO={dragon:'드래곤 전쟁',xmas:'크리스마스',greek:'그리스 신화'};
 let skinLv=0;
 function skinOpen(name){return !SKIN_LOCK[name]||skinLv>=SKIN_LOCK[name]}
 function skinNotice(name,reset){const need=SKIN_LOCK[name],n=SKIN_KO[name]||'이 스킨';
@@ -2208,11 +2458,12 @@ function toSan(m,legal){let s;
 const faceAngle=(a,b)=>Math.atan2(b.x-a.x,b.z-a.z);
 function turnTo(g,ang,d=.2){const a0=g.rotation.y,da=((ang-a0)%(2*Math.PI)+3*Math.PI)%(2*Math.PI)-Math.PI;if(Math.abs(da)<.01)return Promise.resolve();return anim(d,k=>g.rotation.y=a0+da*k)}
 async function animMove(m){const A=meshes[m.f],a=sqPos(m.f),b=sqPos(m.t),kind=lower(m.p);
-  if(SKIN!==SKINS.dragon&&SKIN!==SKINS.classic&&SKIN!==SKINS.xmas){await turnTo(A,faceAngle(a,b),.15);Snd.play(SKIN.moveSound(kind))}
+  if(SKIN!==SKINS.dragon&&SKIN!==SKINS.classic&&SKIN!==SKINS.xmas&&SKIN!==SKINS.greek){await turnTo(A,faceAngle(a,b),.15);Snd.play(SKIN.moveSound(kind))}
   const jobs=[SKIN.walk(A,a,b,kind)];
   if(m.fl==='k'||m.fl==='q'){const rf=m.fl==='k'?m.f+3:m.f-4,rt=m.fl==='k'?m.f+1:m.f-1,R=meshes[rf];if(R)jobs.push(SKIN.walk(R,sqPos(rf),sqPos(rt),SKIN.castleWalkKind,.6));meshes[rt]=R;meshes[rf]=null}
   await Promise.all(jobs);
   if(SKIN===SKINS.xmas)Snd.play(isW(A.userData.p)?'xJingle':'xChime');
+  else if(SKIN===SKINS.greek)Snd.play(isW(A.userData.p)?'gHarp':'gDrum');
   else if(SKIN===SKINS.dragon||SKIN===SKINS.classic)Snd.play('woodMove');
   else{Snd.play('move');burst(b.clone().setY(.05),{n:10,color:0xbba98a,speed:.9,life:.5,size:.2,up:.3})}
   meshes[m.t]=A;meshes[m.f]=null;await turnTo(A,A.userData.face,.2)}
@@ -2224,7 +2475,7 @@ function lunge(A,st,dir,bk,fw,t1,t2){return(async()=>{Snd.play('whoosh');
   await anim(t2,k=>{A.position.copy(st).addScaledVector(dir,bk+(fw-bk)*k);A.rotation.x=-.18+.42*k},ease.in)})()}
 const back=(A,st,dir,from,t)=>anim(t,k=>{A.position.copy(st).addScaledVector(dir,from*(1-k));A.rotation.x=.24*(1-k)});
 async function animCapture(m,capSq,full){const kind=lower(m.p),A=meshes[m.f],D=meshes[capSq],a=sqPos(m.f),d=sqPos(capSq),b=sqPos(m.t);
-  if(SKIN===SKINS.dragon||SKIN===SKINS.classic||SKIN===SKINS.xmas){
+  if(SKIN===SKINS.dragon||SKIN===SKINS.classic||SKIN===SKINS.xmas||SKIN===SKINS.greek){
     await SKIN.capture(A,D,a,d,b);
     meshes[m.f]=null;meshes[capSq]=null;meshes[m.t]=A;return
   }
@@ -2287,13 +2538,13 @@ async function play(m,automatic=false){const exc=automatic?(Prog.stopAnalysis(),
   syncAll(false);lastMove={f:m.f,t:m.t};busy=false;nextTurn();
   if(isFlat()){if(capSq>=0)pulseFlat(capSq);if(m.pr)pulseFlat(m.t,true)}}
 function nextTurn(){legalCache=pos.legal();if(puzzle){
-    if(isFlat()&&hist.length&&pos.inCheck(pos.turn)&&legalCache.length)Snd.play(SKIN===SKINS.xmas?'xBell':'check');
+    if(isFlat()&&hist.length&&pos.inCheck(pos.turn)&&legalCache.length)Snd.play(SKIN===SKINS.xmas?'xBell':SKIN===SKINS.greek?'gThunder':'check');
     puzzleTurn();return}
   if(!aiColor&&cfg.autoRotate==='1')flatReversed=pos.turn==='b';
   const st=pos.status();
   if(st){const loser=pos.turn,winner=loser==='w'?'b':'w';endGame(st,st==='mate'?winner:null);return}
   drawHL();updateUI();statusBanner();
-  if(pos.inCheck(pos.turn)){if(SKIN===SKINS.xmas){Snd.play('xBell');xmasBell(pos.kingSq(pos.turn))}else Snd.play('check')}
+  if(pos.inCheck(pos.turn)){if(SKIN===SKINS.xmas){Snd.play('xBell');xmasBell(pos.kingSq(pos.turn))}else if(SKIN===SKINS.greek){Snd.play('gThunder');greekCloud(pos.kingSq(pos.turn))}else Snd.play('check')}
   Prog.analyze();
   if(aiColor&&pos.turn===aiColor)aiMove();
   else if(!aiColor&&cfg.autoRotate==='1')rotateTo(pos.turn==='w'?0:Math.PI)}
@@ -2324,6 +2575,7 @@ function endGame(kind,winner){reqId++;thinking=false;evaluatingDraw=false;sel=-1
   Prog.onEnd(kind,winner);
   Snd.play(!winner?'draw':(!aiColor||winner===humanColor)?'win':'lose');
   if(SKIN===SKINS.xmas&&winner)xmasGifts(winner);
+  if(SKIN===SKINS.greek&&winner)greekLaurel(winner);
   if(kind==='mate'&&!isFlat()){const K=meshes[pos.kingSq(pos.turn)];if(K)anim(.9,k=>{K.rotation.x=-1.35*k;K.position.y=.12*k},ease.out)}
   setTimeout(()=>{if(gameOver===result){$('#overT').textContent=title;$('#overD').textContent=desc;$('#overM').classList.add('show')}},1100)}
 function startGame(resumePly=0){showPiece(-1);cancelThink();reqId++;cancelHint();
