@@ -1817,7 +1817,7 @@ function xmasTheme(on){
 let xmasSnowT=0;
 function xmasSnow(dt){xmasSnowT+=dt;while(xmasSnowT>.06){xmasSnowT-=.06;
   burst(V(rand(-7,7),rand(5,7),rand(-7,7)),{n:1,color:0xffffff,vel:V(rand(-.15,.15),-.55,rand(-.15,.15)),life:11,size:rand(.05,.11),drag:1,always:true})}}
-// ---------- Greek myth skin: ⚪ Olympus gods vs ⚫ Titans & monsters (opens at Lv5) ----------
+// ---------- Greek myth skin: ⚪ Olympus gods vs ⚫ Titans & monsters (opens at Lv4) ----------
 // Built from shared simple shapes, like the Christmas skin. Sizes follow the approved 2nd mock-up.
 GEO.gtaper=new THREE.CylinderGeometry(.25,.5,1,12);
 GEO.gdome=new THREE.SphereGeometry(.5,16,8,0,Math.PI*2,0,Math.PI/2);
@@ -2370,7 +2370,7 @@ function setSkin(name){
 }
 // ---- skin locks: a skin opens at a profile level. Guests (no profile) use only open skins.
 // To lock a new skin, add one line here (e.g. christmas:3) and its picker button.
-const SKIN_LOCK={dragon:2,xmas:3,greek:5};
+const SKIN_LOCK={dragon:2,xmas:3,greek:4};
 const SKIN_KO={dragon:'드래곤 전쟁',xmas:'크리스마스',greek:'그리스 신화'};
 let skinLv=0;
 function skinOpen(name){return !SKIN_LOCK[name]||skinLv>=SKIN_LOCK[name]}
