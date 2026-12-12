@@ -108,6 +108,8 @@ details li b{color:var(--ink);font-weight:500}
 .seg{display:flex;flex-wrap:wrap;gap:6px}
 .seg button{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:#1f1a36;font-size:15px;flex:1 1 auto}
 .seg button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#1a1307;font-weight:700}
+.seg button.locked{opacity:.55;border-style:dashed}
+.seg button .lockTag{display:block;font-size:11px;font-weight:400;line-height:1.1}
 .desc{margin:6px 2px 0;font-size:13px;color:var(--mute);min-height:20px}
 .actions{display:flex;gap:8px;justify-content:flex-end;margin-top:18px}
 .primary{min-height:48px;padding:0 26px;border-radius:12px;border:0;background:linear-gradient(#f0c766,#cf9a33);color:#1a1307;font-weight:700;font-size:16px}
@@ -224,7 +226,7 @@ details li b{color:var(--ink);font-weight:500}
     <div class="field"><span class="lbl">대결 방식</span>
       <div class="seg" data-k="mode"><button data-v="ai">컴퓨터와 대결</button><button data-v="pvp">둘이서 (한 화면)</button><button data-v="puzzle">퍼즐 도전</button></div></div>
     <div class="field"><span class="lbl">스킨</span>
-      <div class="seg" data-k="skin"><button data-v="classic">기본</button><button data-v="fantasy">판타지</button><button data-v="war">현대 전쟁</button><button data-v="dragon">드래곤 전쟁</button></div></div>
+      <div class="seg" data-k="skin"><button data-v="classic">기본</button><button data-v="fantasy">판타지</button><button data-v="war">현대 전쟁</button><button data-v="dragon">드래곤 전쟁</button><button data-v="xmas">크리스마스</button></div></div>
     <section id="puzzlePicker" hidden><h2>퍼즐 고르기</h2><p id="puzzleStats"></p><div id="puzzleList"></div></section>
     <div class="field ai-only"><span class="lbl">내 진영</span>
       <div class="seg" data-k="color"><button data-v="w">백 (먼저 둠)</button><button data-v="b">흑</button><button data-v="r">무작위</button></div></div>
@@ -469,6 +471,14 @@ const Snd={ctx:null,
       case 'dMorph':[523,659,784,1047,1319].forEach((f,i)=>T(f,'sine',.35,.08,i*.07));N(.6,.08,'highpass',4000,0,8000);break;
       case 'dVanish':T(1200,'sine',.25,.07,0,2400);T(1800,'sine',.2,.045,.06,3000);break;
       case 'pop':T(490,'sine',.12,.14,0,920);break;
+      // Christmas skin only: code-made bells, snow and ice sounds.
+      case 'xJingle':[2093,2637,3136].forEach((f,i)=>T(f,'triangle',.12,.035,i*.03));N(.08,.04,'highpass',6000);break;
+      case 'xChime':[1568,2349].forEach((f,i)=>T(f,'sine',.22,.045,i*.05));break;
+      case 'xBell':for(const w of[0,.38]){T(880,'sine',1.1,.17,w);T(1760,'sine',.8,.07,w);T(2637,'sine',.5,.04,w)}break;
+      case 'xThrow':N(.16,.1,'bandpass',1200,0,500,.8);break;
+      case 'xPoof':N(.28,.22,'lowpass',900,0,250);T(300,'sine',.14,.12,0,140);break;
+      case 'xShatter':for(let i=0;i<6;i++)T(rand(2500,4500),'triangle',.15,.05,i*.035);N(.3,.16,'highpass',3500);break;
+      case 'xGift':[523,659,784,1047].forEach((f,i)=>T(f,'triangle',.3,.08,i*.09));break;
     }},
   musicOn(on){if(!this.ctx)return;const c=this.ctx;this.mus.gain.cancelScheduledValues(c.currentTime);this.mus.gain.setTargetAtTime(on?.17:0,c.currentTime,.6);
     if(on&&!this.mt){this.step=0;this.next=c.currentTime+.1;this.mt=setInterval(()=>this.sched(),60)}
@@ -1611,10 +1621,200 @@ SKINS.dragon={
   },
   walk:dragonSkinParts.walk,castleWalkKind:'r',capture:dragonSkinParts.capture
 };
+// ---------- Christmas skin: ⚪ Santa village vs ⚫ Ice kingdom (opens at Lv3) ----------
+// Built from simple shared shapes so it stays light on phones. Sizes follow the approved mock-up.
+GEO.xtor=new THREE.TorusGeometry(.5,.1,8,24);
+GEO.xbody=new THREE.LatheGeometry([[0,0],[.5,0],[.49,.12],[.4,.5],[.33,.82],[.36,.9],[.2,1],[0,1]].map(([x,y])=>new THREE.Vector2(x,y)),20);
+GEO.xcape=new THREE.CylinderGeometry(.27,.5,1,18,1,true,Math.PI*.55,Math.PI*.9);
+GEO.xoct=new THREE.OctahedronGeometry(.5);
+GEO.xwing=new THREE.CircleGeometry(.5,16);
+GEO.xstar=(()=>{const s=new THREE.Shape();for(let i=0;i<10;i++){const a=i/10*Math.PI*2+Math.PI/2,r=i%2?.22:.5;i?s.lineTo(Math.cos(a)*r,Math.sin(a)*r):s.moveTo(Math.cos(a)*r,Math.sin(a)*r)}
+  const g=new THREE.ExtrudeGeometry(s,{depth:.25,bevelEnabled:false});g.center();return g})();
+const XM={
+  red:std(0xd42a2a,.55,0),white:std(0xffffff,.85,0),snow:std(0xf6f9ff,.9,0),black:std(0x1b1b1b,.45,0),skin:std(0xf2c7a5,.7,0),
+  gold:std(0xf2c14e,.3,.7,{emissive:lin(0x5a3a00),emissiveIntensity:.4}),green:std(0x2e8b4a,.7,0),brown:std(0x7a4a26,.8,0),twig:std(0x6b4423,.8,0),
+  carrot:std(0xff8a1f,.6,0),coat:std(0x3d6fd6,.6,0),cheek:std(0xf08a8a,.7,0),fur:std(0x8a5a36,.8,0),tan:std(0xd9b48a,.8,0),antler:std(0xc9a27a,.7,0),
+  dress:std(0x9fd8ff,.35,0,{emissive:lin(0x1a4a70),emissiveIntensity:.2}),cape:std(0x2b6fc9,.45,0,{side:THREE.DoubleSide}),hair:std(0xeef3ff,.5,0),
+  blueEye:std(0x2a5fa8,.4,0),nose:std(0xff2a2a,.3,0,{emissive:lin(0xff1010),emissiveIntensity:1.2}),
+  orn:[0xe23b3b,0xf2c14e,0x3d7bff,0xff7ad9].map(c=>std(c,.25,.5,{emissive:lin(c),emissiveIntensity:.15})),
+  starM:std(0xffd54a,.3,.4,{emissive:lin(0xffb300),emissiveIntensity:.9}),
+  // Ice kingdom: deeper navy so the two sides stand apart; friendly faces, no scary details.
+  navy:std(0x16204a,.45,.3),robe:std(0x163a66,.5,.2),purple:std(0x3a2378,.4,.2),pale:std(0xa9c2e6,.5,0),wolfFur:std(0x9fd2f2,.4,.05),
+  dark:std(0x0f1530,.5,.1),ice:std(0x8fd3f5,.15,.1,{emissive:lin(0x1d5a8a),emissiveIntensity:.5}),
+  golem:std(0x9fd6f5,.25,.05,{emissive:lin(0x2a7ab8),emissiveIntensity:.45}),
+  iceGlow:glowM(0x7ff8ff),purpleGlow:glowM(0xd38bff),gem:std(0x8ff4ff,.1,0,{emissive:lin(0x40d8ff),emissiveIntensity:1.3}),
+  orb:std(0xb08cff,.2,0,{emissive:lin(0x8a4dff),emissiveIntensity:1.2}),fairy:std(0x5a3fc0,.35,0,{emissive:lin(0x2a1a70),emissiveIntensity:.35}),
+  fairyHair:std(0x4fb8ef,.4,0),wing:new THREE.MeshBasicMaterial({color:0x9fe8ff,transparent:true,opacity:.45,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,toneMapped:false}),staff:std(0x9aa6b8,.3,.6)
+};
+function xmasBuild(kind,g,M,A){
+  // Mock-up units: base top was .12, game base top is .10. Spheres/cones take radius, cylinders take radius and height.
+  const P=(k,m,p,s,r)=>A(k,m,[p[0],p[1]-.02,p[2]],s,r);
+  const sph=(m,p,r,sc=[1,1,1])=>P('sph',m,p,[2*r*sc[0],2*r*sc[1],2*r*sc[2]]);
+  const cyl=(m,p,r,h,rot)=>P('cyl',m,p,[2*r,h,2*r],rot);
+  const cone=(m,p,r,h,rot)=>P('cone',m,p,[2*r,h,2*r],rot);
+  const tor=(m,p,r,rot=[Math.PI/2,0,0])=>P('xtor',m,p,[2*r,2*r,2*r],rot);
+  const body=(m,r,h,y=.12)=>P('xbody',m,[0,y,0],[2*r,h,2*r]);
+  const box=(m,p,s,rot)=>P('box',m,p,s,rot);
+  const eyes=(m,y,z,sep,r)=>{sph(m,[-sep,y,z],r);sph(m,[sep,y,z],r)};
+  const X=XM;
+  if(M.side==='w'){
+    if(kind==='k'){ // Santa
+      body(X.red,.3,.56);tor(X.white,[0,.15,0],.29);box(X.white,[0,.4,.255],[.07,.44,.04],[-.08,0,0]);
+      cyl(X.black,[0,.37,0],.287,.07);box(X.gold,[0,.37,.29],[.11,.09,.03]);
+      for(const s of[-1,1]){cyl(X.red,[s*.29,.47,.02],.06,.32,[0,0,s*.5]);sph(X.black,[s*.38,.3,.05],.06)}
+      sph(X.skin,[0,.8,0],.145);sph(X.white,[0,.72,.05],.15,[1,1.05,.75]);cone(X.white,[0,.6,.07],.1,.16,[Math.PI,0,0]);
+      sph(X.white,[-.045,.78,.135],.045,[1.2,.6,.6]);sph(X.white,[.045,.78,.135],.045,[1.2,.6,.6]);sph(X.cheek,[0,.81,.145],.028);eyes(X.black,.85,.125,.05,.016);
+      tor(X.white,[0,.9,0],.135);cone(X.red,[0,1.06,-.03],.14,.34,[-.35,0,0]);sph(X.white,[0,1.19,-.12],.055)}
+    else if(kind==='q'){ // Winter queen: sky-blue dress, deep blue snowflake cape, ice crown (her own look)
+      body(X.dress,.32,.64);P('xcape',X.cape,[0,.44,-.03],[.68,.6,.68]);
+      for(const[a,y]of[[2.2,.25],[2.6,.4],[3.0,.55],[3.4,.3],[3.8,.45],[4.1,.22]])sph(X.white,[Math.sin(a)*.3,y,Math.cos(a)*.3-.03],.018);
+      for(const s of[-1,1])cyl(X.skin,[s*.17,.58,.03],.032,.3,[0,0,s*.35]);
+      sph(X.skin,[0,.87,0],.12);sph(X.hair,[0,.9,-.025],.13);sph(X.hair,[0,1.0,-.07],.07);eyes(X.blueEye,.88,.108,.042,.018);
+      for(let i=0;i<5;i++){const a=-1+i*.5;cone(X.ice,[Math.sin(a)*.1,1.03+(i===2?.02:0),Math.cos(a)*.1-.01],.022,i===2?.13:.09)}
+      tor(X.ice,[0,.96,-.01],.1)}
+    else if(kind==='b'){ // Christmas tree
+      cyl(X.brown,[0,.19,0],.075,.14);cone(X.green,[0,.42,0],.33,.36);cone(X.green,[0,.62,0],.26,.31);cone(X.green,[0,.8,0],.18,.27);cone(X.snow,[0,.27,0],.335,.05);
+      let k=0;for(const[y,r,n]of[[.32,.25,4],[.52,.2,3],[.71,.13,2]])for(let i=0;i<n;i++){const a=i/n*Math.PI*2+y*3;sph(X.orn[k++%4],[Math.sin(a)*r,y,Math.cos(a)*r],.04)}
+      P('xstar',X.starM,[0,1.0,0],[.2,.2,.16])}
+    else if(kind==='n'){ // Rudolph
+      body(X.fur,.25,.34);cyl(X.fur,[0,.56,.02],.13,.36,[.25,0,0]);sph(X.tan,[0,.44,.12],.12,[1,1.2,.8]);tor(X.green,[0,.48,.04],.13,[Math.PI/2-.25,0,0]);sph(X.gold,[0,.4,.16],.04);
+      sph(X.fur,[0,.76,.04],.13,[1,1,1.05]);sph(X.tan,[0,.71,.16],.09,[1,.85,1.2]);sph(X.nose,[0,.72,.27],.05);eyes(X.black,.8,.13,.06,.02);
+      for(const s of[-1,1]){cone(X.fur,[s*.11,.84,-.01],.04,.1,[0,0,-s*1.1]);
+        cyl(X.antler,[s*.07,.95,-.04],.018,.24,[-.2,0,-s*.35]);cyl(X.antler,[s*.15,1.02,-.04],.015,.12,[0,0,-s*1.1]);cyl(X.antler,[s*.1,1.05,.01],.015,.1,[.8,0,-s*.3])}}
+    else if(kind==='r'){ // Smiling snowman
+      sph(X.snow,[0,.36,0],.29);sph(X.snow,[0,.67,0],.18);tor(X.green,[0,.55,0],.13);box(X.green,[.07,.45,.13],[.07,.18,.03],[0,0,.15]);
+      for(const y of[.28,.38,.48])sph(X.black,[0,y,.28-(y-.36)*(y-.36)*2],.025);
+      eyes(X.black,.72,.155,.055,.022);for(let i=0;i<3;i++){const a=-.6+i*.6;sph(X.black,[Math.sin(a)*.06,.63-Math.cos(a)*.027,.165],.011)}
+      cone(X.carrot,[0,.67,.24],.03,.16,[Math.PI/2,0,0]);cyl(X.red,[0,.82,0],.2,.025);cyl(X.red,[0,.91,0],.125,.17);cyl(X.green,[0,.86,0],.132,.04);
+      for(const s of[-1,1]){cyl(X.twig,[s*.36,.5,0],.014,.3,[0,0,s*1.0]);cyl(X.twig,[s*.47,.62,0],.011,.09,[0,0,s*.3])}}
+    else{ // Snowball kid
+      body(X.coat,.2,.31);cyl(X.white,[0,.14,0],.195,.03);tor(X.red,[0,.43,0],.1);box(X.red,[-.06,.35,.11],[.06,.14,.025],[0,0,-.2]);
+      sph(X.skin,[0,.53,0],.11);eyes(X.black,.55,.1,.035,.013);sph(X.cheek,[-.06,.52,.085],.02);sph(X.cheek,[.06,.52,.085],.02);
+      sph(X.green,[0,.57,-.005],.115,[1,.75,1]);tor(X.white,[0,.56,0],.1);sph(X.white,[0,.66,0],.04);
+      cyl(X.coat,[.15,.46,.03],.037,.2,[0,0,-.9]);sph(X.snow,[.24,.56,.05],.075);cyl(X.coat,[-.14,.3,.04],.037,.18,[0,0,.25])}
+  }else{
+    if(kind==='k'){ // Ice lord
+      body(X.navy,.33,.6);P('xcape',X.purple,[0,.43,-.03],[.72,.62,.72]);
+      for(const s of[-1,1])for(let i=0;i<2;i++)cone(X.ice,[s*(.24+i*.04),.7+i*.02,-.02+i*.05],.035,.18-i*.04,[0,0,-s*(1.0+i*.3)]);
+      P('xoct',X.gem,[0,.5,.27],[.14,.14,.14]);box(X.ice,[0,.34,.28],[.04,.3,.02],[-.15,0,0]);
+      sph(X.pale,[0,.84,0],.13);eyes(X.iceGlow,.86,.12,.048,.02);box(X.dark,[0,.9,.115],[.13,.02,.02]);cone(X.ice,[0,.72,.09],.06,.14,[Math.PI-.3,0,0]);
+      tor(X.ice,[0,.95,0],.12);for(let i=0;i<7;i++){const a=i/7*Math.PI*2,h=i===0?.3:i%2?.16:.21;cone(X.ice,[Math.sin(a)*.11,.96+h/2,Math.cos(a)*.11],.03,h,[Math.cos(a)*.18,0,-Math.sin(a)*.18])}}
+    else if(kind==='q'){ // Ice witch
+      body(X.purple,.32,.64);P('xcape',X.ice,[0,.86,-.02],[.48,.26,.48]);
+      for(const s of[-1,1])cyl(X.purple,[s*.17,.58,.03],.032,.3,[0,0,s*.35]);P('ico',X.orb,[.24,.44,.08],[.12,.12,.12]);
+      sph(X.pale,[0,.87,0],.115);sph(X.dark,[0,.9,-.03],.125);eyes(X.purpleGlow,.88,.103,.042,.017);
+      for(let i=0;i<7;i++){const a=-1.2+i*.4;cone(X.ice,[Math.sin(a)*.11,1.02,Math.cos(a)*.11-.02],.016,.15+(i%2)*.06,[Math.cos(a)*.5,0,-Math.sin(a)*.5])}}
+    else if(kind==='b'){ // Icicle wizard
+      body(X.robe,.3,.54);sph(X.pale,[0,.74,0],.11);eyes(X.iceGlow,.76,.1,.04,.017);cone(X.ice,[0,.58,.07],.1,.28,[Math.PI-.15,0,0]);
+      cyl(X.navy,[0,.83,0],.19,.025);cone(X.navy,[0,1.05,-.02],.14,.42,[-.12,0,0]);cyl(X.ice,[0,.87,0],.147,.04);
+      for(let i=0;i<4;i++){const a=i/4*Math.PI*2+.4;cone(X.ice,[Math.sin(a)*.18,.77,Math.cos(a)*.18],.018,.09,[Math.PI,0,0])}
+      cyl(X.staff,[.27,.55,.05],.015,.9);P('xoct',X.gem,[.27,1.04,.05],[.14,.14,.14]);cyl(X.robe,[.18,.5,.06],.037,.22,[0,0,-.6])}
+    else if(kind==='n'){ // Ice wolf: pointed ears, long snout, small white fangs
+      body(X.navy,.25,.34);cyl(X.wolfFur,[0,.56,0],.13,.38,[.3,0,0]);
+      for(let i=0;i<3;i++)cone(X.ice,[0,.62+i*.08,-.11-i*.015],.04,.14,[-.9,0,0]);
+      sph(X.wolfFur,[0,.78,0],.13,[1,.95,1]);box(X.wolfFur,[0,.73,.14],[.13,.1,.2],[.12,0,0]);box(X.wolfFur,[0,.715,.25],[.09,.075,.08],[.12,0,0]);
+      sph(X.black,[0,.745,.29],.028);box(X.dark,[0,.68,.2],[.1,.02,.14],[.12,0,0]);
+      for(const s of[-1,1]){cone(X.white,[s*.03,.66,.255],.012,.04,[Math.PI,0,0]);
+        cone(X.wolfFur,[s*.085,.93,-.02],.05,.17,[0,0,-s*.25]);cone(X.navy,[s*.085,.925,0],.028,.1,[0,0,-s*.25]);
+        sph(X.iceGlow,[s*.055,.8,.115],.02,[1.3,.8,1]);cone(X.wolfFur,[s*.13,.73,.02],.035,.1,[0,0,-s*1.5])}}
+    else if(kind==='r'){ // Ice golem: solid ice, glowing edges so it reads on any square
+      box(X.golem,[0,.2,0],[.34,.12,.3]);box(X.golem,[0,.45,0],[.5,.38,.36],[0,.08,0]);
+      box(X.iceGlow,[0,.645,0],[.52,.015,.37],[0,.08,0]);box(X.iceGlow,[0,.27,0],[.48,.015,.35],[0,.08,0]);
+      P('xoct',X.gem,[0,.46,.18],[.14,.14,.14]);box(X.golem,[0,.74,.02],[.22,.17,.2]);eyes(X.iceGlow,.76,.125,.05,.022);box(X.dark,[0,.7,.12],[.12,.02,.02]);
+      for(const s of[-1,1]){P('xoct',X.golem,[s*.3,.6,0],[.22,.22,.22]);box(X.golem,[s*.33,.38,.02],[.13,.3,.14],[0,0,s*.12]);cone(X.ice,[s*.3,.73,0],.03,.14,[0,0,-s*.3])}
+      cone(X.ice,[0,.88,0],.035,.16)}
+    else{ // Ice fairy
+      body(X.fairy,.19,.31);sph(X.pale,[0,.52,0],.1);sph(X.fairyHair,[0,.55,-.03],.11);eyes(X.iceGlow,.53,.088,.032,.014);
+      for(const s of[-1,1]){P('xwing',X.wing,[s*.14,.46,-.1],[.28,.16,1],[0,s*.6,s*.5]);P('xwing',X.wing,[s*.11,.33,-.1],[.2,.1,1],[0,s*.6,-s*.5])}
+      cyl(X.ice,[.15,.42,.06],.011,.3,[0,0,-.3]);P('xstar',X.starM,[.2,.58,.06],[.1,.1,.08])}
+  }
+}
+function xmasTeam(white){return white?{side:'w',base:std(0xf4f8ff,.8,0),trim:std(0xd42a2a,.45,0)}
+  :{side:'b',base:std(0x6fd3ff,.3,0,{emissive:lin(0x2aa8e0),emissiveIntensity:.9}),trim:std(0x1a2240,.4,.3)}}
+// Short hop for every move; the ice side glides with a soft chime, Santa's side jingles.
+function xmasWalk(g,a,b,kind,duration=.4){const up=kind==='p'?.06:Math.min(.22,.08+a.distanceTo(b)*.04);
+  return anim(duration,k=>{g.position.lerpVectors(a,b,k);g.position.y=a.y+Math.sin(k*Math.PI)*up})}
+function xmasSnowball(from,to,dur){const m=new THREE.Mesh(GEO.sph,XM.snow);m.scale.setScalar(.13);m.castShadow=true;
+  const h=.5+from.distanceTo(to)*.12;addFx(m,dur,k=>{m.position.lerpVectors(from,to,k);m.position.y+=Math.sin(k*Math.PI)*h});return wait(dur)}
+function xmasIceBolt(from,to,dur){const m=new THREE.Mesh(GEO.xoct,XM.gem.clone());m.scale.set(.1,.24,.1);
+  addFx(m,dur,k=>{m.position.lerpVectors(from,to,k);m.rotation.y=k*12});burst(from,{n:8,color:0x9ff6ff,speed:.8,life:.4,size:.12});return wait(dur)}
+// Santa side: the victim vanishes in a puff of snow. Ice side: it freezes and breaks into ice shards.
+function xmasPoof(D,d){Snd.play('xPoof');const p=d.clone();p.y=.5;burst(p,{n:40,color:0xffffff,speed:2.4,life:.7,size:.24,g:2});
+  burst(p,{n:12,color:0xffe9a8,speed:1.2,life:.5,size:.14});flashAt(p,0xffffff,2.5);
+  return D?anim(.22,k=>D.scale.setScalar(Math.max(.01,1-k)),ease.in).then(()=>pieceRoot.remove(D)):Promise.resolve()}
+function xmasShatter(D,d,dir){Snd.play('xShatter');const p=d.clone();p.y=.5;burst(p,{n:30,color:0x9ff6ff,speed:3,life:.6,size:.16,g:4});flashAt(p,0x7fdfff,3);shake(.05);
+  if(!D)return Promise.resolve();D.updateMatrixWorld(true);
+  for(const c of D.children){const wp=V(),wq=new THREE.Quaternion(),ws=V();c.matrixWorld.decompose(wp,wq,ws);
+    const mat=XM.ice.clone();mat.transparent=true;const m=new THREE.Mesh(c.geometry,mat);m.position.copy(wp);m.quaternion.copy(wq);m.scale.copy(ws);scene.add(m);
+    frags.push({m,v:V(rand(-1.4,1.4),rand(1.8,3.6),rand(-1.4,1.4)).addScaledVector(dir,rand(1,2.4)),av:V(rand(-9,9),rand(-9,9),rand(-9,9)),l:1.3})}
+  pieceRoot.remove(D);return Promise.resolve()}
+SKINS.xmas={
+  materials:{w:xmasTeam(true),b:xmasTeam(false)},
+  buildModel(kind,g,M,A){xmasBuild(kind,g,M,A)},
+  pieces:{
+    k:{role:'산타 할아버지 / 얼음 마왕',guide:'산타 할아버지(⚪)와 얼음 마왕(⚫). 가장 큰 기물.'},
+    q:{role:'겨울 여왕 / 얼음 마녀',guide:'눈꽃 망토의 겨울 여왕(⚪)과 가시 얼음 왕관의 얼음 마녀(⚫).'},
+    b:{role:'크리스마스 트리 / 고드름 마법사',guide:'별이 달린 트리(⚪)와 고깔모자 고드름 마법사(⚫).'},
+    n:{role:'루돌프 / 얼음 늑대',guide:'빨간 코 루돌프(⚪)와 뾰족 귀 얼음 늑대(⚫).'},
+    r:{role:'눈사람 / 얼음 골렘',guide:'빨간 모자 눈사람(⚪)과 네모난 얼음 골렘(⚫).'},
+    p:{role:'눈싸움 어린이 / 얼음 요정',guide:'눈뭉치를 든 어린이(⚪)와 날개 달린 얼음 요정(⚫).'}
+  },
+  roles:{w:{k:'산타 할아버지',q:'겨울 여왕',b:'크리스마스 트리',n:'루돌프',r:'웃는 눈사람',p:'눈싸움 어린이'},
+    b:{k:'얼음 마왕',q:'얼음 마녀',b:'고드름 마법사',n:'얼음 늑대',r:'얼음 골렘',p:'얼음 요정'}},
+  walk:xmasWalk,castleWalkKind:'r',
+  async capture(A,D,a,d,b){
+    const kind=lower(A.userData.p),white=isW(A.userData.p),full=cfg.cine==='1',dir=d.clone().sub(a).normalize(),dist=a.distanceTo(d);
+    let cj=null;
+    if(full){let side=V(-dir.z,0,dir.x);if(side.dot(camera.position.clone().sub(d))<0)side.negate();
+      const look=a.clone().lerp(d,.5);look.y=.55;const cp=look.clone().addScaledVector(side,2.2+dist*.7).addScaledVector(dir,-.5);cp.y=1.4+dist*.28;
+      setBanner('화면을 누르면 건너뛰기','cine');cj=cineTo(cp,look,.7)}
+    classicCaptureActive=true;
+    try{
+      await turnTo(A,faceAngle(a,d),full?.3:.15);if(cj)await cj;
+      const from=a.clone().setY(.75),to=d.clone().setY(.5);
+      if(!skipping)Snd.play(white?'xThrow':'xChime');
+      if(!skipping)await(white?xmasSnowball(from,to,full?.45:.3):xmasIceBolt(from,to,full?.4:.26));
+      await(white?xmasPoof(D,d):xmasShatter(D,d,dir));if(D&&D.parent)pieceRoot.remove(D);
+      if(full&&!skipping)await wait(.25);
+      await this.walk(A,a,b,kind,full?.45:.32);
+      if(full)await Promise.all([turnTo(A,A.userData.face,.3),cineBack(.7)]);else await turnTo(A,A.userData.face,.15);
+    }finally{classicCaptureActive=false}
+  }
+};
+// Check: a little gold bell rings above the king in check.
+function xmasBell(sq){if(sq<0||isFlat())return;const p=sqPos(sq),g=new THREE.Group(),m=new THREE.Mesh(GEO.cone,XM.gold),c=new THREE.Mesh(GEO.sph,XM.gold);
+  m.scale.set(.22,.2,.22);c.scale.setScalar(.06);c.position.y=-.11;g.add(m,c);g.position.set(p.x,1.65,p.z);
+  addFx(g,1.4,k=>{g.rotation.z=Math.sin(k*Math.PI*6)*.45*(1-k);g.scale.setScalar(k<.1?k/.1:k>.85?(1-k)/.15:1)})}
+// Win: gift boxes fall around the winning king and open into sparkles.
+function xmasGifts(winner){if(isFlat())return;const ks=pos.kingSq(winner);if(ks<0)return;const c=sqPos(ks),n=cfg.cine==='1'?6:3;
+  const cols=[0xd42a2a,0x2e8b4a,0x3d6fd6,0xf2c14e,0xff7ad9,0xffffff];
+  for(let i=0;i<n;i++){const g=new THREE.Group(),bm=std(cols[i%6],.5,0),rb=std(i%6===3?0xd42a2a:0xf2c14e,.4,.3);
+    const b=new THREE.Mesh(GEO.box,bm);b.scale.setScalar(.26);b.castShadow=true;const r1=new THREE.Mesh(GEO.box,rb);r1.scale.set(.27,.27,.06);const r2=new THREE.Mesh(GEO.box,rb);r2.scale.set(.06,.27,.27);
+    const bow=new THREE.Mesh(GEO.sph,rb);bow.scale.set(.12,.07,.12);bow.position.y=.15;g.add(b,r1,r2,bow);
+    const a=i/n*Math.PI*2+.3,rr=.55+(i%2)*.25,x=c.x+Math.cos(a)*rr,z=c.z+Math.sin(a)*rr,delay=i*.12,spin=rand(-3,3);let popped=false;
+    addFx(g,2.6+delay,k=>{const t=k*(2.6+delay)-delay;if(t<0){g.visible=false;return}g.visible=true;
+      const fall=Math.min(1,t/.6),y=.13+5*(1-fall*fall)+(t>.6&&t<.9?Math.sin((t-.6)/.3*Math.PI)*.12:0);g.position.set(x,y,z);g.rotation.y=spin*t;
+      if(t>1.6&&!popped){popped=true;Snd.play('pop');burst(V(x,.35,z),{n:16,color:cols[(i+2)%6],speed:1.8,life:.6,size:.14,up:1})}
+      g.scale.setScalar(t>1.6?Math.max(.01,1-(t-1.6)):1)})}
+  setTimeout(()=>Snd.play('xGift'),650)}
+// Board, snowfall and sky change only while the Christmas skin is chosen.
+let xmasBoardTex=null;
+function xmasTheme(on){
+  if(on&&!xmasBoardTex)xmasBoardTex=canvasTex(1024,1024,(g,W)=>{const S=W/8;let sd=11;const rn=()=>(sd=sd*16807%2147483647)/2147483647;
+    for(let r=0;r<8;r++)for(let f=0;f<8;f++){const L=(f+r)%2===1,x=f*S,y=(7-r)*S;g.fillStyle=L?'#eaf2fb':'#4f6fa8';g.fillRect(x,y,S,S);
+      for(let i=0;i<90;i++){g.fillStyle=L?`rgba(150,180,220,${rn()*.18})`:`rgba(255,255,255,${rn()*.12})`;g.fillRect(x+rn()*S,y+rn()*S,rn()*3+1,rn()*3+1)}
+      g.fillStyle='rgba(255,255,255,.18)';g.fillRect(x,y,S,4);g.fillStyle='rgba(0,0,30,.18)';g.fillRect(x,y+S-3,S,3)}});
+  boardPlane.material.map=on?xmasBoardTex:boardTex;boardPlane.material.needsUpdate=true;
+  scene.background.setHex(on?0x0c1430:0x0e0c19);scene.fog.color.setHex(on?0x0c1430:0x0e0c19);
+  runeRing.material.color.copy(lin(on?0x7fd8ff:0x6b58d8))}
+let xmasSnowT=0;
+function xmasSnow(dt){xmasSnowT+=dt;while(xmasSnowT>.06){xmasSnowT-=.06;
+  burst(V(rand(-7,7),rand(5,7),rand(-7,7)),{n:1,color:0xffffff,vel:V(rand(-.15,.15),-.55,rand(-.15,.15)),life:11,size:rand(.05,.11),drag:1,always:true})}}
 function skinName(name){return typeof name==='string'&&Object.prototype.hasOwnProperty.call(SKINS,name)?name:'fantasy'}
 cfg.skin=skinName(cfg.skin);
 cfg.warTeam='olive';
 let SKIN=SKINS[cfg.skin];
+xmasTheme(cfg.skin==='xmas');
 function mk(k,mat,p,s,r){const m=new THREE.Mesh(GEO[k],mat);m.position.set(p[0],p[1],p[2]);m.scale.set(s[0],s[1],s[2]);if(r)m.rotation.set(r[0],r[1],r[2]);m.castShadow=true;return m}
 function build(p){const w=isW(p),M=SKIN.materials[w?'w':'b'],t=lower(p),g=new THREE.Group(),A=(...a)=>{const m=mk(...a);g.add(m);return m};
   A('cyl',M.trim,[0,.04,0],[.74,.08,.74]);A('cyl',M.base,[0,.088,0],[.66,.02,.66]);
@@ -1903,6 +2103,7 @@ const label=$('#pieceLabel'),pieceInfo=$('#pieceInfo'),turnInfo=$('#turnInfo'),l
 let viewed=-1,labelHeight=0;
 function drawPieceGuide(){
   if(cfg.skin==='dragon')document.title=$('h1').textContent='드래곤 전쟁 체스';
+  else if(cfg.skin==='xmas')document.title=$('h1').textContent='크리스마스 체스';
   else
   document.title=$('h1').textContent=cfg.skin==='classic'?'체스':cfg.skin==='war'?'현대 전쟁 체스':'판타지 체스';
   const list=$('#pieceGuide');list.replaceChildren();
@@ -1914,13 +2115,29 @@ function drawPieceGuide(){
 }
 drawPieceGuide();
 function setSkin(name){
-  cfg.skin=skinName(name);SKIN=SKINS[cfg.skin];saveCfg();
+  cfg.skin=skinName(name);SKIN=SKINS[cfg.skin];saveCfg();xmasTheme(cfg.skin==='xmas');
   syncAll(true);drawPieceGuide();showPiece(viewed);positionLabel();
 }
+// ---- skin locks: a skin opens at a profile level. Guests (no profile) use only open skins.
+// To lock a new skin, add one line here (e.g. christmas:3) and its picker button.
+const SKIN_LOCK={dragon:2,xmas:3};
+const SKIN_KO={dragon:'드래곤 전쟁',xmas:'크리스마스'};
+let skinLv=0;
+function skinOpen(name){return !SKIN_LOCK[name]||skinLv>=SKIN_LOCK[name]}
+function skinNotice(name,reset){const need=SKIN_LOCK[name],n=SKIN_KO[name]||'이 스킨';
+  const t=reset?`${n} 스킨은 Lv${need}에 열려요! 기본 판타지 스킨으로 바꿨어요.`:skinLv?`${n} 스킨은 Lv${need}에 열려요!`:`${n} 스킨은 Lv${need}에 열려요! 프로필을 만들고 레벨을 올려 보세요.`;
+  const e=document.createElement('div');e.className='toast';e.textContent=t;document.body.appendChild(e);
+  setTimeout(()=>{e.style.opacity='0'},2600);setTimeout(()=>e.remove(),2900)}
+function skinGate(lv){skinLv=lv;
+  for(const b of $$('.seg[data-k="skin"] button')){const need=SKIN_LOCK[b.dataset.v],locked=!skinOpen(b.dataset.v);
+    b.classList.toggle('locked',locked);let tag=b.querySelector('.lockTag');
+    if(locked&&!tag){tag=document.createElement('span');tag.className='lockTag';tag.textContent='🔒 Lv'+need+'에 열려요';b.append(tag)}
+    else if(!locked&&tag)tag.remove()}
+  if(!skinOpen(cfg.skin)){const was=cfg.skin;setSkin(DEF.skin);syncSeg();skinNotice(was,true)}}
 function showPiece(sq){
   viewed=sq;label.hidden=sq<0;banner.classList.toggle('with-piece',sq>=0);
   if(sq<0){pieceInfo.textContent='';return}
-  const p=pos.b[sq],kind=lower(p),[name,move]=pieceDetails[kind],role=SKIN.pieces?.[kind].role;
+  const p=pos.b[sq],kind=lower(p),[name,move]=pieceDetails[kind],role=SKIN.roles?SKIN.roles[sideOf(p)][kind]:SKIN.pieces?.[kind].role;
   const who=sq===sel?'고른 기물':sideOf(p)===(aiColor?humanColor:pos.turn)?'내 기물':'상대 기물';
   const suffix=role?' · '+role:'',roleLabel=label.querySelector('span');
   label.querySelector('b').textContent=name;roleLabel.textContent=suffix;roleLabel.hidden=!role;
@@ -1991,11 +2208,12 @@ function toSan(m,legal){let s;
 const faceAngle=(a,b)=>Math.atan2(b.x-a.x,b.z-a.z);
 function turnTo(g,ang,d=.2){const a0=g.rotation.y,da=((ang-a0)%(2*Math.PI)+3*Math.PI)%(2*Math.PI)-Math.PI;if(Math.abs(da)<.01)return Promise.resolve();return anim(d,k=>g.rotation.y=a0+da*k)}
 async function animMove(m){const A=meshes[m.f],a=sqPos(m.f),b=sqPos(m.t),kind=lower(m.p);
-  if(SKIN!==SKINS.dragon&&SKIN!==SKINS.classic){await turnTo(A,faceAngle(a,b),.15);Snd.play(SKIN.moveSound(kind))}
+  if(SKIN!==SKINS.dragon&&SKIN!==SKINS.classic&&SKIN!==SKINS.xmas){await turnTo(A,faceAngle(a,b),.15);Snd.play(SKIN.moveSound(kind))}
   const jobs=[SKIN.walk(A,a,b,kind)];
   if(m.fl==='k'||m.fl==='q'){const rf=m.fl==='k'?m.f+3:m.f-4,rt=m.fl==='k'?m.f+1:m.f-1,R=meshes[rf];if(R)jobs.push(SKIN.walk(R,sqPos(rf),sqPos(rt),SKIN.castleWalkKind,.6));meshes[rt]=R;meshes[rf]=null}
   await Promise.all(jobs);
-  if(SKIN===SKINS.dragon||SKIN===SKINS.classic)Snd.play('woodMove');
+  if(SKIN===SKINS.xmas)Snd.play(isW(A.userData.p)?'xJingle':'xChime');
+  else if(SKIN===SKINS.dragon||SKIN===SKINS.classic)Snd.play('woodMove');
   else{Snd.play('move');burst(b.clone().setY(.05),{n:10,color:0xbba98a,speed:.9,life:.5,size:.2,up:.3})}
   meshes[m.t]=A;meshes[m.f]=null;await turnTo(A,A.userData.face,.2)}
 function knock(D,dir){const p0=D.position.clone();return anim(.26,k=>{D.position.copy(p0).addScaledVector(dir,Math.sin(k*Math.PI)*.15);D.rotation.x=-Math.sin(k*Math.PI)*.22})}
@@ -2006,7 +2224,7 @@ function lunge(A,st,dir,bk,fw,t1,t2){return(async()=>{Snd.play('whoosh');
   await anim(t2,k=>{A.position.copy(st).addScaledVector(dir,bk+(fw-bk)*k);A.rotation.x=-.18+.42*k},ease.in)})()}
 const back=(A,st,dir,from,t)=>anim(t,k=>{A.position.copy(st).addScaledVector(dir,from*(1-k));A.rotation.x=.24*(1-k)});
 async function animCapture(m,capSq,full){const kind=lower(m.p),A=meshes[m.f],D=meshes[capSq],a=sqPos(m.f),d=sqPos(capSq),b=sqPos(m.t);
-  if(SKIN===SKINS.dragon||SKIN===SKINS.classic){
+  if(SKIN===SKINS.dragon||SKIN===SKINS.classic||SKIN===SKINS.xmas){
     await SKIN.capture(A,D,a,d,b);
     meshes[m.f]=null;meshes[capSq]=null;meshes[m.t]=A;return
   }
@@ -2069,13 +2287,13 @@ async function play(m,automatic=false){const exc=automatic?(Prog.stopAnalysis(),
   syncAll(false);lastMove={f:m.f,t:m.t};busy=false;nextTurn();
   if(isFlat()){if(capSq>=0)pulseFlat(capSq);if(m.pr)pulseFlat(m.t,true)}}
 function nextTurn(){legalCache=pos.legal();if(puzzle){
-    if(isFlat()&&hist.length&&pos.inCheck(pos.turn)&&legalCache.length)Snd.play('check');
+    if(isFlat()&&hist.length&&pos.inCheck(pos.turn)&&legalCache.length)Snd.play(SKIN===SKINS.xmas?'xBell':'check');
     puzzleTurn();return}
   if(!aiColor&&cfg.autoRotate==='1')flatReversed=pos.turn==='b';
   const st=pos.status();
   if(st){const loser=pos.turn,winner=loser==='w'?'b':'w';endGame(st,st==='mate'?winner:null);return}
   drawHL();updateUI();statusBanner();
-  if(pos.inCheck(pos.turn))Snd.play('check');
+  if(pos.inCheck(pos.turn)){if(SKIN===SKINS.xmas){Snd.play('xBell');xmasBell(pos.kingSq(pos.turn))}else Snd.play('check')}
   Prog.analyze();
   if(aiColor&&pos.turn===aiColor)aiMove();
   else if(!aiColor&&cfg.autoRotate==='1')rotateTo(pos.turn==='w'?0:Math.PI)}
@@ -2105,6 +2323,7 @@ function endGame(kind,winner){reqId++;thinking=false;evaluatingDraw=false;sel=-1
   const result=gameOver={kind,winner,title};drawHL();updateUI();statusBanner();
   Prog.onEnd(kind,winner);
   Snd.play(!winner?'draw':(!aiColor||winner===humanColor)?'win':'lose');
+  if(SKIN===SKINS.xmas&&winner)xmasGifts(winner);
   if(kind==='mate'&&!isFlat()){const K=meshes[pos.kingSq(pos.turn)];if(K)anim(.9,k=>{K.rotation.x=-1.35*k;K.position.y=.12*k},ease.out)}
   setTimeout(()=>{if(gameOver===result){$('#overT').textContent=title;$('#overD').textContent=desc;$('#overM').classList.add('show')}},1100)}
 function startGame(resumePly=0){showPiece(-1);cancelThink();reqId++;cancelHint();
@@ -2241,7 +2460,7 @@ const Prog=(()=>{
     if(p.pz.length>=10)badge(p,'pz10');const up=addPts(p,pts);save();if(!up)toast('+'+pts+' 포인트')}
   function onPromote(){if(aiColor&&SKIN===SKINS.dragon){const p=owner();if(badge(p,'morph'))save()}}
   // ---- profile bar in the setup card ----
-  function bar(){const b=$('#profBar');b.replaceChildren();const p=me();
+  function bar(){const b=$('#profBar');b.replaceChildren();const p=me();skinGate(p?levelOf(p.pts):0);
     const btn=el('button','profBtn');btn.type='button';btn.onclick=openRec;
     if(!p){btn.append(el('span','pIcon','👤'),el('span','pName','손님 (기록 안 됨)'),el('span','pMore','프로필 만들기 ▸'))}
     else{const lv=levelOf(p.pts),lo=need(lv),hi=lv>=MAXLV?lo:need(lv+1);
@@ -2405,7 +2624,9 @@ function syncSeg(){$$('.seg').forEach(s=>{const k=s.dataset.k;s.querySelectorAll
   if(choosing)puzzleMenu();
   $('#lvDesc').textContent=LVDESC[cfg.level];
   $('#bSfx').setAttribute('aria-pressed',String(cfg.sfx==='1'));$('#bMus').setAttribute('aria-pressed',String(cfg.music==='1'));$('#bCine').setAttribute('aria-pressed',String(cfg.cine==='1'))}
-$$('.seg').forEach(s=>s.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cfg[s.dataset.k]=b.dataset.v;
+$$('.seg').forEach(s=>s.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(s.dataset.k==='skin'&&!skinOpen(b.dataset.v)){skinNotice(b.dataset.v,false);Snd.play('select');return}
+  cfg[s.dataset.k]=b.dataset.v;
   if(s.dataset.k==='skin')setSkin(cfg.skin);else saveCfg();
   syncSeg();Snd.play('select');if(s.dataset.k==='showMoves')drawHL();
   if(s.dataset.k==='autoRotate'&&started&&!aiColor&&!puzzle){flatReversed=cfg.autoRotate==='1'&&pos.turn==='b';if(isFlat())drawHL()}
@@ -2458,6 +2679,7 @@ function loop(now){requestAnimationFrame(loop);const rdt=Math.min(1,Math.max(0,(
   fxLight.intensity*=Math.pow(.015,dt);HM.check.opacity=.35+Math.sin(T*6)*.2;runeRing.material.opacity=.4+Math.sin(T*1.5)*.15;
   if(!busy&&!gameOver){for(let s=0;s<64;s++){const g=meshes[s];if(!g)continue;g.position.y=s===sel?.14+Math.sin(T*5)*.04:0;g.scale.set(1,1+Math.sin(T*2+g.userData.ph)*.012,1)}}
   if(SKIN===SKINS.dragon)dragonIdle(T);
+  else if(SKIN===SKINS.xmas&&!isFlat())xmasSnow(dt);
   if(started&&timeCtl&&!gameOver&&!busy){clock[pos.turn]-=rdt*1000;if(clock[pos.turn]<=0){clock[pos.turn]=0;const w=pos.turn==='w'?'b':'w';endGame('time',w)}}
   if(started)updateClocks();
   if(!started&&camMode==='orbit'&&!drag)orbit.theta+=dt*.08;
