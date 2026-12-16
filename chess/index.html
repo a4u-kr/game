@@ -486,8 +486,55 @@ const Snd={ctx:null,
       case 'gZap':N(.25,.22,'highpass',2000);T(1800,'sawtooth',.12,.05,0,200);T(80,'sine',.5,.25,.05,40);break;
       case 'gSmoke':N(.6,.18,'lowpass',600,0,150);T(160,'sine',.4,.1,0,70);break;
       case 'gThunder':N(1.4,.28,'lowpass',400,0,80);T(55,'sine',1.2,.25,0,35);N(.2,.12,'highpass',1500);break;
+      // Greek per-piece attacks (12/16)
+      case 'gThrow':N(.2,.15,'bandpass',900,0,3000,1);T(900,'triangle',.15,.05,0,1800);break;
+      case 'gHoot':T(440,'sine',.18,.12,0,400);T(370,'sine',.3,.12,.25,330);break;
+      case 'gShield':T(220,'triangle',.18,.25,0,150);N(.08,.15,'bandpass',1800);break;
+      case 'gSwoosh':N(.25,.2,'bandpass',600,0,4000,1.2);break;
+      case 'gWind':N(.6,.15,'bandpass',900,0,2600,.7);break;
+      case 'gFlap':for(let i=0;i<2;i++)N(.12,.18,'lowpass',500,i*.16,200);break;
+      case 'gNeigh':T(700,'triangle',.15,.06,0,1100);T(1100,'triangle',.3,.06,.15,600);break;
+      case 'gSwing':N(.3,.18,'bandpass',300,0,1800,1);break;
+      case 'gHit':T(1200,'triangle',.06,.12);N(.08,.25,'bandpass',2500);T(180,'sine',.2,.2,0,90);break;
+      case 'gTwinkle':T(2637,'sine',.3,.06);T(3520,'sine',.4,.05,.08);break;
+      case 'gHup':T(150,'triangle',.12,.12);T(130,'triangle',.15,.12,.14);break;
+      case 'gTick':for(let i=0;i<4;i++)T(i%2?1400:1800,'square',.025,.05,i*.25);break;
+      case 'gSand':N(.9,.1,'highpass',3000,0,1500);break;
+      case 'gHiss':N(.6,.12,'highpass',4000,0,6000);break;
+      case 'gGaze':T(300,'sine',.5,.1,0,900);break;
+      case 'gStone':N(.4,.2,'lowpass',300,0,120);T(90,'sine',.3,.15,0,50);break;
+      case 'gFlame':N(.7,.14,'bandpass',500,0,250,.8);T(200,'sine',.6,.06,0,120);break;
+      case 'gWhoo':T(180,'sine',1,.1,0,90);N(1,.08,'lowpass',400);break;
+      case 'gBark':T(330,'sawtooth',.09,.07,0,200);N(.06,.1,'bandpass',900);break;
+      case 'gBark3':for(let i=0;i<3;i++){T(330+i*40,'sawtooth',.09,.07,i*.12,200);N(.06,.1,'bandpass',900,i*.12)}break;
+      case 'gFire':N(.8,.2,'bandpass',700,0,300,.7);N(.5,.1,'lowpass',400);break;
+      case 'gAnvil':[1,2.76,5.4].forEach((r,i)=>T(900*r,'sine',.5/(i+1),.1/(i+1)));N(.04,.2,'highpass',3000);break;
+      case 'gBoom':N(.5,.3,'lowpass',400,0,60);T(70,'sine',.5,.3,0,35);break;
+      case 'gClack':for(let i=0;i<5;i++)T(rand(500,900),'triangle',.03,.08,i*.06);break;
+      case 'gWin2':[392,494,587,784,988].forEach((f,i)=>T(f,'triangle',.55,.07,i*.11));break;
       case 'gWin':[523,659,784,1047,1319].forEach((f,i)=>T(f,'triangle',.5,.07,i*.1));break;
       case 'xGift':[523,659,784,1047].forEach((f,i)=>T(f,'triangle',.3,.08,i*.09));break;
+      // Christmas per-piece attacks (12/16)
+      case 'xHoho':[196,175,165].forEach((f,i)=>T(f,'triangle',.16,.12,i*.2,f*.9));break;
+      case 'xSack':N(.3,.18,'bandpass',500,0,1500,.8);break;
+      case 'xQueen':[2093,1760,1568,1319].forEach((f,i)=>T(f,'sine',.35,.05,i*.07));N(.6,.1,'bandpass',800,0,2400,.6);break;
+      case 'xStar':T(1760,'sine',.5,.1);T(2637,'sine',.4,.05,.04);break;
+      case 'xOrn':for(let i=0;i<6;i++)T(rand(900,1600),'sine',.06,.08,i*.07);break;
+      case 'xBoing':T(500,'sine',.25,.12,0,1300);break;
+      case 'xSleigh':[2637,3136,2794,3520].forEach((f,i)=>T(f,'triangle',.1,.04,i*.05));N(.25,.05,'highpass',6000);break;
+      case 'xGiggle':[784,880,784,988].forEach((f,i)=>T(f,'sine',.08,.07,i*.08));break;
+      case 'xRoll':N(.5,.16,'lowpass',260,0,120);T(70,'sine',.45,.1,0,55);break;
+      case 'xStomp':T(70,'sine',.4,.3,0,40);N(.2,.18,'lowpass',300);break;
+      case 'xCrack':for(let i=0;i<4;i++)N(.05,.12,'highpass',2500+i*400,i*.06);T(3000,'triangle',.1,.03,.1);break;
+      case 'xMirror':T(2093,'sine',1.2,.07);T(3136,'sine',1,.04,.02);T(4186,'sine',.6,.02,.04);break;
+      case 'xTing':T(rand(3000,4200),'triangle',.12,.05);break;
+      case 'xHowl':T(420,'sine',.35,.1,0,760);T(760,'sine',.6,.1,.33,380);break;
+      case 'xWind':N(.6,.16,'bandpass',600,0,2000,.7);break;
+      case 'xGolem':T(60,'sine',.3,.25,0,40);N(.12,.15,'lowpass',250);break;
+      case 'xSlide':N(.5,.12,'bandpass',1800,0,600,1.5);break;
+      case 'xIcicle':[3136,3951,3520].forEach((f,i)=>T(f,'triangle',.25,.06,i*.12));N(.8,.1,'bandpass',700,0,1600,.6);break;
+      case 'xAurora':[523,659,784,988,1175,1319].forEach((f,i)=>T(f,'sine',.9,.06,i*.15));break;
+      case 'xFirework':N(.4,.12,'highpass',2500);T(1200,'sine',.3,.04,0,2400);break;
     }},
   musicOn(on){if(!this.ctx)return;const c=this.ctx;this.mus.gain.cancelScheduledValues(c.currentTime);this.mus.gain.setTargetAtTime(on?.17:0,c.currentTime,.6);
     if(on&&!this.mt){this.step=0;this.next=c.currentTime+.1;this.mt=setInterval(()=>this.sched(),60)}
@@ -1757,6 +1804,171 @@ function xmasShatter(D,d,dir){Snd.play('xShatter');const p=d.clone();p.y=.5;burs
     const mat=XM.ice.clone();mat.transparent=true;const m=new THREE.Mesh(c.geometry,mat);m.position.copy(wp);m.quaternion.copy(wq);m.scale.copy(ws);scene.add(m);
     frags.push({m,v:V(rand(-1.4,1.4),rand(1.8,3.6),rand(-1.4,1.4)).addScaledVector(dir,rand(1,2.4)),av:V(rand(-9,9),rand(-9,9),rand(-9,9)),l:1.3})}
   pieceRoot.remove(D);return Promise.resolve()}
+// ③ Christmas attacks (12/16): each of the 12 pieces has its own attack; captured pieces leave playfully (no harm shown).
+const xp=n=>{if(!skipping)Snd.play(n)};
+// Temporary effect objects: shared shapes are never disposed, only materials/geometries marked tmp.
+function fxFree(obj){scene.remove(obj);obj.traverse(o=>{if(o.material&&o.material.userData.tmp)o.material.dispose();if(o.geometry&&o.geometry.userData.tmp)o.geometry.dispose()})}
+function fxObj(obj,dur,fn,e){scene.add(obj);return anim(dur,fn,e||ease.lin).then(()=>fxFree(obj))}
+function fxRun(obj,dur,upd){scene.add(obj);let t=0;fx.push({u(dt){t+=dt;const k=Math.min(1,t/dur);upd(k);return k<1},d(){fxFree(obj)}})}
+const tmpM=m=>{const c=m.clone();c.transparent=true;c.userData.tmp=1;return c};
+const tmpA=(c,o)=>{const m=addM(c,o);m.userData.tmp=1;return m};
+XM.frost=std(0xeef8ff,.3,0,{emissive:lin(0x6ab8e8),emissiveIntensity:.45});XM.sack=std(0x8a2a1e,.85,0);
+GEO.xpillar=new THREE.CylinderGeometry(.4,.46,1,6);
+// The captured piece turns one look (its own parts only; shared materials stay untouched), then shrinks away.
+function xTint(D,mat){if(D)D.traverse(o=>{if(o.isMesh)o.material=mat})}
+function xGone(D,dur,fn){return D?anim(dur,k=>{D.scale.setScalar(Math.max(.01,1-k));if(fn)fn(k)},ease.in).then(()=>pieceRoot.remove(D)):Promise.resolve()}
+function xBox(){const g=new THREE.Group(),b=new THREE.Mesh(GEO.box,XM.red),r1=new THREE.Mesh(GEO.box,XM.gold),r2=new THREE.Mesh(GEO.box,XM.gold),bow=new THREE.Mesh(GEO.sph,XM.gold);
+  b.scale.setScalar(.3);r1.scale.set(.31,.31,.07);r2.scale.set(.07,.31,.31);bow.scale.set(.14,.08,.14);bow.position.y=.17;g.add(b,r1,r2,bow);return g}
+// ⚪ Santa: the gift sack drops over the piece, which pops out as a ribbon gift box and flies up the chimney way.
+async function xSanta(A,D,a,d,dir,full){
+  if(full){xp('xHoho');await anim(.75,k=>{const w=Math.sin(k*Math.PI*6)*.06*(1-k);A.scale.set(1+w,1-w,1+w)},ease.lin);A.scale.setScalar(1)}
+  xp('xSack');const g=new THREE.Group(),bag=new THREE.Mesh(GEO.sph,XM.sack),tie=new THREE.Mesh(GEO.cone,XM.gold);
+  bag.scale.set(.5,.56,.5);tie.scale.set(.14,.16,.14);tie.position.y=.3;g.add(bag,tie);
+  const from=a.clone().addScaledVector(dir,.25).setY(.95),top=d.clone().setY(1.55);scene.add(g);
+  try{await anim(full?.5:.3,k=>{g.position.lerpVectors(from,top,k);g.position.y+=Math.sin(k*Math.PI)*.4;g.rotation.z=k*Math.PI*3;g.scale.setScalar(.5+k*.5)});
+    await anim(full?.35:.22,k=>{g.position.set(d.x,1.55-k*1.05,d.z);g.scale.setScalar(1+k*.5);if(D)D.scale.setScalar(Math.max(.01,1-k))},ease.in);
+    if(D)pieceRoot.remove(D);xp('xPoof')}finally{scene.remove(g)}
+  const box=xBox();burst(d.clone().setY(.5),{n:18,color:0xf2c14e,speed:1.4,life:.5,size:.14});xp('pop');
+  await fxObj(box,full?1:.5,k=>{box.position.set(d.x,.5+k*k*(full?5:2.5),d.z);box.rotation.y=k*9;box.scale.setScalar(k<.1?k/.1+.01:k>.75?Math.max(.01,(1-k)/.25):1);
+    if(!skipping&&k>.1)burst(box.position,{n:1,color:0xffe9a8,size:.13,life:.3,speed:.1})});
+}
+// ⚪ Winter queen: she twirls her snowflake cape; a snow gust runs over the floor and snowflakes circle the piece away.
+async function xQueen(A,D,a,d,dir,full){
+  xp('xQueen');const r0=A.rotation.y,sp=full?2:1;
+  await anim(full?.8:.4,k=>{A.rotation.y=r0+k*Math.PI*2*sp;A.position.y=Math.sin(k*Math.PI)*.1});A.rotation.y=r0;A.position.y=0;
+  const from=a.clone().addScaledVector(dir,.35).setY(.3),to=d.clone().setY(.4);
+  await anim(full?.4:.25,k=>{if(!skipping)for(let i=0;i<3;i++)burst(from.clone().lerp(to,k),{n:1,color:i?0xffffff:0x9fd8ff,size:rand(.1,.2),life:.5,speed:.6,jit:.15})});
+  const g=new THREE.Group();for(let i=0;i<6;i++){const f=new THREE.Mesh(GEO.xstar,XM.white);f.scale.set(.23,.23,.08);g.add(f)}g.position.set(d.x,0,d.z);
+  const turns=full?3:1.5;
+  await fxObj(g,full?.9:.5,k=>{g.children.forEach((f,i)=>{const an=i/6*Math.PI*2+k*Math.PI*2*turns,r=.48-k*.18;f.position.set(Math.cos(an)*r,.25+k*.6+(i%2)*.15,Math.sin(an)*r);f.rotation.set(k*4,an,0)})});
+  xp('xChime');const p=d.clone().setY(.55);burst(p,{n:30,color:0xffffff,speed:1.6,life:.9,size:.15,up:.5});burst(p,{n:12,color:0x9fd8ff,speed:1,life:.7,size:.12});flashAt(p,0xcfefff,3);
+  await xGone(D,.3,()=>{D.rotation.y+=.3});
+}
+// ⚪ Christmas tree: lights run up the tree, the top star throws little stars, and the piece pops into bouncing ornaments.
+async function xTree(A,D,a,d,dir,full){
+  if(full)for(const[i,y]of[.3,.5,.7,.98].entries()){xp('sparkle');burst(a.clone().setY(y),{n:8,color:[0xe23b3b,0xf2c14e,0x3d7bff,0xff7ad9][i],speed:.5,life:.45,size:.14,jit:.22});await wait(.13)}
+  xp('xStar');flashAt(a.clone().setY(1),0xffd54a,3);
+  const top=a.clone().setY(1.0),to=d.clone().setY(.55),n=full?3:2,shots=[];
+  for(let i=0;i<n;i++){const s=new THREE.Mesh(GEO.xstar,XM.starM),dl=i*.1,T=.36+dl,h=.45+i*.2;s.scale.set(.2,.2,.08);
+    shots.push(fxObj(s,T,k=>{const t=Math.max(0,(k*T-dl)/.36);s.visible=t>0;s.position.lerpVectors(top,to,t);s.position.y+=Math.sin(t*Math.PI)*h;s.rotation.z=t*10;
+      if(t>0&&!skipping)burst(s.position,{n:1,color:0xffd54a,size:.12,life:.25,speed:.1})}))}
+  await Promise.all(shots);
+  xp('xOrn');flashAt(to,0xffd54a,3);burst(to,{n:16,color:0xffe9a8,speed:1.6,life:.5,size:.12});
+  for(let i=0;i<10;i++){const m=new THREE.Mesh(GEO.sph,XM.orn[i%4].clone());m.material.transparent=true;m.scale.setScalar(.1);m.position.set(d.x+rand(-.2,.2),rand(.25,.9),d.z+rand(-.2,.2));scene.add(m);
+    frags.push({m,v:V(rand(-1.6,1.6),rand(1.5,3.2),rand(-1.6,1.6)).addScaledVector(dir,1),av:V(),l:1.2})}
+  if(D)pieceRoot.remove(D);
+}
+// ⚪ Rudolph: the red nose flashes, he charges and bumps; the piece slides off the board like a sled.
+async function xRudolph(A,D,a,d,dir,full){
+  const hit=d.clone().addScaledVector(dir,-.42),nose=()=>A.localToWorld(V(0,.7,.27));
+  if(full)for(let i=0;i<2;i++){xp('step');await anim(.2,k=>{A.rotation.x=Math.sin(k*Math.PI)*.18})}
+  xp('xBoing');flashAt(nose(),0xff2020,4);burst(nose(),{n:14,color:0xff3030,speed:.8,life:.4,size:.16});
+  await wait(full?.3:.12);
+  xp('xSleigh');const st=A.position.clone();
+  await anim(full?.42:.26,k=>{A.position.lerpVectors(st,hit,k);A.rotation.x=.3*k;if(full&&!skipping)burst(nose(),{n:1,color:0xff3030,size:.2,life:.4,speed:.05})},ease.in);
+  xp('thump');shake(.04);A.rotation.x=0;burst(d.clone().setY(.5),{n:18,color:0xffffff,speed:1.8,life:.5,size:.16});
+  if(D){const p0=D.position.clone(),r0=D.rotation.y;
+    await anim(full?.75:.45,k=>{D.position.copy(p0).addScaledVector(dir,k*k*6);D.rotation.y=r0+k*3;D.scale.setScalar(Math.max(.01,1-k*.85));
+      if(!skipping)burst(D.position.clone().setY(.08),{n:1,color:0xffffff,size:.14,life:.4,speed:.2})},ease.lin);pieceRoot.remove(D)}
+}
+// ⚪ Snowman: only his head rolls off, buries the piece in a snow pile that melts away, then rolls back and hops on again.
+async function xSnowman(A,D,a,d,dir,full){
+  const parts=A.children.filter(c=>c.position.y>.55&&Math.abs(c.position.x)<.3),keep=parts.map(c=>[c,c.position.clone(),c.rotation.clone()]);
+  const R=.18,H=.65,end=Math.max(.4,a.distanceTo(d)-.34),h=new THREE.Group();h.position.y=H;A.add(h);for(const c of parts){h.add(c);c.position.y-=H}
+  try{
+    if(full){xp('xGiggle');await anim(.55,k=>{h.rotation.z=Math.sin(k*Math.PI*4)*.25*(1-k)})}
+    xp('xRoll');
+    await anim(.22,k=>{h.position.set(0,H-(H-R)*k+Math.sin(k*Math.PI)*.15,.32*k);h.rotation.x=.32*k/R});
+    await anim(full?.55:.32,k=>{h.position.z=.32+(end-.32)*k;h.rotation.x=h.position.z/R;if(!skipping&&Math.random()<.5)burst(A.localToWorld(V(0,.04,h.position.z)),{n:1,color:0xffffff,size:.14,life:.4,speed:.3})},ease.lin);
+    xp('xPoof');shake(.03);
+    const m=new THREE.Mesh(GEO.sph,tmpM(XM.snow));m.position.set(d.x,0,d.z);
+    await fxObj(m,full?.8:.5,k=>{const g=Math.min(1,k/.35),melt=k>.6?(k-.6)/.4:0;m.scale.set(.9*g*(1-melt*.3)+.01,.8*g*(1-melt)+.01,.9*g*(1-melt*.3)+.01);m.material.opacity=1-melt;
+      if(D&&k>=.35&&D.parent)pieceRoot.remove(D)});
+    burst(d.clone().setY(.2),{n:14,color:0xdff4ff,speed:.8,life:.5,size:.14,up:.4});
+    xp('xRoll');
+    await anim(full?.45:.28,k=>{h.position.z=end+(.32-end)*k;h.rotation.x=h.position.z/R},ease.lin);
+    await anim(.25,k=>{h.position.set(0,R+(H-R)*k+Math.sin(k*Math.PI)*.2,.32*(1-k));h.rotation.x=.32*(1-k)/R},ease.out);
+    xp('pop');
+  }finally{for(const[c,p,r]of keep){A.add(c);c.position.copy(p);c.rotation.copy(r)}A.remove(h)}
+}
+// ⚫ Ice lord: he stamps his staff, a frost crack runs to the piece, an ice pillar traps it and breaks apart.
+async function xIceLord(A,D,a,d,dir,full){
+  if(full){xp('xChime');burst(A.localToWorld(V(0,1.05,0)),{n:18,color:0x7ff8ff,speed:.8,life:.5,size:.15});await anim(.4,k=>{A.position.y=Math.sin(k*Math.PI)*.18},ease.out);A.position.y=0}
+  xp('xStomp');shake(.05);ring(a,0x7fdfff,2);
+  const from=a.clone().addScaledVector(dir,.3),len=Math.max(.1,from.distanceTo(d)),c=new THREE.Group(),n=8;
+  c.position.set(from.x,.02,from.z);c.lookAt(d.x,.02,d.z);
+  for(let i=0;i<n;i++){const s=new THREE.Mesh(GEO.box,tmpA(0x9ff6ff,.9));s.scale.set(.05,.01,len/n*1.2);s.position.set(i%2?.06:-.06,0,(i+.5)*len/n);s.rotation.y=i%2?-.25:.25;s.visible=false;c.add(s)}
+  const T=full?1.2:.7,crack=fxObj(c,T,k=>{c.children.forEach((s,i)=>{s.visible=k*2.2>i/n;s.material.opacity=k>.7?.9*(1-(k-.7)/.3):.9})});
+  xp('xCrack');await wait(T*.45);
+  const pl=new THREE.Mesh(GEO.xpillar,tmpM(XM.ice));pl.material.opacity=.65;pl.position.set(d.x,0,d.z);scene.add(pl);
+  try{xp('xCrack');await anim(.22,k=>{pl.scale.set(1,1.4*k+.01,1);pl.position.y=.7*k},ease.out);flashAt(d.clone().setY(.6),0x7fdfff,3);await wait(full?.45:.15)}
+  finally{fxFree(pl)}
+  burst(d.clone().setY(.7),{n:24,color:0xcff4ff,speed:2.6,life:.6,size:.15,g:4});
+  await xmasShatter(D,d,dir);await crack;
+}
+// ⚫ Ice witch: her purple orb flies out and opens into an ice mirror; the piece glints and turns to ice glitter.
+async function xWitch(A,D,a,d,dir,full){
+  const hand=()=>A.localToWorld(V(.24,.44,.08));
+  if(full){xp('xChime');await anim(.5,k=>{if(!skipping)burst(hand(),{n:2,color:0xb08cff,speed:.35,life:.3,size:.12,jit:.1})})}
+  xp('xMirror');
+  const g=new THREE.Group(),orb=new THREE.Mesh(GEO.ico,XM.orb),glass=new THREE.Mesh(GEO.cyl,tmpM(std(0xe8f0ff,.05,1,{emissive:lin(0x6a4ab0),emissiveIntensity:.5}))),rim=new THREE.Mesh(GEO.xtor,XM.purpleGlow);
+  glass.rotation.x=Math.PI/2;glass.material.opacity=.8;g.add(orb,glass,rim);
+  const from=hand(),spot=d.clone().addScaledVector(dir,-.5).setY(.6);let hit=false;
+  await fxObj(g,full?1.3:.8,k=>{const t1=Math.min(1,k/.35),t2=Math.max(0,Math.min(1,(k-.35)/.2)),fade=k>.8?(1-k)/.2:1;
+    g.position.lerpVectors(from,spot,ease.out(t1));g.lookAt(d.x,.6,d.z);orb.scale.setScalar(.12*(1-t2)+.001);orb.rotation.y=k*12;
+    glass.visible=rim.visible=t2>0;const s=Math.max(.01,t2*fade);glass.scale.set(.66*s,.03,.66*s);rim.scale.setScalar(.7*s);
+    if(t2>=1&&!hit){hit=true;xTint(D,XM.frost);flashAt(spot,0xd38bff,4);xp('xChime')}});
+  const p=d.clone().setY(.55);burst(p,{n:30,color:0xe0c8ff,speed:1.4,life:.8,size:.14,up:.6});burst(p,{n:14,color:0xffffff,speed:.8,life:.6,size:.1});
+  await xGone(D,.35,k=>{D.position.y=k*.3});
+}
+// ⚫ Icicle wizard: he twirls, his staff gem flashes, icicles rain down in a ring; the frozen piece tips over and breaks.
+async function xWizard(A,D,a,d,dir,full){
+  if(full){xp('whoosh');const r0=A.rotation.y;await anim(.5,k=>{A.rotation.y=r0+k*Math.PI*2});A.rotation.y=r0}
+  const gem=A.localToWorld(V(.27,1.02,.05));xp('xChime');flashAt(gem,0x40d8ff,3);burst(gem,{n:12,color:0x8ff4ff,vel:V(0,3,0),life:.45,size:.14,jit:.05});
+  await wait(full?.3:.15);
+  const g=new THREE.Group(),n=full?7:5,T=full?1.5:.9;
+  for(let i=0;i<n;i++){const c=new THREE.Mesh(GEO.cone,XM.ice),an=i/n*Math.PI*2;c.scale.set(.09,.42,.09);c.rotation.x=Math.PI;c.position.set(Math.cos(an)*.4,3,Math.sin(an)*.4);g.add(c)}
+  g.position.set(d.x,0,d.z);
+  fxObj(g,T,k=>{g.children.forEach((c,i)=>{const t=Math.min(1,Math.max(0,(k*T-i*.06)/.3));c.position.y=3-2.8*t*t;
+      if(t>=1&&!c.userData.hit){c.userData.hit=1;xp('xTing');burst(V(d.x+c.position.x,.15,d.z+c.position.z),{n:4,color:0xcff4ff,speed:.8,life:.3,size:.1})}});
+    g.scale.set(1,Math.max(.01,k>.8?(1-k)/.2:1),1)});
+  await wait((n-1)*.06+.32);
+  xTint(D,XM.frost);flashAt(d.clone().setY(.5),0x8ff4ff,3);xp('xCrack');
+  await wait(full?.35:.12);
+  if(D){const r0=D.rotation.x;await anim(.35,k=>{D.rotation.x=r0+k*1.3},ease.in);
+    burst(d.clone().addScaledVector(dir,.4).setY(.2),{n:20,color:0xcff4ff,speed:1.8,life:.5,size:.14});xp('xShatter');await xGone(D,.2)}
+}
+// ⚫ Ice wolf: a howl, then he leaps at the piece; a cold gust freezes it white and blows it away.
+async function xWolf(A,D,a,d,dir,full){
+  if(full){await anim(.25,k=>{A.scale.set(1,1-.15*k,1)});xp('xHowl');await anim(.6,k=>{A.scale.set(1,.85+.15*Math.min(1,k*3),1);A.rotation.x=-.35*Math.sin(k*Math.PI)});A.scale.setScalar(1);A.rotation.x=0;await wait(.1)}
+  else xp('xHowl');
+  const st=A.position.clone(),hit=d.clone().addScaledVector(dir,-.4),h=.35+a.distanceTo(d)*.08;xp('whoosh');
+  await anim(full?.45:.3,k=>{A.position.lerpVectors(st,hit,k);A.position.y=Math.sin(k*Math.PI)*h;A.rotation.x=.4*Math.sin(k*Math.PI)-.1});
+  A.position.y=0;A.rotation.x=0;xp('xWind');shake(.04);
+  burst(d.clone().setY(.5),{n:28,color:0xdff6ff,dir,dirAmt:3,speed:1.2,life:.55,size:.16});xTint(D,XM.frost);
+  await wait(full?.25:.1);
+  if(D){const p0=D.position.clone();await anim(full?.6:.4,k=>{D.position.copy(p0).addScaledVector(dir,k*1.6);D.position.y=Math.sin(k*Math.PI)*.4;D.rotation.z+=.25;D.scale.setScalar(Math.max(.01,1-k))},ease.in);
+    burst(D.position.clone().setY(.4),{n:14,color:0xffffff,speed:1,life:.5,size:.13});pieceRoot.remove(D)}
+}
+// ⚫ Ice golem: heavy steps, both fists slam the floor, an ice shock wave of spikes runs to the piece and bounces it away.
+async function xGolem(A,D,a,d,dir,full){
+  if(full)for(let i=0;i<2;i++){xp('xGolem');shake(.03);await anim(.28,k=>{A.position.y=Math.sin(k*Math.PI)*.1;A.rotation.z=(i?-1:1)*.08*Math.sin(k*Math.PI)})}
+  A.rotation.z=0;await anim(full?.35:.2,k=>{A.rotation.x=-.3*k;A.position.y=.08*k},ease.out);
+  await anim(.1,k=>{A.rotation.x=-.3+.6*k;A.position.y=.08*(1-k)},ease.in);
+  xp('xStomp');shake(.07);ring(a,0x9ff6ff,3);burst(a.clone().addScaledVector(dir,.4).setY(.1),{n:16,color:0xcff4ff,speed:1.6,life:.4,size:.14});
+  const from=a.clone().addScaledVector(dir,.45),len=Math.max(.2,from.distanceTo(d)),n=Math.max(2,Math.ceil(len/.32)),g=new THREE.Group(),T=full?.6:.38;
+  for(let i=0;i<n;i++){const c=new THREE.Mesh(GEO.cone,XM.ice),pt=from.clone().lerp(d,(i+1)/n);c.position.set(pt.x+(i%2?.08:-.08),0,pt.z);c.rotation.z=i%2?.2:-.2;c.scale.set(.14,.01,.14);g.add(c)}
+  const wave=fxObj(g,T+.5,k=>{const t=k*(T+.5);g.children.forEach((c,i)=>{const s=t-i/n*T,u=s<0?0:s<.15?s/.15:s<.45?1:Math.max(0,1-(s-.45)/.2);c.scale.set(.14,.01+.4*u,.14);c.position.y=.2*u})});
+  xp('xCrack');await wait(T);A.rotation.x=0;
+  xTint(D,XM.frost);flashAt(d.clone().setY(.5),0x9ff6ff,3);
+  if(D){xp('xSlide');const p0=D.position.clone();await anim(full?.75:.45,k=>{D.position.copy(p0).addScaledVector(dir,k*2.2);D.position.y=Math.sin(Math.min(1,k*1.6)*Math.PI)*.6;D.rotation.y+=.35;D.scale.setScalar(Math.max(.01,1-k*k))},ease.lin);
+    burst(D.position.clone().setY(.3),{n:16,color:0xcff4ff,speed:1.2,life:.5,size:.13});pieceRoot.remove(D)}
+  await wave;
+}
+// Pawns keep their first attacks (대표님 12/15): snowball and ice shard.
+async function xKid(A,D,a,d,dir,full){xp('xThrow');if(!skipping)await xmasSnowball(a.clone().setY(.75),d.clone().setY(.5),full?.45:.3);await xmasPoof(D,d)}
+async function xFairy(A,D,a,d,dir,full){xp('xChime');if(!skipping)await xmasIceBolt(a.clone().setY(.75),d.clone().setY(.5),full?.4:.26);await xmasShatter(D,d,dir)}
+const XMAS_ATK={wk:xSanta,wq:xQueen,wb:xTree,wn:xRudolph,wr:xSnowman,wp:xKid,bk:xIceLord,bq:xWitch,bb:xWizard,bn:xWolf,br:xGolem,bp:xFairy};
 SKINS.xmas={
   materials:{w:xmasTeam(true),b:xmasTeam(false)},
   buildModel(kind,g,M,A){xmasBuild(kind,g,M,A)},
@@ -1780,14 +1992,12 @@ SKINS.xmas={
     classicCaptureActive=true;
     try{
       await turnTo(A,faceAngle(a,d),full?.3:.15);if(cj)await cj;
-      const from=a.clone().setY(.75),to=d.clone().setY(.5);
-      if(!skipping)Snd.play(white?'xThrow':'xChime');
-      if(!skipping)await(white?xmasSnowball(from,to,full?.45:.3):xmasIceBolt(from,to,full?.4:.26));
-      await(white?xmasPoof(D,d):xmasShatter(D,d,dir));if(D&&D.parent)pieceRoot.remove(D);
+      await XMAS_ATK[(white?'w':'b')+kind](A,D,a,d,dir,full);if(D&&D.parent)pieceRoot.remove(D);
       if(full&&!skipping)await wait(.25);
-      await this.walk(A,a,b,kind,full?.45:.32);
+      const at=A.position.clone().setY(0);A.position.y=0;A.rotation.x=A.rotation.z=0;A.scale.setScalar(1);
+      await this.walk(A,at,b,kind,full?.45:.32);
       if(full)await Promise.all([turnTo(A,A.userData.face,.3),cineBack(.7)]);else await turnTo(A,A.userData.face,.15);
-    }finally{classicCaptureActive=false}
+    }finally{classicCaptureActive=false;A.rotation.x=A.rotation.z=0;A.scale.setScalar(1)}
   }
 };
 // Check: a little gold bell rings above the king in check.
@@ -1806,6 +2016,28 @@ function xmasGifts(winner){if(isFlat())return;const ks=pos.kingSq(winner);if(ks<
       if(t>1.6&&!popped){popped=true;Snd.play('pop');burst(V(x,.35,z),{n:16,color:cols[(i+2)%6],speed:1.8,life:.6,size:.14,up:1})}
       g.scale.setScalar(t>1.6?Math.max(.01,1-(t-1.6)):1)})}
   setTimeout(()=>Snd.play('xGift'),650)}
+// Ice side check: a little snowstorm cloud drops icicles over the king in check (Santa side keeps the gold bell).
+function xmasBlizzard(sq){if(sq<0||isFlat())return;const p=sqPos(sq),g=new THREE.Group(),cm=std(0xcfdcf0,.9,0,{transparent:true,opacity:.92});cm.userData.tmp=1;
+  for(const[x,y,s]of[[-.18,0,.32],[.18,0,.32],[0,.09,.4]]){const c=new THREE.Mesh(GEO.sph,cm);c.scale.set(s,s*.7,s);c.position.set(x,y,0);g.add(c)}
+  const ic=[];for(let i=0;i<3;i++){const c=new THREE.Mesh(GEO.cone,XM.ice);c.scale.set(.06,.22,.06);c.rotation.x=Math.PI;c.position.set(-.16+i*.16,-.2,0);g.add(c);ic.push(c)}
+  g.position.set(p.x,1.9,p.z);
+  fxRun(g,1.6,k=>{g.scale.setScalar(k<.12?k/.12:k>.85?(1-k)/.15:1);g.rotation.y=k*.5;
+    ic.forEach((c,i)=>{const s=k-.2-i*.1;c.position.y=s<0?-.2:-.2-Math.min(1.2,s*s*14);c.visible=s<.32});
+    if(Math.random()<.5)burst(V(p.x+rand(-.35,.35),1.7,p.z+rand(-.35,.35)),{n:1,color:0xffffff,vel:V(rand(-.2,.2),-1.2,rand(-.2,.2)),life:.8,size:.09,drag:1})})}
+// Ice side win: an aurora waves across the sky behind the board and snowflake fireworks pop over the ice lord.
+let xAuroraTex=null;
+function xmasAurora(winner){if(isFlat())return;const ks=pos.kingSq(winner);if(ks<0)return;const c=sqPos(ks);
+  if(!xAuroraTex)xAuroraTex=canvasTex(256,256,(g,W,H)=>{const r=g.createLinearGradient(0,0,0,H);r.addColorStop(0,'rgba(255,255,255,0)');r.addColorStop(.45,'rgba(255,255,255,.9)');
+    r.addColorStop(.7,'rgba(255,255,255,.5)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,W,H);
+    const q=g.createLinearGradient(0,0,W,0);q.addColorStop(0,'rgba(0,0,0,0)');q.addColorStop(.25,'rgba(0,0,0,1)');q.addColorStop(.75,'rgba(0,0,0,1)');q.addColorStop(1,'rgba(0,0,0,0)');g.globalCompositeOperation='destination-in';g.fillStyle=q;g.fillRect(0,0,W,H)});
+  const g=new THREE.Group(),cols=[0x3affa0,0x3ad8ff,0xb07aff];
+  for(let i=0;i<3;i++){const geo=new THREE.PlaneGeometry(13,3.4,24,1),mat=new THREE.MeshBasicMaterial({map:xAuroraTex,color:cols[i],transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,toneMapped:false,fog:false});
+    geo.userData.tmp=1;mat.userData.tmp=1;const m=new THREE.Mesh(geo,mat);m.userData.base=geo.attributes.position.array.slice();m.position.set((i-1)*1.6,.5+i*.45,-i*.8);m.rotation.y=(i-1)*.25;g.add(m)}
+  const shots=[.12,.26,.4,.55].map(t=>({t,p:V(c.x+rand(-1.2,1.2),rand(1.9,2.6),c.z+rand(-1.2,1.2))}));
+  fxRun(g,4,k=>{const th=orbit.theta,T=k*4,o=k<.15?k/.15:k>.8?(1-k)/.2:1;g.position.set(-Math.sin(th)*7,0,-Math.cos(th)*7);g.rotation.y=th;
+    g.children.forEach((m,i)=>{m.material.opacity=o;const pa=m.geometry.attributes.position,b=m.userData.base;for(let j=0;j<pa.count;j++)pa.setZ(j,b[j*3+2]+Math.sin(b[j*3]*.8+T*1.5+i)*.5);pa.needsUpdate=true});
+    for(const s of shots)if(!s.done&&k>=s.t){s.done=1;Snd.play('xFirework');burst(s.p,{n:36,color:0xffffff,speed:2.2,life:1,size:.14,g:.6});burst(s.p,{n:14,color:0x8ff4ff,speed:1.4,life:.8,size:.12})}});
+  Snd.play('xAurora')}
 // Board, snowfall and sky change only while the Christmas skin is chosen.
 let xmasBoardTex=null;
 function xmasTheme(on){
@@ -1992,6 +2224,166 @@ function greekSmoke(D,d){Snd.play('gSmoke');const p=d.clone();p.y=.35;flashAt(p,
     addFx(m,1.1,k=>{m.position.set(x+Math.cos(a)*k*.25,.25+k*.9*sp,z+Math.sin(a)*k*.25);m.scale.setScalar(.25+k*.55);m.material.opacity=.75*(1-k)})}
   burst(p,{n:22,color:0xb07aff,speed:1,life:.9,size:.2,up:1});
   return D?anim(.45,k=>{D.scale.setScalar(Math.max(.01,1-k));D.position.y=-k*.2},ease.in).then(()=>pieceRoot.remove(D)):Promise.resolve()}
+// ③ Greek attacks (12/16): each of the 12 pieces has its own attack (gods: gold and light, monsters: purple and deep blue).
+const gPart=(A,fn)=>A.children.find(fn),gNear=(c,x,y)=>Math.abs(c.position.x-x)<.02&&Math.abs(c.position.y-y)<.02;
+GK.ash=std(0x8a8a90,.9,0);GK.stone=std(0x9a968c,.95,0);GK.soot=std(0x1a1a1e,.95,0);GK.metal=std(0x9aa0ab,.3,.8);
+function gDust(p,n=30){burst(p,{n,color:0xffd34a,speed:1.8,life:.8,size:.15,up:.8});burst(p,{n:10,color:0xffffff,speed:1,life:.5,size:.2})}
+// The captured piece breaks into its own parts that tumble and fade (cartoon, nothing scary).
+function gScatter(D,mat,vy,dir){if(!D)return;D.updateMatrixWorld(true);
+  D.traverse(c=>{if(!c.isMesh)return;const wp=V(),wq=new THREE.Quaternion(),ws=V();c.matrixWorld.decompose(wp,wq,ws);const m=new THREE.Mesh(c.geometry,tmpM(mat||c.material));
+    m.position.copy(wp);m.quaternion.copy(wq);m.scale.copy(ws);scene.add(m);frags.push({m,v:V(rand(-.6,.6),rand(vy*.4,vy),rand(-.6,.6)).addScaledVector(dir,.6),av:V(rand(-4,4),rand(-4,4),rand(-4,4)),l:1.1})});
+  pieceRoot.remove(D)}
+// ⚪ Zeus: he throws the lightning bolt from his hand like a javelin; the piece turns to gold dust.
+async function gZeus(A,D,a,d,dir,full){
+  const bm=gPart(A,c=>c.geometry===GEO.gbolt),hand=()=>A.localToWorld(V(.36,1.08,.04));
+  try{
+    if(full){xp('charge');await anim(.7,k=>{A.position.y=Math.sin(k*Math.PI/2)*.15;if(!skipping){const o=randUnit().multiplyScalar(.9);burst(hand().add(o),{n:1,color:0xfff27a,vel:o.multiplyScalar(-2.5),life:.35,size:.12,drag:1})}});
+      flashAt(hand(),0xfff0b0,4)}
+    const from=hand(),to=d.clone().setY(.55),b=new THREE.Mesh(GEO.gbolt,GK.boltM);if(bm)bm.visible=false;b.scale.setScalar(2.4);xp('gThrow');
+    await fxObj(b,full?.4:.26,k=>{b.position.lerpVectors(from,to,k);b.position.y+=Math.sin(k*Math.PI)*.3;b.lookAt(to);b.rotateX(Math.PI/2);
+      if(!skipping)burst(b.position,{n:2,color:0xfff27a,speed:.3,life:.25,size:.14})});
+    xp('gZap');flashAt(to,0xfff0b0,5);shake(.06);ring(d,0xffe27a,3);gDust(to,34);
+    await xGone(D,.3,()=>{D.rotation.y+=.3});
+  }finally{if(bm)bm.visible=true;A.position.y=0}
+}
+// ⚪ Athena: her owl circles the piece, then her shield pushes a wall of light; the piece slides back and fades away.
+async function gAthena(A,D,a,d,dir,full){
+  const owl=gPart(A,c=>c.isGroup&&gNear(c,.19,.71)),dist=a.distanceTo(d);xp('gHoot');
+  if(owl&&full){const p0=owl.position.clone(),r0=owl.rotation.clone();
+    try{await anim(1.1,k=>{const t=k<.3?k/.3:k<.7?1:1-(k-.7)/.3,an=k*Math.PI*4;owl.position.set(p0.x*(1-t)+Math.sin(an)*.35*t,p0.y+t*.7,p0.z*(1-t)+dist*t+Math.cos(an)*.35*t);owl.rotation.y=an+Math.PI/2})}
+    finally{owl.position.copy(p0);owl.rotation.copy(r0)}}
+  xp('gShield');await anim(.15,k=>{A.rotation.x=-.12*k});
+  const w=new THREE.Group(),disc=new THREE.Mesh(GEO.cyl,tmpA(0xffe9a0,.5)),rim=new THREE.Mesh(GEO.gring,tmpA(0xffd34a,.9));
+  disc.rotation.x=Math.PI/2;disc.scale.set(.9,.02,.9);rim.scale.setScalar(.9);w.add(disc,rim);
+  const f0=a.clone().addScaledVector(dir,.35).setY(.5),f1=d.clone().addScaledVector(dir,-.3).setY(.5);
+  await fxObj(w,full?.45:.3,k=>{w.position.lerpVectors(f0,f1,k);w.lookAt(d.x,.5,d.z);w.scale.setScalar(.6+.4*k)},ease.in);
+  A.rotation.x=0;flashAt(f1,0xffe9a0,4);
+  if(D){const gm=tmpA(0xffe9a0,.8),p0=D.position.clone();xTint(D,gm);
+    await anim(full?.6:.4,k=>{D.position.copy(p0).addScaledVector(dir,k*.9);gm.opacity=.8*(1-k)},ease.out);pieceRoot.remove(D);gm.dispose()}
+  burst(d.clone().addScaledVector(dir,.9).setY(.5),{n:16,color:0xfff2c0,speed:1,life:.5,size:.13});
+}
+// ⚪ Hermes: winged sandals, a dash so fast it leaves after-images; a whirl of wind and feathers spins the piece away.
+async function gHermes(A,D,a,d,dir,full){
+  const st=A.position.clone(),hit=d.clone().addScaledVector(dir,-.4),side=V(-dir.z,0,dir.x),gm=tmpA(0x9fe8ff,.35),ghosts=new THREE.Group();
+  const pts=full?[st,st.clone().lerp(hit,.33).addScaledVector(side,.4),st.clone().lerp(hit,.66).addScaledVector(side,-.4),hit]:[st,hit];
+  xp('gSwoosh');scene.add(ghosts);
+  try{for(let i=1;i<pts.length;i++){if(!skipping){const gh=A.clone();gh.traverse(o=>{if(o.isMesh)o.material=gm});ghosts.add(gh)}
+      await anim(full?.12:.1,k=>{A.position.lerpVectors(pts[i-1],pts[i],k)})}
+    xp('gWind');
+    await anim(full?.6:.4,k=>{gm.opacity=.35*(1-k);if(D){D.rotation.y+=.5;D.scale.setScalar(Math.max(.01,1-k));D.position.y=k*.4}
+      if(!skipping){const an=k*20;burst(d.clone().add(V(Math.cos(an)*.3,.2+k*.8,Math.sin(an)*.3)),{n:2,color:0xffffff,speed:.4,life:.5,size:.13})}});
+    if(D)pieceRoot.remove(D)}
+  finally{fxFree(ghosts)}
+}
+// ⚪ Pegasus: he rears up and beats his wings; the gust lifts the piece up into the clouds.
+async function gPegasus(A,D,a,d,dir,full){
+  const wings=A.children.filter(c=>c.isGroup&&Math.abs(Math.abs(c.position.x)-.08)<.01&&Math.abs(c.position.y-.6)<.03),w0=wings.map(w=>w.rotation.z);
+  const flap=(n,t)=>anim(t,k=>{wings.forEach((w,i)=>w.rotation.z=w0[i]+Math.sin(k*Math.PI*2*n)*.5)});
+  try{
+    if(full){xp('gNeigh');await Promise.all([anim(.5,k=>{A.rotation.x=-.45*Math.sin(k*Math.PI)}),flap(2,.5)])}
+    xp('gFlap');
+    await Promise.all([flap(1,full?.5:.3),anim(full?.5:.3,k=>{if(!skipping)for(let i=0;i<2;i++)burst(a.clone().addScaledVector(dir,.3).setY(.6),{n:1,color:i?0xffffff:0xdff0ff,vel:dir.clone().multiplyScalar(4).add(randUnit().multiplyScalar(.6)),life:.4,size:.16,drag:1})})]);
+    if(D){xp('gWind');const p0=D.position.clone();await anim(full?.9:.55,k=>{D.position.set(p0.x,k*k*3.5,p0.z);D.rotation.y+=.2;D.scale.setScalar(Math.max(.01,1-k*.9))},ease.in);
+      burst(D.position,{n:20,color:0xffffff,speed:1,life:.7,size:.3});pieceRoot.remove(D)}
+  }finally{wings.forEach((w,i)=>w.rotation.z=w0[i]);A.rotation.x=0}
+}
+// ⚪ Heracles: he steps in and spins his club for a home run; the piece flies far away and becomes a twinkling star.
+async function gHeracles(A,D,a,d,dir,full){
+  const st=A.position.clone(),hit=d.clone().addScaledVector(dir,-.55),r0=A.rotation.y;
+  if(st.distanceTo(hit)>.05)await greekWalk(A,st,hit,'r',full?.4:.25);
+  try{
+    if(full){xp('gHup');await anim(.5,k=>{A.rotation.y=r0-.7*Math.sin(k*Math.PI/2)})}
+    xp('gSwing');const w0=A.rotation.y;await anim(full?.35:.25,k=>{A.rotation.y=w0+(r0+Math.PI*2-w0)*k},ease.in);
+  }finally{A.rotation.y=r0}
+  xp('gHit');shake(.05);const p=d.clone().setY(.6);flashAt(p,0xffe9a0,4);burst(p,{n:20,color:0xffd34a,speed:2,life:.4,size:.14});
+  if(D){const p0=D.position.clone();await anim(full?.9:.55,k=>{D.position.copy(p0).addScaledVector(dir,k*5);D.position.y=k*4.5;D.rotation.x+=.4;D.scale.setScalar(Math.max(.01,1-k))},ease.out);
+    const sp=D.position.clone();pieceRoot.remove(D);xp('gTwinkle');
+    const s=new THREE.Mesh(GEO.xstar,GK.boltM);s.position.copy(sp);
+    fxObj(s,.8,k=>{s.scale.setScalar(.35*Math.sin(k*Math.PI)+.01);s.rotation.z=k*6;s.lookAt(camera.position)});burst(sp,{n:16,color:0xfff27a,speed:1,life:.6,size:.16})}
+}
+// ⚪ Spartan soldier: two taps on the shield, then a shield-first charge; the piece pops into gold dust.
+async function gSpartan(A,D,a,d,dir,full){
+  if(full)for(let i=0;i<2;i++){xp('gShield');await anim(.22,k=>{A.rotation.z=Math.sin(k*Math.PI)*.08})}
+  A.rotation.z=0;xp('gHup');const st=A.position.clone(),hit=d.clone().addScaledVector(dir,-.38);
+  await anim(full?.35:.22,k=>{A.position.lerpVectors(st,hit,k);A.rotation.x=.2*k},ease.in);
+  xp('gShield');shake(.03);A.rotation.x=0;
+  if(D){const p0=D.position.clone();await anim(.2,k=>{D.position.copy(p0).addScaledVector(dir,k*.3)})}
+  xp('pop');gDust(d.clone().setY(.5),26);await xGone(D,.2);
+}
+// ⚫ Kronos: he turns his hourglass over and time stops; the grey piece becomes sand that flows into the hourglass.
+async function gKronos(A,D,a,d,dir,full){
+  const hg=gPart(A,c=>c.isGroup&&gNear(c,0,.42)&&c.position.z>.3),hp=()=>A.localToWorld(V(0,.42,.32)),bc=boardPlane.material.color,c0=bc.clone(),grey=new THREE.Color(0x777777);
+  try{
+    xp('gTick');if(hg)await anim(full?.6:.35,k=>{hg.rotation.x=k*Math.PI});
+    if(full)await anim(.3,k=>{bc.copy(c0).lerp(grey,k)});
+    xTint(D,GK.ash);flashAt(d.clone().setY(.6),0xb08cff,3);await wait(full?.4:.15);
+    xp('gSand');const s0=d.clone().setY(.5),T=full?.8:.5;
+    await anim(T,k=>{if(!skipping)for(let i=0;i<2;i++){const p=s0.clone().add(V(rand(-.15,.15),rand(-.1,.3),rand(-.15,.15)));burst(p,{n:1,color:i?0xf2c14e:0xd8b066,vel:hp().sub(p).multiplyScalar(1/.45),life:.45,size:.1,drag:1})}
+      if(D){D.scale.setScalar(Math.max(.01,1-k));D.position.y=-k*.3}},ease.in);
+    if(D)pieceRoot.remove(D);
+    await Promise.all([hg?anim(.3,k=>{hg.rotation.x=Math.PI*(1+k)}):0,full?anim(.3,k=>{bc.copy(grey).lerp(c0,k)}):0]);
+  }finally{bc.copy(c0);if(hg)hg.rotation.x=0}
+}
+// ⚫ Medusa: her snakes rise, she tips down her sunglasses (only a green glint is seen); the piece turns to stone and crumbles.
+async function gMedusa(A,D,a,d,dir,full){
+  const sh=gPart(A,c=>c.material===GK.shades),y0=sh?sh.position.y:0,heads=A.children.filter(c=>c.isGroup&&c.position.y>.9);
+  try{
+    xp('gHiss');if(full)await anim(.6,k=>{heads.forEach((h,i)=>h.scale.setScalar(1+.35*Math.sin(k*Math.PI*3+i)))});
+    if(sh)await anim(.18,k=>{sh.position.y=y0-.035*k});
+    const eye=A.localToWorld(V(0,.87,.12)),to=d.clone().setY(.55);flashAt(eye,0x3aff6a,4);burst(eye,{n:10,color:0x7aff8a,speed:.6,life:.3,size:.1});xp('gGaze');
+    const r=new THREE.Mesh(GEO.gring,tmpA(0x6aff7a,.9));
+    await fxObj(r,full?.35:.25,k=>{r.position.lerpVectors(eye,to,k);r.lookAt(to);r.scale.setScalar(.2+k*.5)});
+    xTint(D,GK.stone);xp('gStone');flashAt(to,0x9aff9a,3);await wait(full?.45:.2);
+    gScatter(D,GK.stone,1,dir);burst(d.clone().setY(.3),{n:18,color:0xb8b4aa,speed:1,life:.5,size:.16});
+  }finally{if(sh)sh.position.y=y0;heads.forEach(h=>h.scale.setScalar(1))}
+}
+// ⚫ Hades: three blue will-o'-wisps fly from his flame crown and circle the piece; it sinks through a blue gate in the floor.
+async function gHades(A,D,a,d,dir,full){
+  xp('gFlame');const crown=A.localToWorld(V(0,.95,0)),g=new THREE.Group(),T=full?1.2:.75;
+  for(let i=0;i<3;i++){const w=new THREE.Mesh(GEO.sph,GK.flameCore);w.scale.setScalar(.1);g.add(w)}
+  const wisps=fxObj(g,T,k=>{g.children.forEach((w,i)=>{const t=Math.min(1,k/.45),an=i/3*Math.PI*2+k*Math.PI*4,c=V(d.x+Math.cos(an)*.35,.5+Math.sin(k*9+i)*.08,d.z+Math.sin(an)*.35);
+    w.position.lerpVectors(crown,c,ease.out(t));w.position.y+=Math.sin(t*Math.PI)*.4;if(!skipping&&Math.random()<.6)burst(w.position,{n:1,color:0x5aa8ff,speed:.2,life:.35,size:.14})})});
+  await wait(T*.45);xp('gWhoo');
+  const gate=new THREE.Group(),rim=new THREE.Mesh(GEO.gring,tmpA(0x5ab8ff,.95)),hole=new THREE.Mesh(GEO.cyl,tmpM(std(0x05060c,1,0)));
+  rim.rotation.x=Math.PI/2;hole.scale.set(1,.01,1);hole.position.y=.012;gate.add(hole,rim);gate.position.set(d.x,.02,d.z);
+  await fxObj(gate,full?1:.6,k=>{const s=k<.2?k/.2:k>.85?(1-k)/.15:1;gate.scale.setScalar(.8*s+.01);rim.rotation.z=k*3;
+    if(D&&k>.15){const t=Math.min(1,(k-.15)/.6);D.position.y=-t*1.3;D.rotation.y+=.05}});
+  if(D)pieceRoot.remove(D);await wisps;
+}
+// ⚫ Cerberus: all three heads breathe purple fire at once (cartoon); the sooty black piece blinks, then pops into smoke.
+async function gCerberus(A,D,a,d,dir,full){
+  const mouths=[[0,.8,.26],[-.33,.69,.17],[.33,.69,.17]].map(p=>A.localToWorld(V(...p)));
+  if(full)for(const i of[1,0,2]){xp('gBark');burst(mouths[i],{n:6,color:0xc08aff,speed:.6,life:.3,size:.12});await wait(.22)}else xp('gBark3');
+  xp('gFire');const t=d.clone().setY(.55),cols=[0x8a2ae0,0xa040ff,0x6a1ac0,0xc060ff];
+  await anim(full?.75:.45,k=>{if(!skipping)for(const m of mouths){const v=t.clone().sub(m).multiplyScalar(1/.35).add(randUnit().multiplyScalar(.5));burst(m,{n:2,color:cols[(Math.random()*4)|0],vel:v,life:.36,size:rand(.12,.2),drag:1,grow:1.3})}});
+  xTint(D,GK.soot);flashAt(t,0xb05cff,4);
+  const eyes=new THREE.Group(),c=d.clone().addScaledVector(dir,-.24).setY(.62),side=V(-dir.z,0,dir.x);
+  for(const s of[-1,1]){const e=new THREE.Mesh(GEO.sph,GK.white);e.scale.set(.07,.08,.07);e.position.copy(c).addScaledVector(side,s*.07);eyes.add(e)}
+  await fxObj(eyes,full?.7:.35,k=>{const bl=Math.abs(Math.sin(k*Math.PI*2))>.15?1:.1;eyes.children.forEach(e=>e.scale.y=.08*bl);
+    if(!skipping&&Math.random()<.4)burst(d.clone().setY(.9),{n:1,color:0x555566,vel:V(rand(-.2,.2),.8,rand(-.2,.2)),life:.6,size:.16,drag:1})});
+  xp('pop');await greekSmoke(D,d);
+}
+// ⚫ Cyclops: three taps on his anvil hammer, then one big slam; a line of sparks runs out and the iron-grey piece flips away.
+async function gCyclops(A,D,a,d,dir,full){
+  const hm=gPart(A,c=>c.isGroup&&gNear(c,.4,.53)),r0=hm?hm.rotation.clone():null,head=()=>A.localToWorld(V(.45,.75,.2));
+  try{
+    if(full&&hm)for(let i=0;i<3;i++){await anim(.15,k=>{hm.rotation.x=-.6*Math.sin(k*Math.PI)});xp('gAnvil');burst(head(),{n:10,color:0xffb040,speed:1.5,life:.3,size:.1,g:5})}
+    if(hm){await anim(full?.3:.18,k=>{hm.rotation.x=-1.2*k},ease.out);await anim(.1,k=>{hm.rotation.x=-1.2+2.5*k},ease.in)}
+    xp('gAnvil');xp('gBoom');shake(.07);const hit=A.localToWorld(V(.45,.05,.45));flashAt(hit,0xffb040,4);burst(hit,{n:24,color:0xffb040,speed:2.4,life:.4,size:.12,g:6,up:1});ring(a,0xff9a30,4);
+    await anim(full?.5:.32,k=>{if(!skipping)burst(a.clone().lerp(d,k).setY(.08),{n:3,color:k<.5?0xffd060:0xff8a30,speed:1.2,life:.3,size:.12,up:1.2,g:5})});
+    xTint(D,GK.metal);xp('clang');
+    if(D){const p0=D.position.clone();await anim(full?.8:.5,k=>{D.position.set(p0.x+dir.x*k*1.2,Math.sin(k*Math.PI)*1.1,p0.z+dir.z*k*1.2);D.rotation.x+=.45;D.scale.setScalar(Math.max(.01,1-k*k))});
+      burst(D.position,{n:12,color:0xc8ccd6,speed:1,life:.4,size:.12});pieceRoot.remove(D)}
+  }finally{if(hm)hm.rotation.copy(r0)}
+}
+// ⚫ Skeleton soldier: a clattery little dance, then a bronze-shield shove; the piece clatters apart and puffs into purple smoke.
+async function gSkeleton(A,D,a,d,dir,full){
+  if(full){xp('gClack');await anim(.4,k=>{A.position.y=Math.abs(Math.sin(k*Math.PI*3))*.05})}
+  xp('gShield');const st=A.position.clone().setY(0),hit=d.clone().addScaledVector(dir,-.38);
+  await anim(full?.3:.2,k=>{A.position.lerpVectors(st,hit,k)},ease.in);shake(.03);xp('gClack');
+  gScatter(D,null,1.6,dir);await wait(full?.35:.2);await greekSmoke(null,d);
+}
+const GREEK_ATK={wk:gZeus,wq:gAthena,wb:gHermes,wn:gPegasus,wr:gHeracles,wp:gSpartan,bk:gKronos,bq:gMedusa,bb:gHades,bn:gCerberus,br:gCyclops,bp:gSkeleton};
 SKINS.greek={
   materials:{w:greekTeam(true),b:greekTeam(false)},
   buildModel(kind,g,M,A){greekBuild(kind,g,M,A)},
@@ -2015,13 +2407,12 @@ SKINS.greek={
     classicCaptureActive=true;
     try{
       await turnTo(A,faceAngle(a,d),full?.3:.15);if(cj)await cj;
-      if(!skipping){Snd.play(white?'gHarp':'gDrum');await anim(full?.3:.18,k=>{A.position.y=Math.sin(k*Math.PI)*.12})}
-      if(skipping){if(D&&D.parent)pieceRoot.remove(D)}else await(white?greekZap(D,d):greekSmoke(D,d));
-      if(D&&D.parent)pieceRoot.remove(D);
+      await GREEK_ATK[(white?'w':'b')+kind](A,D,a,d,dir,full);if(D&&D.parent)pieceRoot.remove(D);
       if(full&&!skipping)await wait(.3);
-      await this.walk(A,a,b,kind,full?.45:.32);
+      const at=A.position.clone().setY(0);A.position.y=0;A.rotation.x=A.rotation.z=0;A.scale.setScalar(1);
+      await this.walk(A,at,b,kind,full?.45:.32);
       if(full)await Promise.all([turnTo(A,A.userData.face,.3),cineBack(.7)]);else await turnTo(A,A.userData.face,.15);
-    }finally{classicCaptureActive=false}
+    }finally{classicCaptureActive=false;A.rotation.x=A.rotation.z=0;A.scale.setScalar(1)}
   }
 };
 // Check: a small storm cloud flashes over the king in check.
@@ -2036,6 +2427,26 @@ function greekLaurel(winner){if(isFlat())return;const ks=pos.kingSq(winner);if(k
   for(let i=0;i<14;i++){const a=i/14*Math.PI*2,l=new THREE.Mesh(GEO.sph,gm);l.scale.set(.09,.03,.045);l.position.set(Math.cos(a)*.18,.01,Math.sin(a)*.18);l.rotation.set(0,-a,.6);g.add(l)}
   addFx(g,3.2,k=>{const t=Math.min(1,k/.55);g.position.set(c.x,3.2-(3.2-1.35)*ease.out(t),c.z);g.rotation.y=k*6;g.scale.setScalar(k>.88?(1-k)/.12:1)});
   setTimeout(()=>{Snd.play('gWin');burst(V(c.x,1.4,c.z),{n:40,color:0xffd34a,speed:1.6,life:1,size:.14,up:.6})},1700)}
+// Monsters' check: purple smoke swirls around the king in check and a little hourglass turns over above it (gods keep the storm cloud).
+function gHourglass(){const g=new THREE.Group(),PI=Math.PI;
+  for(const[y,rx]of[[.07,PI],[-.07,0]]){const c=new THREE.Mesh(GEO.cone,GK.glass);c.scale.set(.17,.13,.17);c.position.y=y;c.rotation.x=rx;g.add(c)}
+  const s=new THREE.Mesh(GEO.cone,GK.sand);s.scale.set(.12,.06,.12);s.position.y=-.1;g.add(s);
+  for(const y of[-.145,.145]){const c=new THREE.Mesh(GEO.cyl,GK.gold);c.scale.set(.22,.025,.22);c.position.y=y;g.add(c)}return g}
+function greekVortex(sq){if(sq<0||isFlat())return;const p=sqPos(sq),g=new THREE.Group(),sm=[];
+  for(let i=0;i<8;i++){const m=new THREE.Mesh(GEO.sph,tmpM(std(i%2?0x3a2058:0x6a3aa0,.9,0)));m.material.depthWrite=false;g.add(m);sm.push(m)}
+  const hg=gHourglass();hg.scale.setScalar(1.6);g.add(hg);g.position.set(p.x,0,p.z);
+  fxRun(g,1.6,k=>{const o=k<.15?k/.15:k>.8?(1-k)/.2:1;
+    sm.forEach((m,i)=>{const an=i/8*Math.PI*2+k*Math.PI*4,r=.5-k*.1;m.position.set(Math.cos(an)*r,.3+((i*.13+k*1.2)%1)*1.1,Math.sin(an)*r);m.scale.setScalar(.22*o+.01);m.material.opacity=.7*o});
+    hg.position.y=1.75;hg.rotation.z=k<.45?0:Math.min(1,(k-.45)/.15)*Math.PI;hg.scale.setScalar(1.6*o+.01)})}
+// Monsters' win: a crown of purple flames comes down over Kronos's head.
+function greekFlameCrown(winner){if(isFlat())return;const ks=pos.kingSq(winner);if(ks<0)return;const c=sqPos(ks),g=new THREE.Group(),PI=Math.PI;
+  const fm=tmpM(std(0xb05cff,.3,0,{emissive:lin(0x8a3aff),emissiveIntensity:1.6}));fm.opacity=.9;
+  const band=new THREE.Mesh(GEO.gring,GK.gold);band.scale.setScalar(.36);band.rotation.x=PI/2;g.add(band);const fl=[];
+  for(let i=0;i<9;i++){const a=i/9*PI*2,f=new THREE.Mesh(GEO.cone,fm);f.position.set(Math.cos(a)*.17,.1,Math.sin(a)*.17);f.userData.h=i%2?.2:.28;g.add(f);fl.push(f)}
+  fxRun(g,3.4,k=>{const t=Math.min(1,k/.4);g.position.set(c.x,3-(3-1.2)*ease.out(t),c.z);g.rotation.y=k*3;g.scale.setScalar(k>.88?(1-k)/.12:1);
+    fl.forEach((f,i)=>{const h=f.userData.h*(1+.25*Math.sin(k*40+i));f.scale.set(.08,h,.08);f.position.y=h/2+.02});
+    if(Math.random()<.3)burst(V(c.x+rand(-.2,.2),g.position.y+.3,c.z+rand(-.2,.2)),{n:1,color:0xd08aff,vel:V(0,.8,0),life:.5,size:.12,drag:1})});
+  setTimeout(()=>{Snd.play('gWin2');burst(V(c.x,1.6,c.z),{n:40,color:0xc08aff,speed:1.6,life:1,size:.14,up:.6})},1400)}
 // Board, frame, temple columns and sky change only while the Greek skin is chosen.
 let greekBoardTex=null,greekFrameMats=null,greekTemple=null;const frameMats0=frame.material,daisCol0=dais.material.color.clone(),floorCol0=floor.material.color.clone();
 function greekTheme(on){
@@ -2540,13 +2951,13 @@ async function play(m,automatic=false){const exc=automatic?(Prog.stopAnalysis(),
   syncAll(false);lastMove={f:m.f,t:m.t};busy=false;nextTurn();
   if(isFlat()){if(capSq>=0)pulseFlat(capSq);if(m.pr)pulseFlat(m.t,true)}}
 function nextTurn(){legalCache=pos.legal();if(puzzle){
-    if(isFlat()&&hist.length&&pos.inCheck(pos.turn)&&legalCache.length)Snd.play(SKIN===SKINS.xmas?'xBell':SKIN===SKINS.greek?'gThunder':'check');
+    if(isFlat()&&hist.length&&pos.inCheck(pos.turn)&&legalCache.length)Snd.play(SKIN===SKINS.xmas?(pos.turn==='b'?'xBell':'xIcicle'):SKIN===SKINS.greek?(pos.turn==='b'?'gThunder':'gTick'):'check');
     puzzleTurn();return}
   if(!aiColor&&cfg.autoRotate==='1')flatReversed=pos.turn==='b';
   const st=pos.status();
   if(st){const loser=pos.turn,winner=loser==='w'?'b':'w';endGame(st,st==='mate'?winner:null);return}
   drawHL();updateUI();statusBanner();
-  if(pos.inCheck(pos.turn)){if(SKIN===SKINS.xmas){Snd.play('xBell');xmasBell(pos.kingSq(pos.turn))}else if(SKIN===SKINS.greek){Snd.play('gThunder');greekCloud(pos.kingSq(pos.turn))}else Snd.play('check')}
+  if(pos.inCheck(pos.turn)){if(SKIN===SKINS.xmas){if(pos.turn==='b'){Snd.play('xBell');xmasBell(pos.kingSq(pos.turn))}else{Snd.play('xIcicle');xmasBlizzard(pos.kingSq(pos.turn))}}else if(SKIN===SKINS.greek){if(pos.turn==='b'){Snd.play('gThunder');greekCloud(pos.kingSq(pos.turn))}else{Snd.play('gTick');greekVortex(pos.kingSq(pos.turn))}}else Snd.play('check')}
   Prog.analyze();
   if(aiColor&&pos.turn===aiColor)aiMove();
   else if(!aiColor&&cfg.autoRotate==='1')rotateTo(pos.turn==='w'?0:Math.PI)}
@@ -2576,8 +2987,8 @@ function endGame(kind,winner){reqId++;thinking=false;evaluatingDraw=false;sel=-1
   const result=gameOver={kind,winner,title};drawHL();updateUI();statusBanner();
   Prog.onEnd(kind,winner);
   Snd.play(!winner?'draw':(!aiColor||winner===humanColor)?'win':'lose');
-  if(SKIN===SKINS.xmas&&winner)xmasGifts(winner);
-  if(SKIN===SKINS.greek&&winner)greekLaurel(winner);
+  if(SKIN===SKINS.xmas&&winner)(winner==='w'?xmasGifts:xmasAurora)(winner);
+  if(SKIN===SKINS.greek&&winner)(winner==='w'?greekLaurel:greekFlameCrown)(winner);
   if(kind==='mate'&&!isFlat()){const K=meshes[pos.kingSq(pos.turn)];if(K)anim(.9,k=>{K.rotation.x=-1.35*k;K.position.y=.12*k},ease.out)}
   setTimeout(()=>{if(gameOver===result){$('#overT').textContent=title;$('#overD').textContent=desc;$('#overM').classList.add('show')}},1100)}
 function startGame(resumePly=0){showPiece(-1);cancelThink();reqId++;cancelHint();
