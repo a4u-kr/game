@@ -158,8 +158,10 @@ details li b{color:var(--ink);font-weight:500}
 #overPts{margin-top:10px;font-size:14px;color:var(--ink)}#overPts .sum{margin-top:6px;font-weight:700;color:var(--gold);font-size:17px}
 .shout{position:fixed;transform:translate(-50%,-50%);pointer-events:none;z-index:50;transition:opacity .25s;font:900 44px sans-serif;white-space:nowrap}
 .shout.exc{color:#fff3b0;text-shadow:0 0 16px #ffb21e,0 0 30px #ff6ad5,0 3px 0 #6a3a00}.shout.lvup{color:#bff6ff;text-shadow:0 0 16px #4fc3ff,0 3px 0 #123a6a}
+.shout.best{font-size:60px;color:#ffe066;text-shadow:0 0 18px #ffb21e,0 0 36px #ffd700,0 0 54px #ff8a1e,0 4px 0 #6a3a00;animation:bestPop .5s ease-out}.shout.good{font-size:30px;color:#c8f7c5;text-shadow:0 0 10px #3fbf5f,0 2px 0 #1a4a22}
+@keyframes bestPop{0%{transform:translate(-50%,-50%) scale(.4)}60%{transform:translate(-50%,-50%) scale(1.15)}100%{transform:translate(-50%,-50%) scale(1)}}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#2a2348;border:1px solid var(--gold);color:var(--ink);padding:10px 16px;border-radius:12px;z-index:60;transition:opacity .3s;font-size:15px;max-width:92vw}
-@media(max-width:600px){.shout{font-size:34px}}
+@media(max-width:600px){.shout{font-size:34px}.shout.best{font-size:44px}.shout.good{font-size:24px}}
 @media(max-width:420px){#setup .card{padding:14px}.puzzlePlay #stage{height:54dvh}}
 </style>
 </head>
@@ -460,6 +462,8 @@ const Snd={ctx:null,
       case 'bombhit':T(165,'sine',.22,.29,0,78);N(.17,.23,'lowpass',820,0,190);break;
       case 'tap':T(345,'sine',.12,.23,0,220);break;
       case 'sparkle':T(880,'sine',.10,.10);T(1320,'sine',.12,.08,.055);break;
+      case 'bestMove':[784,988,1175,1568,1976].forEach((f,i)=>T(f,'triangle',.35,.09,i*.07));T(2637,'sine',.6,.05,.4);T(3136,'sine',.5,.04,.48);break;
+      case 'goodMove':T(660,'sine',.08,.06);T(880,'sine',.1,.05,.06);break;
       // Dragon skin only: soft code-made sounds (no sound files).
       case 'dWing':N(.16,.16,'bandpass',300,0,900,.7);N(.16,.13,'bandpass',300,.2,900,.7);break;
       case 'dLight':T(660,'sine',.5,.10,0,990);T(990,'sine',.55,.08,.05,1480);T(1320,'triangle',.4,.05,.1,1980);N(.4,.06,'highpass',5000);break;
@@ -3030,6 +3034,7 @@ const Prog=(()=>{
     pz0:['1️⃣','한 수 메이트 완료','한 수 메이트 퍼즐을 다 풀었어요'],pz1:['2️⃣','두 수 메이트 완료','두 수 메이트 퍼즐을 다 풀었어요'],
     pz2:['🎯','기물 따먹기 완료','기물 따먹기 퍼즐을 다 풀었어요'],pz10:['🧩','퍼즐 10개','퍼즐 10개를 풀었어요'],
     exc10:['🌟','Excellent 10번','Excellent!!를 10번 받았어요'],exc5:['💫','한 판에 Excellent 5번','한 판에서 Excellent!!를 5번 받았어요'],
+    best10:['🏆','Best 10번','Best!!!를 10번 받았어요'],
     morph:['🔮','폴리모프!','드래곤 전쟁에서 폰을 용으로 바꿨어요']};
   const num=n=>Number.isSafeInteger(n)&&n>=0?n:0;
   function clean(d){
@@ -3039,7 +3044,7 @@ const Prog=(()=>{
       const lv={};for(const k of LVORDER){const s=p.lv&&p.lv[k]||{};lv[k]={w:num(s.w),l:num(s.l),d:num(s.d)}}
       let id=typeof p.id==='string'&&p.id?p.id.slice(0,12):'';if(!id||out.profiles.some(q=>q.id===id))id=Math.random().toString(36).slice(2,9);
       out.profiles.push({id,name:p.name.trim().slice(0,8),
-        icon:ICONS.includes(p.icon)?p.icon:ICONS[0],pts:num(p.pts),lv,exc:num(p.exc),
+        icon:ICONS.includes(p.icon)?p.icon:ICONS[0],pts:num(p.pts),lv,exc:num(p.exc),best:num(p.best),good:num(p.good),
         badges:(Array.isArray(p.badges)?p.badges:[]).filter(b=>BADGES[b]),
         pz:(Array.isArray(p.pz)?p.pz:[]).filter(i=>Number.isInteger(i)&&i>=0&&i<puzzles.length),
         recent:(Array.isArray(p.recent)?p.recent:[]).slice(0,10).filter(r=>r&&typeof r.t==='string').map(r=>({t:r.t.slice(0,40),p:num(r.p)}))})}
@@ -3066,7 +3071,7 @@ const Prog=(()=>{
   const badge=(p,k)=>{if(!p||p.badges.includes(k))return false;p.badges.push(k);setTimeout(()=>toast('새 배지: '+BADGES[k][0]+' '+BADGES[k][1]),1200);return true};
   // ---- one game ----
   // The profile and level are fixed when a game starts, so switching profile or level mid-game cannot move points.
-  const fresh=()=>({undo:false,hintH:new Set(),hint:false,exc:0,excPts:0,award:null,owner:data.active,lvk:String(cfg.level),seen:new Set()});
+  const fresh=()=>({undo:false,hintH:new Set(),hint:false,exc:0,best:0,good:0,excPts:0,award:null,owner:data.active,lvk:String(cfg.level),seen:new Set()});
   let G=fresh();
   const owner=()=>data.profiles.find(p=>p.id===G.owner)||null;
   function onStart(){stopAnalysis(true);G=fresh()}
@@ -3085,21 +3090,32 @@ const Prog=(()=>{
     if(puzzle||!a||a.h!==pos.h||!a.out||!a.out.length||legalCache.length<2||hist.length<6)return null;
     const sc=a.out.map(x=>x[3]).sort((x,y)=>y-x),mine=a.out.find(x=>x[0]===m.f&&x[1]===m.t&&x[2]===(m.pr||''));
     if(!mine||sc.length<2)return null;
-    // Excellent: the move is in a small top group (within 25 of the best, at most 3 moves)
-    // and clearly better (40+) than every move outside that group.
-    const top=sc.filter(v=>v>=sc[0]-25).length,rest=sc[top];
-    if(mine[3]<sc[0]-25||top>3||(rest!==undefined&&mine[3]-rest<40))return null;
-    return {hinted:G.hintH.has(pos.h),key:pos.h+':'+m.f+'-'+m.t+(m.pr||'')}}
-  function excellent(j){shout('Excellent!!','exc');Snd.play('sparkle');
+    // Three good-move grades (nothing is shown for weaker moves):
+    // Best!!!   the single best move: no other move within 25, and 150+ better than the 2nd best.
+    // Excellent!! the move is in a small top group (within 25 of the best, at most 3 moves)
+    //             and clearly better (40+) than every move outside that group.
+    // Good!     within 15 of the best, few moves that close (at most 3 or 10%), and the position
+    //           really asks for it (best is 120+ above the middle move), so it stays rare.
+    const v=mine[3],top=sc.filter(x=>x>=sc[0]-25).length,rest=sc[top];let grade=null;
+    if(v===sc[0]&&top===1&&sc[0]-sc[1]>=150)grade='best';
+    else if(!(v<sc[0]-25||top>3||(rest!==undefined&&v-rest<40)))grade='exc';
+    else if(sc[0]-v<=15&&sc.filter(x=>x>=sc[0]-15).length<=Math.max(3,Math.ceil(sc.length*.1))&&sc[0]-sc[Math.floor(sc.length/2)]>=120)grade='good';
+    if(!grade)return null;
+    return {grade,hinted:G.hintH.has(pos.h),key:pos.h+':'+m.f+'-'+m.t+(m.pr||'')}}
+  const GRADE={best:['Best!!!','best','bestMove',3],exc:['Excellent!!','exc','sparkle',2],good:['Good!','good','goodMove',0]};
+  function excellent(j){const[txt,cls,snd,pts]=GRADE[j.grade];shout(txt,cls);Snd.play(snd);
     // The same move in the same position counts once per game, even after undo.
-    if(!aiColor||G.seen.has(j.key))return;G.seen.add(j.key);G.exc++;const p=owner();if(!p)return;p.exc++;
-    if(!j.hinted&&G.excPts<10){const n=Math.min(2,10-G.excPts);G.excPts+=n;addPts(p,n)}
-    if(p.exc>=10)badge(p,'exc10');if(G.exc>=5)badge(p,'exc5');save()}
+    if(!aiColor||G.seen.has(j.key))return;G.seen.add(j.key);G[j.grade]++;const p=owner();if(!p)return;p[j.grade]++;
+    if(pts&&!j.hinted&&G.excPts<10){const n=Math.min(pts,10-G.excPts);G.excPts+=n;addPts(p,n)}
+    // Best!!! is above Excellent!!, so it also counts toward the Excellent badges.
+    if(p.exc+p.best>=10)badge(p,'exc10');if(G.exc+G.best>=5)badge(p,'exc5');if(p.best>=10)badge(p,'best10');save()}
+  // "Best!!! 1번 · Excellent!! 2번 · Good! 1번" (only the ones that happened)
+  const gradeLine=()=>[['best','Best!!!'],['exc','Excellent!!'],['good','Good!']].filter(([k])=>G[k]).map(([k,t])=>`${t} ${G[k]}번`).join(' · ');
   // ---- end of a game against the computer ----
   function onEnd(kind,winner){const box=$('#overPts');box.replaceChildren();
-    if(!aiColor){if(G.exc)box.append(el('div','',`Excellent!! ${G.exc}번`));return}
+    if(!aiColor){if(gradeLine())box.append(el('div','',gradeLine()));return}
     const p=owner();
-    if(!p){box.append(el('div','',(G.exc?`Excellent!! ${G.exc}번 · `:'')+'손님은 기록되지 않아요. 프로필을 만들면 포인트를 모을 수 있어요.'));return}
+    if(!p){box.append(el('div','',(gradeLine()?gradeLine()+' · ':'')+'손님은 기록되지 않아요. 프로필을 만들면 포인트를 모을 수 있어요.'));return}
     if(G.award&&G.award.win){box.append(el('div','','이 판의 승리 포인트는 이미 받았어요.'));return}
     const lvk=G.lvk,base=LVPTS[lvk]||0,st=p.lv[lvk]||(p.lv[lvk]={w:0,l:0,d:0}),lines=[];let pts=0;
     const res=winner===humanColor?'w':winner?'l':'d';
@@ -3115,7 +3131,7 @@ const Prog=(()=>{
     G.award={win:res==='w',pts,res,lvk};save();
     for(const[n,t]of lines)if(n)box.append(el('div','',(n?'+'+n+'  ':'')+t));
     const sum=el('div','sum',`+${pts} 포인트  ·  Lv${levelOf(p.pts)}`+(up?' 레벨 업!':''));box.append(sum);
-    if(G.exc)box.append(el('div','',`Excellent!! ${G.exc}번`+(G.excPts?` (+${G.excPts}점은 둘 때 받았어요)`:'')))}
+    if(gradeLine())box.append(el('div','',gradeLine()+(G.excPts?` (+${G.excPts}점은 둘 때 받았어요)`:'')))}
   // Undo after a lost/drawn game takes that small award back so the game can be finished again.
   function onUndo(wasOver){G.undo=true;const p=owner();
     if(wasOver&&p&&G.award&&!G.award.win){p.pts=Math.max(0,p.pts-G.award.pts);const s=p.lv[G.award.lvk];if(s&&s[G.award.res]>0)s[G.award.res]--;p.recent.shift();G.award=null;save()}}
@@ -3168,7 +3184,7 @@ const Prog=(()=>{
     const row=el('div','actions'),ok=el('button','primary','만들기'),no=el('button','ghost','취소');ok.type=no.type='button';
     no.onclick=render;ok.onclick=()=>{const n=name.value.trim().slice(0,8);if(!n){name.focus();return}
       const lv={};for(const k of LVORDER)lv[k]={w:0,l:0,d:0};
-      const p={id:Math.random().toString(36).slice(2,9),name:n,icon,pts:0,lv,exc:0,badges:[],pz:[],recent:[]};
+      const p={id:Math.random().toString(36).slice(2,9),name:n,icon,pts:0,lv,exc:0,best:0,good:0,badges:[],pz:[],recent:[]};
       data.profiles.push(p);data.active=p.id;save();render();bar()};
     row.append(no,ok);c.append(name,ic,row);name.focus()}
   // ---- backup code: FCP1.<base64 of JSON>.<check number> ----
