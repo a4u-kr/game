@@ -416,7 +416,7 @@ const saveCfg=()=>{try{localStorage.setItem('fchess.cfg',JSON.stringify(cfg))}ca
 
 /* ---------- sound ---------- */
 const Snd={ctx:null,
-  init(){if(this.ctx){if(this.ctx.state==='suspended')this.ctx.resume();return}
+  init(){if(this.ctx){if(this.ctx.state==='suspended'||this.ctx.state==='interrupted')this.ctx.resume();return}
     try{const C=window.AudioContext||window.webkitAudioContext;const c=this.ctx=new C();
       this.master=c.createGain();this.master.gain.value=.8;this.master.connect(c.destination);
       this.sfx=c.createGain();this.sfx.gain.value=cfg.sfx==='1'?.9:0;this.sfx.connect(this.master);
@@ -554,6 +554,13 @@ const Snd={ctx:null,
 };
 document.addEventListener('pointerdown',()=>Snd.init(),{capture:true});
 document.addEventListener('keydown',()=>Snd.init(),{capture:true});
+// Stop all sound while the chess page is hidden (another tab or app, the home screen).
+// When it is shown again, start only if music or sound effects are on. If the browser
+// blocks that without a touch (iOS Safari), the next touch or key starts it (Snd.init above).
+function sndHide(){if(Snd.ctx&&Snd.ctx.state==='running')Snd.ctx.suspend().catch(()=>{})}
+function sndShow(){if(!Snd.ctx||document.hidden||(cfg.music!=='1'&&cfg.sfx!=='1'))return;const r=Snd.ctx.resume();if(r&&r.catch)r.catch(()=>{})}
+document.addEventListener('visibilitychange',()=>document.hidden?sndHide():sndShow());
+addEventListener('pagehide',sndHide);addEventListener('pageshow',sndShow);
 
 /* ---------- three.js scene ---------- */
 if(!window.THREE){$('#loadmsg').textContent='3D 엔진을 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 새로고침해 주세요.';throw new Error('three missing')}
