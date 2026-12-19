@@ -3041,7 +3041,7 @@ const Prog=(()=>{
     pz0:['1️⃣','한 수 메이트 완료','한 수 메이트 퍼즐을 다 풀었어요'],pz1:['2️⃣','두 수 메이트 완료','두 수 메이트 퍼즐을 다 풀었어요'],
     pz2:['🎯','기물 따먹기 완료','기물 따먹기 퍼즐을 다 풀었어요'],pz10:['🧩','퍼즐 10개','퍼즐 10개를 풀었어요'],
     exc10:['🌟','Excellent 10번','Excellent!!를 10번 받았어요'],exc5:['💫','한 판에 Excellent 5번','한 판에서 Excellent!!를 5번 받았어요'],
-    best10:['🏆','Best 10번','Best!!!를 10번 받았어요'],
+    best10:['🏆','Perfect 10번','Perfect!!!를 10번 받았어요'],
     morph:['🔮','폴리모프!','드래곤 전쟁에서 폰을 용으로 바꿨어요']};
   const num=n=>Number.isSafeInteger(n)&&n>=0?n:0;
   function clean(d){
@@ -3098,7 +3098,7 @@ const Prog=(()=>{
     const sc=a.out.map(x=>x[3]).sort((x,y)=>y-x),mine=a.out.find(x=>x[0]===m.f&&x[1]===m.t&&x[2]===(m.pr||''));
     if(!mine||sc.length<2)return null;
     // Three good-move grades (nothing is shown for weaker moves):
-    // Best!!!   the single best move: no other move within 25, and 150+ better than the 2nd best.
+    // Perfect!!!   the single best move: no other move within 25, and 150+ better than the 2nd best.
     // Excellent!! the move is in a small top group (within 25 of the best, at most 3 moves)
     //             and clearly better (40+) than every move outside that group.
     // Good!     within 15 of the best, few moves that close (at most 3 or 10%), and the position
@@ -3109,15 +3109,15 @@ const Prog=(()=>{
     else if(sc[0]-v<=15&&sc.filter(x=>x>=sc[0]-15).length<=Math.max(3,Math.ceil(sc.length*.1))&&sc[0]-sc[Math.floor(sc.length/2)]>=120)grade='good';
     if(!grade)return null;
     return {grade,hinted:G.hintH.has(pos.h),key:pos.h+':'+m.f+'-'+m.t+(m.pr||'')}}
-  const GRADE={best:['Best!!!','best','bestMove',3],exc:['Excellent!!','exc','sparkle',2],good:['Good!','good','goodMove',0]};
+  const GRADE={best:['Perfect!!!','best','bestMove',3],exc:['Excellent!!','exc','sparkle',2],good:['Good!','good','goodMove',0]};
   function excellent(j){const[txt,cls,snd,pts]=GRADE[j.grade];shout(txt,cls);Snd.play(snd);
     // The same move in the same position counts once per game, even after undo.
     if(!aiColor||G.seen.has(j.key))return;G.seen.add(j.key);G[j.grade]++;const p=owner();if(!p)return;p[j.grade]++;
     if(pts&&!j.hinted&&G.excPts<10){const n=Math.min(pts,10-G.excPts);G.excPts+=n;addPts(p,n)}
-    // Best!!! is above Excellent!!, so it also counts toward the Excellent badges.
+    // Perfect!!! is above Excellent!!, so it also counts toward the Excellent badges.
     if(p.exc+p.best>=10)badge(p,'exc10');if(G.exc+G.best>=5)badge(p,'exc5');if(p.best>=10)badge(p,'best10');save()}
-  // "Best!!! 1번 · Excellent!! 2번 · Good! 1번" (only the ones that happened)
-  const gradeLine=()=>[['best','Best!!!'],['exc','Excellent!!'],['good','Good!']].filter(([k])=>G[k]).map(([k,t])=>`${t} ${G[k]}번`).join(' · ');
+  // "Perfect!!! 1번 · Excellent!! 2번 · Good! 1번" (only the ones that happened)
+  const gradeLine=()=>[['best','Perfect!!!'],['exc','Excellent!!'],['good','Good!']].filter(([k])=>G[k]).map(([k,t])=>`${t} ${G[k]}번`).join(' · ');
   // ---- end of a game against the computer ----
   function onEnd(kind,winner){const box=$('#overPts');box.replaceChildren();
     if(!aiColor){if(gradeLine())box.append(el('div','',gradeLine()));return}
