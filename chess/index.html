@@ -101,6 +101,23 @@ details ul{margin:8px 0 2px;padding-left:18px;color:var(--mute);font-size:14px}
 details li b{color:var(--ink);font-weight:500}
 .modal{position:fixed;inset:0;display:none;place-items:center;background:rgba(6,5,14,.66);backdrop-filter:blur(3px);z-index:10;padding:12px}
 .modal.show{display:grid}
+#revM{z-index:12}
+#revM .card{width:min(440px,100%);padding:18px}
+#revM h2{font-size:22px;margin:0 0 8px}
+.revTag{display:inline-block;font-size:13px;font-weight:700;border-radius:8px;padding:2px 9px;margin-bottom:8px}
+.revTag.good{background:#2f6b3f;color:#e6ffe9}.revTag.miss{background:#7a5a12;color:#fff3c4}
+.revSide{font-size:13px;color:var(--mute);margin-left:6px}
+.revBoard{position:relative;width:min(100%,320px);aspect-ratio:1;margin:4px auto 10px;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);border:2px solid #5a4a2a;border-radius:6px;overflow:hidden}
+.revBoard>div{position:relative;display:flex;align-items:center;justify-content:center;font-size:min(8.2vw,31px);line-height:1}
+.revBoard .lt{background:#efe0c0}.revBoard .dk{background:#b58a5a}
+.revBoard .my{box-shadow:inset 0 0 0 100px rgba(120,130,150,.55)}.revBoard .bst{box-shadow:inset 0 0 0 100px rgba(255,196,40,.6)}
+.revBoard .pw{color:#fffdf6;text-shadow:0 0 1px #000,0 0 2px #000,0 1px 1px #000}.revBoard .pb{color:#1c1610;text-shadow:0 0 1px #fff8}
+.revBoard .co{position:absolute;font-size:9px;color:#5a4428;opacity:.8}.revBoard .co.f{right:2px;bottom:1px}.revBoard .co.r{left:2px;top:1px}
+.revBoard svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.revText{font-size:16px;line-height:1.55;margin:4px 0;word-break:keep-all}
+.revNote{font-size:14px;color:#bfe8c4;margin:6px 0 0}
+#revM .actions{justify-content:space-between;align-items:center;margin-top:12px}
+#revM .actions span{font-size:14px;color:var(--mute)}
 .card{background:#171427;border:1px solid #3a3358;border-radius:16px;padding:22px;width:min(560px,100%);max-height:94dvh;overflow:auto;box-shadow:0 30px 80px rgba(0,0,0,.5)}
 .card h2{font:700 28px/1.1 "Gowun Batang",serif;margin:0 0 14px;color:var(--gold)}
 .field{margin:12px 0}
@@ -255,9 +272,15 @@ details li b{color:var(--ink);font-weight:500}
   </div>
 </div>
 
+<div class="modal" id="revM" role="dialog" aria-modal="true" aria-labelledby="revT">
+  <div class="card"><h2 id="revT">✨ 다시 보기</h2><div id="revBody"></div>
+    <div class="actions"><button class="ghost" id="revPrev">◀ 이전</button><span id="revNum"></span><button class="ghost" id="revNext">다음 ▶</button></div>
+    <div class="actions" style="margin-top:6px"><button class="primary" id="revClose">닫기</button></div>
+  </div>
+</div>
 <div class="modal" id="overM" role="dialog" aria-modal="true" aria-labelledby="overT">
   <div class="card"><h2 id="overT"></h2><p id="overD"></p><div id="overPts"></div>
-    <div class="actions"><button class="ghost" id="overRec">내 기록</button><button class="ghost" id="overClose">판 다시 보기</button><button class="primary" id="overNew">새 게임</button></div>
+    <div class="actions"><button class="ghost" id="overRec">내 기록</button><button class="ghost" id="overClose">판 다시 보기</button><button class="ghost" id="overRev" hidden>✨ 다시 보기</button><button class="primary" id="overNew">새 게임</button></div>
   </div>
 </div>
 
@@ -3025,7 +3048,7 @@ function undo(){if(puzzle||!started||busy||evaluatingDraw||finalAgreement()||!hi
   let n=1;if(aiColor&&!thinking&&pos.turn===humanColor)n=2;if(gameOver&&aiColor&&pos.turn!==humanColor)n=1;
   if(n>hist.length)n=hist.length;if(aiColor&&n===1&&hist.length===1&&sideOf(hist[0].m.p)===aiColor)return;
   showPiece(-1);cancelThink();reqId++;cancelHint();thinking=false;
-  Prog.onUndo(!!gameOver);let clk=null;for(let i=0;i<n;i++){const h=hist.pop();pos.unmake();clk=h.clk}
+  Prog.onUndo(!!gameOver,hist.length-n);let clk=null;for(let i=0;i<n;i++){const h=hist.pop();pos.unmake();clk=h.clk}
   if(clk){clock.w=clk.w;clock.b=clk.b}
   gameOver=null;sel=-1;hint=null;const l=hist[hist.length-1];lastMove=l?{f:l.m.f,t:l.m.t}:null;
   $('#overM').classList.remove('show');syncAll(true);Snd.play('move');nextTurn()}
@@ -3078,7 +3101,7 @@ const Prog=(()=>{
   const badge=(p,k)=>{if(!p||p.badges.includes(k))return false;p.badges.push(k);setTimeout(()=>toast('새 배지: '+BADGES[k][0]+' '+BADGES[k][1]),1200);return true};
   // ---- one game ----
   // The profile and level are fixed when a game starts, so switching profile or level mid-game cannot move points.
-  const fresh=()=>({undo:false,hintH:new Set(),hint:false,exc:0,best:0,good:0,excPts:0,award:null,owner:data.active,lvk:String(cfg.level),seen:new Set()});
+  const fresh=()=>({undo:false,hintH:new Set(),hint:false,exc:0,best:0,good:0,excPts:0,award:null,rev:[],owner:data.active,lvk:String(cfg.level),seen:new Set()});
   let G=fresh();
   const owner=()=>data.profiles.find(p=>p.id===G.owner)||null;
   function onStart(){stopAnalysis(true);G=fresh()}
@@ -3107,8 +3130,65 @@ const Prog=(()=>{
     if(v===sc[0]&&top===1&&sc[0]-sc[1]>=150)grade='best';
     else if(!(v<sc[0]-25||top>3||(rest!==undefined&&v-rest<40)))grade='exc';
     else if(sc[0]-v<=15&&sc.filter(x=>x>=sc[0]-15).length<=Math.max(3,Math.ceil(sc.length*.1))&&sc[0]-sc[Math.floor(sc.length/2)]>=120)grade='good';
+    try{recordReview(m,a.out,sc,v,grade)}catch(e){}
     if(!grade)return null;
     return {grade,hinted:G.hintH.has(pos.h),key:pos.h+':'+m.f+'-'+m.t+(m.pr||'')}}
+  // ---- review after the game ("놓친 Perfect 다시 보기"): kept in memory for this game only, never saved, no points ----
+  // Grade the best move would have had, with the same rule as judge() (v = the best score).
+  function bestGrade(sc){const top=sc.filter(x=>x>=sc[0]-25).length,rest=sc[top];
+    if(top===1&&sc[0]-sc[1]>=150)return 'best';if(top<=3&&(rest===undefined||sc[0]-rest>=40))return 'exc';return null}
+  function recordReview(m,out,sc,v,grade){let b=out[0];for(const x of out)if(x[3]>b[3])b=x;
+    G.rev.push({ply:hist.length,side:pos.turn,fen:pos.toFen(),my:{f:m.f,t:m.t,pr:m.pr||''},mv:v,grade,best:{f:b[0],t:b[1],pr:b[2]},bv:b[3],bg:bestGrade(sc)})}
+  // Missed chance: no grade for my move, the best move was Perfect/Excellent class and 100+ better.
+  // Not shown: my move still mates (99000+), I was still well ahead (+300) unless the best was mate at once,
+  // or even the best move left me well behind (-300).
+  const missed=r=>!r.grade&&r.bg&&r.bv-r.mv>=100&&r.mv<99000&&!(r.mv>=300&&r.bv<100000)&&r.bv>-300;
+  function reviewList(){const two=!aiColor,good=[],miss=[];
+    for(const side of two?['w','b']:[aiColor==='w'?'b':'w']){const mine=G.rev.filter(r=>r.side===side);
+      good.push(...mine.filter(r=>r.grade==='best'||r.grade==='exc').sort((x,y)=>(x.grade==='best'?0:1)-(y.grade==='best'?0:1)||x.ply-y.ply).slice(0,two?2:3));
+      miss.push(...mine.filter(missed).sort((x,y)=>(y.bv-y.mv)-(x.bv-x.mv)).slice(0,two?2:3))}
+    const byPly=(x,y)=>x.ply-y.ply;return {good:good.sort(byPly),miss:miss.sort(byPly)}}
+  const PNAME={p:'폰',n:'나이트',b:'비숍',r:'룩',q:'퀸',k:'킹'},batchim={p:1,n:0,b:1,r:1,q:1,k:1};
+  const sqName=q=>'abcdefgh'[q&7]+((q>>3)+1),sqRo=q=>[3,6].includes((q>>3)+1)?'으로':'로';
+  const eul=k=>batchim[k]?'을':'를',ro=k=>batchim[k]?'으로':'로';
+  // Words for one move in that position, e.g. "나이트를 f3으로 두었어요" / "퀸으로 d7의 룩을 잡으면".
+  function moveWords(fen,mv,past){const p=Pos.fromFen(fen),m=p.legal().find(x=>x.f===mv.f&&x.t===mv.t&&(x.pr||'')===(mv.pr||''));if(!m)return null;
+    const k=m.p.toLowerCase(),c=m.c&&m.c.toLowerCase(),end=past?['두었어요','잡았어요','바꿨어요','했어요']:['두면','잡으면','바꾸면','하면'];let w;
+    if(m.fl==='k'||m.fl==='q')w=`캐슬링을 ${end[3]}`;
+    else if(m.fl==='e')w=`폰으로 앙파상을 해서 상대 폰을 ${end[1]}`;
+    else if(m.pr)w=(c?`폰으로 ${sqName(m.t)}의 ${PNAME[c]}${eul(c)} 잡고 `:`폰을 ${sqName(m.t)}${sqRo(m.t)} 올려 `)+`${PNAME[m.pr.toLowerCase()]}${ro(m.pr.toLowerCase())} ${end[2]}`;
+    else if(c)w=`${PNAME[k]}${ro(k)} ${sqName(m.t)}의 ${PNAME[c]}${eul(c)} ${end[1]}`;
+    else w=`${PNAME[k]}${eul(k)} ${sqName(m.t)}${sqRo(m.t)} ${end[0]}`;
+    p.make(m);const chk=p.inCheck(p.turn),mate=chk&&!p.legal().length;return {w,chk,mate,cap:!!c}}
+  function reviewCards(){const {good,miss}=reviewList(),cards=[];
+    for(const r of good)cards.push({r,kind:'good'});for(const r of miss)cards.push({r,kind:'miss'});
+    if(!miss.length&&good.length)cards[0].note='분석한 수에서는 놓친 기회가 없어요! 👍';return cards}
+  const GLYPH={k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'};
+  function boardHtml(fen,side,arrows){const rows=fen.split(' ')[0].split('/'),cell={};
+    rows.forEach((row,i)=>{let f=0;for(const ch of row){if(/\d/.test(ch))f+=+ch;else{cell[(7-i)*8+f]=ch;f++}}});
+    const flip=side==='b',at=(q)=>flip?{x:7-(q&7),y:q>>3}:{x:q&7,y:7-(q>>3)},mark={};
+    for(const a of arrows){mark[a.f]=mark[a.t]=a.cls}
+    let h='';for(let y=0;y<8;y++)for(let x=0;x<8;x++){const q=flip?(y*8+7-x):((7-y)*8+x),pc=cell[q];
+      h+=`<div class="${(x+y)%2?'dk':'lt'}${mark[q]?' '+mark[q]:''}">`+(pc?`<span class="${pc===pc.toUpperCase()?'pw':'pb'}">${GLYPH[pc.toLowerCase()]}\uFE0E</span>`:'')+
+        (y===7?`<span class="co f">${'abcdefgh'[q&7]}</span>`:'')+(x===0?`<span class="co r">${(q>>3)+1}</span>`:'')+'</div>'}
+    let svg='<svg viewBox="0 0 8 8"><defs><marker id="revHead" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto"><path d="M0 0L10 5L0 10z" fill="#ffb300" stroke="#5a3a00" stroke-width="1"/></marker><marker id="revHeadG" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3" markerHeight="3" orient="auto"><path d="M0 0L10 5L0 10z" fill="#d8dde6"/></marker></defs>';
+    for(const a of arrows){const A=at(a.f),B=at(a.t),dx=B.x-A.x,dy=B.y-A.y,L=Math.hypot(dx,dy)||1,e=.32;
+      svg+=`<line x1="${A.x+.5}" y1="${A.y+.5}" x2="${B.x+.5-dx/L*e}" y2="${B.y+.5-dy/L*e}" stroke="${a.cls==='bst'?'#ffb300':'#d8dde6'}" stroke-width="${a.cls==='bst'?.16:.11}" stroke-linecap="round" ${a.cls==='bst'?'':'stroke-dasharray=".25 .18"'} marker-end="url(#${a.cls==='bst'?'revHead':'revHeadG'})" opacity=".95"/>`}
+    return h+svg+'</svg>'}
+  let revCards=[],revAt=0;
+  function revShow(){const c=revCards[revAt],r=c.r,n=Math.floor(r.ply/2)+1,name=r.grade==='best'||c.kind==='miss'&&r.bg==='best'?'Perfect':'Excellent';
+    const my=moveWords(r.fen,r.my,true),bs=moveWords(r.fen,r.best,false),side=!aiColor?`<span class="revSide">${r.side==='w'?'백':'흑'}의 수</span>`:'';
+    let txt;
+    if(c.kind==='good')txt=`${n}수째에 ${my?my.w:'한 수를 두었어요'}. <b>${r.grade==='best'?'Perfect!!!':'Excellent!!'}</b> 받은 ${r.grade==='best'?'최고의':'멋진'} 한 수예요!`;
+    else{const why=bs?(bs.mate?' 바로 체크메이트였거든요!':bs.cap?'':bs.chk?' 체크도 걸 수 있었어요.':' 이 수가 더 좋았어요.'):'';
+      txt=`${n}수째에 ${my?my.w:'한 수를 두었어요'}. 여기서 ${bs?bs.w:'다른 수를 두면'} <b>${name}</b>였어요!${why}`}
+    const arrows=c.kind==='good'?[{f:r.my.f,t:r.my.t,cls:'bst'}]:[{f:r.my.f,t:r.my.t,cls:'my'},{f:r.best.f,t:r.best.t,cls:'bst'}];
+    $('#revBody').innerHTML=`<span class="revTag ${c.kind}">${c.kind==='good'?'잘한 수':'놓친 기회'}</span>${side}`+
+      `<div class="revBoard">${boardHtml(r.fen,r.side,arrows)}</div><p class="revText">${txt}</p>`+(c.note?`<p class="revNote">${c.note}</p>`:'');
+    $('#revNum').textContent=`${revAt+1} / ${revCards.length}`;$('#revPrev').disabled=revAt===0;$('#revNext').disabled=revAt===revCards.length-1}
+  function revStep(d){if(!revCards.length)return;revAt=Math.max(0,Math.min(revCards.length-1,revAt+d));revShow()}
+  function openReview(){revCards=reviewCards();if(!revCards.length)return;revAt=0;revShow();$('#revM').classList.add('show')}
+  function revButton(){const n=puzzle?0:reviewCards().length,b=$('#overRev');b.hidden=!n;b.textContent=`✨ 다시 보기 (${n})`}
   const GRADE={best:['Perfect!!!','best','bestMove',3],exc:['Excellent!!','exc','sparkle',2],good:['Good!','good','goodMove',0]};
   function excellent(j){const[txt,cls,snd,pts]=GRADE[j.grade];shout(txt,cls);Snd.play(snd);
     // The same move in the same position counts once per game, even after undo.
@@ -3119,7 +3199,7 @@ const Prog=(()=>{
   // "Perfect!!! 1번 · Excellent!! 2번 · Good! 1번" (only the ones that happened)
   const gradeLine=()=>[['best','Perfect!!!'],['exc','Excellent!!'],['good','Good!']].filter(([k])=>G[k]).map(([k,t])=>`${t} ${G[k]}번`).join(' · ');
   // ---- end of a game against the computer ----
-  function onEnd(kind,winner){const box=$('#overPts');box.replaceChildren();
+  function onEnd(kind,winner){const box=$('#overPts');box.replaceChildren();try{revButton()}catch(e){$('#overRev').hidden=true}
     if(!aiColor){if(gradeLine())box.append(el('div','',gradeLine()));return}
     const p=owner();
     if(!p){box.append(el('div','',(gradeLine()?gradeLine()+' · ':'')+'손님은 기록되지 않아요. 프로필을 만들면 포인트를 모을 수 있어요.'));return}
@@ -3140,7 +3220,7 @@ const Prog=(()=>{
     const sum=el('div','sum',`+${pts} 포인트  ·  Lv${levelOf(p.pts)}`+(up?' 레벨 업!':''));box.append(sum);
     if(gradeLine())box.append(el('div','',gradeLine()+(G.excPts?` (+${G.excPts}점은 둘 때 받았어요)`:'')))}
   // Undo after a lost/drawn game takes that small award back so the game can be finished again.
-  function onUndo(wasOver){G.undo=true;const p=owner();
+  function onUndo(wasOver,remain){G.undo=true;const p=owner();if(remain!=null)G.rev=G.rev.filter(r=>r.ply<remain);
     if(wasOver&&p&&G.award&&!G.award.win){p.pts=Math.max(0,p.pts-G.award.pts);const s=p.lv[G.award.lvk];if(s&&s[G.award.res]>0)s[G.award.res]--;p.recent.shift();G.award=null;save()}}
   function onPuzzle(id){const p=me();if(!p||p.pz.includes(id))return;p.pz.push(id);
     const stg=puzzleStages.findIndex(s=>id>=s.start&&id<s.end),n=stg===0?5:stg===1?8:6;let pts=n;
@@ -3211,7 +3291,7 @@ const Prog=(()=>{
   $('#recClose').onclick=()=>{$('#recM').classList.remove('show');bar()};
   $('#overRec').onclick=()=>{$('#overM').classList.remove('show');openRec()};
   bar();
-  return {onStart,onEnd,onUndo,onPuzzle,onPromote,hintUsed,analyze,judge,excellent,stopAnalysis,bar,_data:()=>data,_levelOf:levelOf,_analysis:()=>A}
+  return {onStart,onEnd,onUndo,onPuzzle,onPromote,hintUsed,analyze,judge,excellent,stopAnalysis,bar,openReview,revStep,_data:()=>data,_levelOf:levelOf,_analysis:()=>A}
 })();
 
 /* ---------- promotion ---------- */
@@ -3331,6 +3411,9 @@ $('#bNew').onclick=()=>{
 };
 $('#overNew').onclick=()=>{$('#overM').classList.remove('show');syncSeg();Prog.bar();$('#setup').classList.add('show')};
 $('#overClose').onclick=()=>$('#overM').classList.remove('show');
+$('#overRev').onclick=()=>Prog.openReview();
+$('#revClose').onclick=()=>$('#revM').classList.remove('show');
+$('#revPrev').onclick=()=>Prog.revStep(-1);$('#revNext').onclick=()=>Prog.revStep(1);
 $('#bUndo').onclick=undo;$('#bHint').onclick=doHint;
 $('#bView').onclick=()=>{
   if(promoOpen)return;
