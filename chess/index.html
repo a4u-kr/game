@@ -86,7 +86,7 @@ dialog::backdrop{background:#090714bd}
 .clk{font:700 20px/1 "Noto Sans KR",monospace;font-variant-numeric:tabular-nums;padding:6px 8px;border-radius:6px;background:#100d1c}
 .clk.low{color:var(--red)}
 .clk.off{display:none}
-.caps{min-height:22px;margin-top:6px;font-size:19px;line-height:1;letter-spacing:1px;color:#d9d1c0}
+.caps{min-height:22px;margin-top:6px;font-size:19px;line-height:1;letter-spacing:1px;color:#d9d1c0;overflow-wrap:anywhere}
 .caps small{font-size:12px;color:var(--gold);margin-left:6px;letter-spacing:0}
 .status{font:700 17px/1.4 "Gowun Batang",serif;text-align:center;padding:6px 0;color:var(--gold)}
 .panel h3{margin:4px 0 -4px;font:700 15px "Gowun Batang",serif;color:var(--mute)}
@@ -123,6 +123,18 @@ details li b{color:var(--ink);font-weight:500}
 .advSay{font-size:17px;line-height:1.55;margin:8px 0;word-break:keep-all}
 .advNote{font-size:13px;line-height:1.5;color:var(--mute);margin:6px 0 0;word-break:keep-all}
 #advM .actions{justify-content:center}
+#overM .actions{flex-wrap:wrap}
+#mapM .card{width:min(440px,100%)}
+#mapList{display:flex;flex-direction:column;gap:8px;margin:10px 0 4px}
+.castle{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:9px 12px;border-radius:12px;min-height:58px}
+.castle .ci{font-size:30px;line-height:1;flex:none}
+.castle .cx{display:flex;flex-direction:column;min-width:0}
+.castle .cn{font-weight:700;font-size:16px}
+.castle .cs{font-size:12.5px;color:var(--mute);word-break:keep-all}
+.castle .cr{font-size:12.5px;font-weight:700;color:var(--gold);word-break:keep-all;margin-top:1px}.castle .cr.had{color:#7fc285;font-weight:500}
+.castle .cn{word-break:keep-all}
+.castle .st{margin-left:auto;font-size:13px;white-space:nowrap;flex:none}
+.castle.won{border-color:#5aa05f}.castle:disabled{opacity:.5;cursor:default}
 .card{background:#171427;border:1px solid #3a3358;border-radius:16px;padding:22px;width:min(560px,100%);max-height:94dvh;overflow:auto;box-shadow:0 30px 80px rgba(0,0,0,.5)}
 .card h2{font:700 28px/1.1 "Gowun Batang",serif;margin:0 0 14px;color:var(--gold)}
 .field{margin:12px 0}
@@ -267,7 +279,7 @@ details li b{color:var(--ink);font-weight:500}
       <div class="seg" data-k="showMoves"><button data-v="1">켬</button><button data-v="0">끔</button></div></div>
     <div class="field pvp-only"><span class="lbl">차례마다 시점 돌리기</span>
       <div class="seg" data-k="autoRotate"><button data-v="1">켬</button><button data-v="0">끔</button></div></div>
-    <div class="actions"><button class="ghost hidden" id="setupClose">닫기</button><button class="ghost" id="advBtn">🏰 모험 시험</button><button class="primary" id="startBtn">전투 시작</button></div>
+    <div class="actions"><button class="ghost hidden" id="setupClose">닫기</button><button class="ghost" id="advBtn">🏰 모험</button><button class="primary" id="startBtn">전투 시작</button></div>
   </div>
 </div>
 
@@ -283,17 +295,22 @@ details li b{color:var(--ink);font-weight:500}
     <div class="actions" style="margin-top:6px"><button class="primary" id="revClose">닫기</button></div>
   </div>
 </div>
+<div class="modal" id="mapM" role="dialog" aria-modal="true" aria-labelledby="mapT">
+  <div class="card"><h2 id="mapT">🗺️ 모험 지도</h2><p class="advNote" id="mapNote"></p><div id="mapList"></div>
+    <div class="actions"><button class="ghost" id="mapBack">돌아가기</button></div>
+  </div>
+</div>
 <div class="modal" id="advM" role="dialog" aria-modal="true" aria-labelledby="advT">
-  <div class="card"><h2 id="advT">🍄 버섯 숲 성</h2><div class="advBoss" aria-hidden="true">🏰</div>
-    <p class="advSay"><b>덜렁이 고블린 대장 툭툭</b><br>"헤헤, 내 성에 온 걸 환영해! 나랑 한 판 겨뤄 볼래?"</p>
-    <p class="advNote">모험 시험판이에요. 너는 백이라서 먼저 두고, 툭툭은 입문 실력이에요.<br>시간제한은 없고, 이 판은 포인트와 기록에 남지 않아요.</p>
+  <div class="card"><h2 id="advT">🍄 버섯 숲 성</h2><div class="advBoss" id="advIcon" aria-hidden="true">🏰</div>
+    <p class="advSay" id="advSay"></p>
+    <p class="advNote" id="advNote"></p>
     <div class="actions"><button class="ghost" id="advBack">돌아가기</button><button class="primary" id="advGo">도전!</button></div>
   </div>
 </div>
 <div class="modal" id="overM" role="dialog" aria-modal="true" aria-labelledby="overT">
   <div class="card"><h2 id="overT"></h2><p id="overD"></p><div id="overPts"></div>
     <div class="actions"><button class="ghost" id="overRec">내 기록</button><button class="ghost" id="overClose">판 다시 보기</button><button class="ghost" id="overRev" hidden>✨ 다시 보기</button><button class="primary" id="overNew">새 게임</button></div>
-    <div class="actions" id="advRow" style="display:none"><button class="primary" id="advRetry">🏰 다시 도전</button></div>
+    <div class="actions" id="advRow" style="display:none"><button class="ghost" id="advMap">🗺️ 지도로</button><button class="primary" id="advRetry">🏰 다시 도전</button></div>
   </div>
 </div>
 
@@ -2523,7 +2540,7 @@ function skinName(name){return typeof name==='string'&&Object.prototype.hasOwnPr
 cfg.skin=skinName(cfg.skin);
 cfg.warTeam='olive';
 let SKIN=SKINS[cfg.skin];
-xmasTheme(cfg.skin==='xmas');greekTheme(cfg.skin==='greek');
+let skinShown=cfg.skin;xmasTheme(cfg.skin==='xmas');greekTheme(cfg.skin==='greek');
 function mk(k,mat,p,s,r){const m=new THREE.Mesh(GEO[k],mat);m.position.set(p[0],p[1],p[2]);m.scale.set(s[0],s[1],s[2]);if(r)m.rotation.set(r[0],r[1],r[2]);m.castShadow=true;return m}
 function build(p){const w=isW(p),M=SKIN.materials[w?'w':'b'],t=lower(p),g=new THREE.Group(),A=(...a)=>{const m=mk(...a);g.add(m);return m};
   A('cyl',M.trim,[0,.04,0],[.74,.08,.74]);A('cyl',M.base,[0,.088,0],[.66,.02,.66]);
@@ -2676,7 +2693,21 @@ function readPuzzleRecord(){
 }
 const record=readPuzzleRecord();
 let puzzle=null;
-let adv=null; // 모험 시험(0단계): {boss:'tuktuk'} while a test adventure game is on. Nothing about it is saved.
+// ---- 모험: five castles, each played with one of the existing skins. lv is the LEVELS key (1,2,6,3,4 = 입문…상급).
+// Boss names are temporary (the son may rename them). ga/eun are the Korean particles after the name.
+const CASTLES=[
+  {n:1,icon:'🍄',name:'버섯 숲 성',skin:'fantasy',lv:'1',title:'덜렁이 고블린 대장',bn:'툭툭',ga:'이',eun:'은',hi:'헤헤, 내 성에 온 걸 환영해! 나랑 한 판 겨뤄 볼래?',
+    win:'으앗, 내가 졌다! 너 정말 잘하는구나. 다음에 또 놀러 와!',lose:'헤헤, 이번엔 내가 이겼다! 한 번 더 해 볼래?',quit:'벌써 가는 거야? 언제든 다시 도전해!',draw:'우리 실력이 비슷한걸? 한 번 더 하자!'},
+  {n:2,icon:'🏜️',name:'모래 기지',skin:'war',lv:'2',title:'작전 좋아하는',bn:'꼼꼼 대장',ga:'이',eun:'은',hi:'작전 회의 끝! 내 작전을 뚫을 수 있겠어?',
+    win:'내 작전이 졌군! 훌륭한 작전이었어. 다음 곳으로 가 봐!',lose:'작전 성공! 새 작전을 짜서 다시 와 봐!',quit:'물러나는 것도 작전이지. 언제든 다시 와!',draw:'작전 무승부! 다음엔 꼭 승부를 내자!'},
+  {n:3,icon:'🌋',name:'불꽃 산',skin:'dragon',lv:'6',title:'아기 불꽃 용',bn:'화르르',ga:'가',eun:'는',hi:'후후, 내 불꽃 산에 온 걸 환영해! 따뜻하게 한 판 둘까?',
+    win:'앗, 졌다! 너 정말 대단해. 내 불꽃보다 반짝이는걸!',lose:'야호, 내가 이겼어! 다시 도전해 줘!',quit:'벌써 가? 불꽃은 계속 켜 둘게!',draw:'비겼네! 우리 둘 다 뜨거웠어!'},
+  {n:4,icon:'❄️',name:'눈꽃 마을',skin:'xmas',lv:'3',title:'장난꾸러기 썰매 요정',bn:'딸랑이',ga:'가',eun:'는',hi:'딸랑딸랑! 눈꽃 마을에 온 걸 환영해. 한 판 겨뤄 볼래?',
+    win:'딸랑… 내가 졌어! 너한테 큰 선물을 줘야겠는걸!',lose:'딸랑딸랑! 이번엔 내가 이겼어. 또 놀러 와!',quit:'썰매 타고 또 놀러 와!',draw:'비겼다! 선물은 반씩 나누자!'},
+  {n:5,icon:'🏛️',name:'올리브 언덕 신전',skin:'greek',lv:'4',title:'올리브 동산의 현자',bn:'소피아 할머니',ga:'가',eun:'는',hi:'어서 오너라. 지혜로운 한 수를 보여 주겠니?',
+    win:'허허, 정말 훌륭하구나! 네가 이 언덕의 새 주인이란다.',lose:'허허, 이번엔 내가 이겼구나. 천천히 생각하면 너도 할 수 있단다.',quit:'쉬었다 오너라. 언제든 기다리마.',draw:'비겼구나. 아주 좋은 승부였단다.'}];
+const SKIN_NAME={fantasy:'판타지',war:'현대 전쟁',dragon:'드래곤 전쟁',xmas:'크리스마스',greek:'그리스 신화',classic:'기본'};
+let adv=null; // {c:castle} while an adventure game is on (and after it ends, until the next game starts)
 let puzzleTimer=null,pausedReply=false;
 function autoPuzzleMove(){
   if(!isFlat()){play(puzzleMove());return}
@@ -2812,11 +2843,11 @@ const pieceDetails={
 const label=$('#pieceLabel'),pieceInfo=$('#pieceInfo'),turnInfo=$('#turnInfo'),labelPoint=V();
 let viewed=-1,labelHeight=0;
 function drawPieceGuide(){
-  if(cfg.skin==='dragon')document.title=$('h1').textContent='드래곤 전쟁 체스';
-  else if(cfg.skin==='xmas')document.title=$('h1').textContent='크리스마스 체스';
-  else if(cfg.skin==='greek')document.title=$('h1').textContent='그리스 신화 체스';
+  if(skinShown==='dragon')document.title=$('h1').textContent='드래곤 전쟁 체스';
+  else if(skinShown==='xmas')document.title=$('h1').textContent='크리스마스 체스';
+  else if(skinShown==='greek')document.title=$('h1').textContent='그리스 신화 체스';
   else
-  document.title=$('h1').textContent=cfg.skin==='classic'?'체스':cfg.skin==='war'?'현대 전쟁 체스':'판타지 체스';
+  document.title=$('h1').textContent=skinShown==='classic'?'체스':skinShown==='war'?'현대 전쟁 체스':'판타지 체스';
   const list=$('#pieceGuide');list.replaceChildren();
   for(const [kind,[name]] of Object.entries(pieceDetails)){
     const item=document.createElement('li'),title=document.createElement('b');
@@ -2825,24 +2856,29 @@ function drawPieceGuide(){
   }
 }
 drawPieceGuide();
-function setSkin(name){
-  cfg.skin=skinName(name);SKIN=SKINS[cfg.skin];saveCfg();xmasTheme(cfg.skin==='xmas');greekTheme(cfg.skin==='greek');
-  syncAll(true);drawPieceGuide();showPiece(viewed);positionLabel();
-}
+// cfg.skin is the skin the player chose (saved). skinShown is the skin on the board now: an adventure castle
+// dresses the board in its own skin for that game only, and cfg.skin is never set to it.
+function showSkin(name,noSync){name=skinName(name);skinShown=name;SKIN=SKINS[name];xmasTheme(name==='xmas');greekTheme(name==='greek');
+  if(!noSync)syncAll(true);drawPieceGuide();showPiece(viewed);positionLabel()}
+function setSkin(name){cfg.skin=skinName(name);saveCfg();if(!adv)showSkin(cfg.skin)}
 // ---- skin locks: a skin opens at a profile level. Guests (no profile) use only open skins.
 // To lock a new skin, add one line here (e.g. christmas:3) and its picker button.
 const SKIN_LOCK={dragon:2,xmas:3,greek:4};
+// 12/26: a locked skin also opens when the current profile has won its adventure castle. Empty this to turn that off.
+const ADV_SKIN={dragon:3,xmas:4,greek:5};
 const SKIN_KO={dragon:'드래곤 전쟁',xmas:'크리스마스',greek:'그리스 신화'};
-let skinLv=0;
-function skinOpen(name){return !SKIN_LOCK[name]||skinLv>=SKIN_LOCK[name]}
+let skinLv=0,skinAdv=[];
+function skinOpen(name){return !SKIN_LOCK[name]||skinLv>=SKIN_LOCK[name]||!!ADV_SKIN[name]&&skinAdv.includes(ADV_SKIN[name])}
+// all three castle names end in a final consonant, so 을 fits
+const advWay=name=>ADV_SKIN[name]?` 모험에서 ${CASTLES[ADV_SKIN[name]-1].name}을 정복해도 열려요!`:'';
 function skinNotice(name,reset){const need=SKIN_LOCK[name],n=SKIN_KO[name]||'이 스킨';
-  const t=reset?`${n} 스킨은 Lv${need}에 열려요! 기본 판타지 스킨으로 바꿨어요.`:skinLv?`${n} 스킨은 Lv${need}에 열려요!`:`${n} 스킨은 Lv${need}에 열려요! 프로필을 만들고 레벨을 올려 보세요.`;
+  const t=reset?`${n} 스킨은 Lv${need}에 열려요! 기본 판타지 스킨으로 바꿨어요.`:skinLv?`${n} 스킨은 Lv${need}에 열려요!`+advWay(name):`${n} 스킨은 Lv${need}에 열려요! 프로필을 만들고 레벨을 올려 보세요.`;
   const e=document.createElement('div');e.className='toast';e.textContent=t;document.body.appendChild(e);
   setTimeout(()=>{e.style.opacity='0'},2600);setTimeout(()=>e.remove(),2900)}
-function skinGate(lv){skinLv=lv;
+function skinGate(lv,wins){skinLv=lv;skinAdv=Array.isArray(wins)?wins:[];
   for(const b of $$('.seg[data-k="skin"] button')){const need=SKIN_LOCK[b.dataset.v],locked=!skinOpen(b.dataset.v);
     b.classList.toggle('locked',locked);let tag=b.querySelector('.lockTag');
-    if(locked&&!tag){tag=document.createElement('span');tag.className='lockTag';tag.textContent='🔒 Lv'+need+'에 열려요';b.append(tag)}
+    if(locked&&!tag){tag=document.createElement('span');tag.className='lockTag';tag.textContent='🔒 Lv'+need+(ADV_SKIN[b.dataset.v]?' 또는 성'+ADV_SKIN[b.dataset.v]:'에 열려요');b.append(tag)}
     else if(!locked&&tag)tag.remove()}
   if(!skinOpen(cfg.skin)){const was=cfg.skin;setSkin(DEF.skin);syncSeg();skinNotice(was,true)}}
 function showPiece(sq){
@@ -2882,7 +2918,7 @@ function updateUI(){
   $('#bMode').disabled=busy||promoOpen;
   $('#bView').disabled=promoOpen||(isFlat()&&busy);
   for(const c of'wb'){$('#pc-'+c).classList.toggle('on',started&&!gameOver&&pos.turn===c);
-    $('#who-'+c).textContent=!started?'':aiColor?(c===aiColor?(adv?'툭툭 · 입문':'컴퓨터 · '+LVNAME[cfg.level]):'나'):(c==='w'?'플레이어 1':'플레이어 2')}
+    $('#who-'+c).textContent=!started?'':aiColor?(c===aiColor?(adv?adv.c.bn+' · '+LVNAME[adv.c.lv]:'컴퓨터 · '+LVNAME[cfg.level]):'나'):(c==='w'?'플레이어 1':'플레이어 2')}
   const capBy={w:[],b:[]};for(const h of hist)if(h.m.c)capBy[sideOf(h.m.p)].push(h.m.c);
   const val=a=>a.reduce((s,p)=>s+PV[lower(p)],0),dw=val(capBy.w)-val(capBy.b);
   for(const c of'wb'){const arr=capBy[c].slice().sort((a,b)=>PV[lower(b)]-PV[lower(a)]);const adv=c==='w'?dw:-dw;
@@ -2893,7 +2929,7 @@ function updateUI(){
   const st=$('#status');
   if(!started)st.textContent='전투 준비 중';
   else if(gameOver)st.textContent=gameOver.title;
-  else{const chk=pos.inCheck(pos.turn);st.textContent=(aiColor?(pos.turn===aiColor?(adv?'툭툭의 차례':'컴퓨터의 차례'):'당신의 차례'):sideK(pos.turn)+'의 차례')+(chk?' · 체크!':'')}
+  else{const chk=pos.inCheck(pos.turn);st.textContent=(aiColor?(pos.turn===aiColor?(adv?adv.c.bn+'의 차례':'컴퓨터의 차례'):'당신의 차례'):sideK(pos.turn)+'의 차례')+(chk?' · 체크!':'')}
   $('#bUndo').disabled=!started||!hist.length||busy||evaluatingDraw||finalAgreement()||!!(adv&&gameOver);$('#bHint').disabled=!humanTurn()||busy||hintThinking;
   $('#bResign').disabled=!canDecide();$('#bDraw').disabled=!canDecide()||hist.length<nextOfferPly;
   $('#bDraw').title=hist.length<FIRST_DRAW_OFFER_PLY?'10수가 지나면 제안할 수 있어요':'';
@@ -2904,7 +2940,7 @@ function updateUI(){
   updateClocks()}
 function statusBanner(){if(!started)return;if(puzzle){setBanner(puzzleMessage(),puzzle.phase==='wrong'?'warn':'');return}if(gameOver){setBanner(gameOver.title);return}
   const chk=pos.inCheck(pos.turn);
-  if(aiColor&&pos.turn===aiColor)setBanner('<span class="spin"></span>'+(adv?'툭툭이':'컴퓨터가')+' 수를 고민하는 중…');
+  if(aiColor&&pos.turn===aiColor)setBanner('<span class="spin"></span>'+(adv?adv.c.bn+adv.c.ga:'컴퓨터가')+' 수를 고민하는 중…');
   else setBanner((aiColor?'당신의 차례':sideK(pos.turn)+'의 차례')+(chk?' · 체크!':'')+(viewed<0?' — 기물을 눌러 선택하세요':''),chk?'warn':'')}
 
 function toSan(m,legal){let s;
@@ -3012,7 +3048,7 @@ function nextTurn(){legalCache=pos.legal();if(puzzle){
 // 초중급(mix): each move looks 2 or 3 moves ahead at random, so it sits between 초급 and 중급.
 function levelOpts(l){const o=LEVELS[l]||LEVELS[3];return o.mix&&Math.random()<o.mix?{...o,depth:2}:o}
 async function aiMove(){thinking=true;const id=++reqId,t0=performance.now();
-  const r=await think(levelOpts(adv?'1':cfg.level));
+  const r=await think(levelOpts(adv?adv.c.lv:cfg.level));
   const left=(isFlat()?500:650)-(performance.now()-t0);if(left>0)await new Promise(res=>setTimeout(res,left));
   if(id!==reqId||gameOver||!started)return;thinking=false;
   const m=r&&legalCache.find(x=>x.f===r.f&&x.t===r.t&&(x.pr||'')===(r.pr||''))||legalCache[0];if(m)play(m,true)}
@@ -3037,10 +3073,11 @@ function endGame(kind,winner){reqId++;thinking=false;evaluatingDraw=false;sel=-1
   // Adventure test: the human never wins by the computer resigning (it never resigns), so 'resign' with the
   // computer as winner means I gave up. Draws and losses both lead to "다시 도전".
   if(adv){const won=!!winner&&winner===humanColor,gaveUp=kind==='resign'&&winner===aiColor;
-    title=won?'🏰 성 정복!':gaveUp?'기권했어요':winner?'아쉬워요! 툭툭의 승리':'비겼어요!';
-    desc=(won?'툭툭: "으앗, 내가 졌다! 너 정말 잘하는구나. 다음에 또 놀러 와!"':gaveUp?'툭툭: "벌써 가는 거야? 언제든 다시 도전해!"':
-      winner?'툭툭: "헤헤, 이번엔 내가 이겼다! 한 번 더 해 볼래?"':(ADV_DRAW[kind]||'')+'툭툭: "우리 실력이 비슷한걸? 한 번 더 하자!"')+' 총 '+Math.ceil(hist.length/2)+'수.'}
-  const retry=!!adv&&winner!==humanColor;$('#advRow').style.display=retry?'':'none';$('#overNew').className=retry?'ghost':'primary';$('#overRec').hidden=!!adv;
+    const c=adv.c,say=t=>c.bn+': "'+t+'"';
+    title=won?'🚩 '+c.name+' 정복!':gaveUp?'기권했어요':winner?'아쉬워요! '+c.bn+'의 승리':'비겼어요!';
+    desc=(won?say(c.win):gaveUp?say(c.quit):winner?say(c.lose):(ADV_DRAW[kind]||'')+say(c.draw))+' 총 '+Math.ceil(hist.length/2)+'수.'}
+  const retry=!!adv&&winner!==humanColor;$('#advRow').style.display=adv?'':'none';$('#advRetry').hidden=!retry;$('#advMap').className=retry?'ghost':'primary';
+  $('#overNew').className=adv?'ghost':'primary';$('#overRec').hidden=!!adv;
   const result=gameOver={kind,winner,title};drawHL();updateUI();statusBanner();
   Prog.onEnd(kind,winner);
   Snd.play(!winner?'draw':(!aiColor||winner===humanColor)?'win':'lose');
@@ -3064,6 +3101,7 @@ function startGame(resumePly=0){showPiece(-1);cancelThink();reqId++;cancelHint()
   }
   timeCtl=puzzle||adv?0:+cfg.time*60000;clock.w=clock.b=timeCtl;
   flatReversed=!!(puzzle||aiColor)&&humanColor==='b';
+  {const want=skinName(adv?adv.c.skin:cfg.skin);if(want!==skinShown)showSkin(want,true)}
   applyView();
   syncAll(true);rotateTo((puzzle||aiColor)?(humanColor==='w'?0:Math.PI):0,1.2);
   Prog.onStart();$('#setupClose').classList.remove('hidden');Snd.play('start');nextTurn()}
@@ -3124,7 +3162,7 @@ const Prog=(()=>{
   const badge=(p,k)=>{if(!p||p.badges.includes(k))return false;p.badges.push(k);setTimeout(()=>toast('새 배지: '+BADGES[k][0]+' '+BADGES[k][1]),1200);return true};
   // ---- one game ----
   // The profile and level are fixed when a game starts, so switching profile or level mid-game cannot move points.
-  const fresh=()=>({undo:false,hintH:new Set(),hint:false,exc:0,best:0,good:0,excPts:0,award:null,rev:[],adv:!!adv,owner:data.active,lvk:String(cfg.level),seen:new Set()});
+  const fresh=()=>({undo:false,hintH:new Set(),hint:false,exc:0,best:0,good:0,excPts:0,award:null,rev:[],adv:!!adv,advN:adv?adv.c.n:0,owner:data.active,lvk:String(cfg.level),seen:new Set()});
   let G=fresh();
   const owner=()=>data.profiles.find(p=>p.id===G.owner)||null;
   function onStart(){stopAnalysis(true);G=fresh()}
@@ -3223,7 +3261,15 @@ const Prog=(()=>{
   const gradeLine=()=>[['best','Perfect!!!'],['exc','Excellent!!'],['good','Good!']].filter(([k])=>G[k]).map(([k,t])=>`${t} ${G[k]}번`).join(' · ');
   // ---- end of a game against the computer ----
   function onEnd(kind,winner){const box=$('#overPts');box.replaceChildren();try{revButton()}catch(e){$('#overRev').hidden=true}
-    if(G.adv){if(gradeLine())box.append(el('div','',gradeLine()));box.append(el('div','','모험 시험판은 포인트와 기록에 남지 않아요.'));return}
+    if(G.adv){if(winner&&winner===humanColor){const r=advRecordWin(G.advN);
+        box.append(el('div','',r.guest?'손님은 이긴 성이 기억되지 않아요. 프로필을 만들고 이기면 다음 성이 열려요.':r.gone?'이 판을 시작한 프로필이 없어서 기록하지 못했어요.':
+          G.advN<CASTLES.length?'🚩 깃발을 꽂았어요! 다음 성이 열렸어요.':'🚩 다섯 성을 모두 이겼어요!'));
+        if(r.newSkin)box.append(el('div','sum',r.other?`🎉 ${r.who}의 ${SKIN_NAME[r.newSkin]} 스킨이 열렸어요! ${r.who} 프로필에서 고를 수 있어요.`:`🎉 ${SKIN_NAME[r.newSkin]} 스킨을 얻었어요! 새 게임 창에서 고를 수 있어요.`));
+        else if(r.hadSkin)box.append(el('div','',`(${SKIN_NAME[r.hadSkin]} 스킨은 이미 열려 있어요)`));
+        if(r.other&&!r.newSkin&&!r.gone)box.append(el('div','',`(${r.who} 프로필에 기록했어요)`));
+        if(!r.guest&&!r.gone&&!r.saved){const w=el('div','','이겼어요! 그런데 이 기기에 기록을 저장하지 못했어요. ');const b=el('button','ghost small','다시 저장');b.type='button';
+          b.onclick=()=>{const k=advRetrySave();if(k==='gone')w.textContent='그 프로필이 지워져서 저장하지 않았어요.';else if(k)w.textContent='저장했어요! 👍';else b.textContent='다시 시도 (아직 저장 안 됐어요)'};w.append(b);box.append(w)}}
+      if(gradeLine())box.append(el('div','',gradeLine()));box.append(el('div','','모험 판은 포인트와 전적에 들어가지 않아요.'));return}
     if(!aiColor){if(gradeLine())box.append(el('div','',gradeLine()));return}
     const p=owner();
     if(!p){box.append(el('div','',(gradeLine()?gradeLine()+' · ':'')+'손님은 기록되지 않아요. 프로필을 만들면 포인트를 모을 수 있어요.'));return}
@@ -3250,9 +3296,52 @@ const Prog=(()=>{
     const stg=puzzleStages.findIndex(s=>id>=s.start&&id<s.end),n=stg===0?5:stg===1?8:6;let pts=n;
     const s=puzzleStages[stg];if(s&&p.pz.filter(i=>i>=s.start&&i<s.end).length===s.end-s.start){pts+=30;badge(p,'pz'+stg)}
     if(p.pz.length>=10)badge(p,'pz10');const up=addPts(p,pts);save();if(!up)toast('+'+pts+' 포인트')}
+  // ---- 모험 castle wins, per profile id, in their own key {v:1,won:{<id>:[1,2,…]}}. fchess.progress.v1 is never touched.
+  // Only ids of existing profiles are used. Saving reads the key again first, so two windows add up instead of overwriting.
+  const AKEY='fchess.adventure.v1';
+  function advClean(d){const out={v:1,won:{}};if(!d||d.v!==1||!d.won||typeof d.won!=='object'||Array.isArray(d.won))return out;
+    for(const[id,a]of Object.entries(d.won)){if(!id||!Array.isArray(a))continue;
+      const w=[...new Set(a.filter(n=>Number.isInteger(n)&&n>=1&&n<=CASTLES.length))].sort((x,y)=>x-y);if(w.length)out.won[id.slice(0,12)]=w}
+    return out}
+  // advRead: null = could not read (then nothing is written). A damaged value is first copied aside to <key>.broken.
+  function advRead(){let raw;try{raw=localStorage.getItem(AKEY)}catch(e){return null}if(raw===null)return advClean(null);
+    try{const d=JSON.parse(raw);if(!(d&&d.v===1&&d.won&&typeof d.won==='object'&&!Array.isArray(d.won)))throw new Error('shape');return advClean(d)}catch(e){try{localStorage.setItem(AKEY+'.broken',raw);if(localStorage.getItem(AKEY+'.broken')!==raw)return null}catch(e2){return null}return advClean(null)}}
+  const advLoad=()=>advRead()||advClean(null);
+  function advSave(d){try{const t=JSON.stringify(d);localStorage.setItem(AKEY,t);return localStorage.getItem(AKEY)===t}catch(e){return false}}
+  let advD=advLoad(),advPending=null; // advPending: wins this window could not save yet ({id:[…]})
+  // Profiles that exist both here and in storage (another window may have deleted one).
+  function liveIds(){const here=data.profiles.map(p=>p.id);try{const st=JSON.parse(localStorage.getItem(KEY));
+    if(st&&Array.isArray(st.profiles)){const ids=st.profiles.map(p=>p&&p.id);return here.filter(id=>ids.includes(id))}}catch(e){}return null}
+  const advGone=new Set(); // profiles deleted in this window: never written again, even if the first delete could not be saved
+  const addWins=(d,id,w)=>{d.won[id]=[...new Set([...(d.won[id]||[]),...w])].sort((x,y)=>x-y)};
+  // Storage + wins not saved yet (+ the new one), only for live profiles, then save. On failure everything stays pending.
+  function advCommit(extraId,extraN){const live=liveIds(),d=advRead(),p=advPending||{};
+    if(!d||!live){const q=Object.assign({},p);if(extraId)q[extraId]=[...new Set([...(q[extraId]||[]),extraN])];advPending=q;return false}
+    for(const[id,w]of Object.entries(p))if(live.includes(id))addWins(d,id,w);
+    if(extraId&&live.includes(extraId))addWins(d,extraId,[extraN]);
+    for(const id of advGone){if(live.includes(id))advGone.delete(id);else delete d.won[id]} // brought back by a backup → keep its wins
+    advD=d;const ok=advSave(d);
+    if(ok)advPending=null;else{const q={};for(const[id,w]of Object.entries(p))if(live.includes(id))q[id]=w;if(extraId&&live.includes(extraId))q[extraId]=[...new Set([...(q[extraId]||[]),extraN])];advPending=q}
+    return ok}
+  const advWinsOf=id=>id&&data.profiles.some(p=>p.id===id)?[...new Set([...(advD.won[id]||[]),...(advPending&&advPending[id]||[])])]:[];
+  const advRefresh=()=>{advD=advLoad()};
+  window.addEventListener('storage',e=>{if(e.key!==AKEY&&e.key!==KEY&&e.key!==null)return;
+    if(e.key!==AKEY){try{const st=JSON.parse(localStorage.getItem(KEY));if(st&&st.v===1&&Array.isArray(st.profiles)){const act=data.active,nd=clean(st);
+      nd.active=nd.profiles.some(p=>p.id===act)?act:null;data=nd}}catch(err){}}
+    advD=advLoad();if($('#mapM').classList.contains('show'))openMap();else if($('#setup').classList.contains('show'))bar()});
+  const advGuest=()=>!me();
+  const advWon=n=>{const p=me();return !!p&&advWinsOf(p.id).includes(n)};
+  const advCanEnter=n=>n===1||advWon(n-1);
+  // The skin note compares with before the win, so a skin opened for the first time is told once.
+  function advRecordWin(n){const id=G.owner;if(!id)return{guest:true};const p=data.profiles.find(q=>q.id===id);const lv=liveIds();if(!p||lv&&!lv.includes(id))return{gone:true};
+    advD=advLoad();const sk=CASTLES[n-1].skin,locked=!!SKIN_LOCK[sk]&&ADV_SKIN[sk]===n,before=!locked||levelOf(p.pts)>=SKIN_LOCK[sk]||advWinsOf(id).includes(n);
+    const saved=advCommit(id,n);
+    return{saved,newSkin:locked&&!before?sk:null,hadSkin:locked&&before?sk:null,who:p.name,other:data.active!==id}}
+  function advRetrySave(){if(!advPending)return true;const live=liveIds();if(!live)return false;const had=Object.keys(advPending).some(id=>live.includes(id));const ok=advCommit();return ok?(had?true:'gone'):false}
+  function advForget(id){advGone.add(id);if(advPending)delete advPending[id];const d=advRead();if(!d)return;delete d.won[id];advD=d;advSave(d)}
   function onPromote(){if(aiColor&&!G.adv&&SKIN===SKINS.dragon){const p=owner();if(badge(p,'morph'))save()}}
   // ---- profile bar in the setup card ----
-  function bar(){const b=$('#profBar');b.replaceChildren();const p=me();skinGate(p?levelOf(p.pts):0);
+  function bar(){const b=$('#profBar');b.replaceChildren();const p=me();advD=advLoad();if(advPending)advRetrySave();skinGate(p?levelOf(p.pts):0,p?advWinsOf(p.id):[]);
     const btn=el('button','profBtn');btn.type='button';btn.onclick=openRec;
     if(!p){btn.append(el('span','pIcon','👤'),el('span','pName','손님 (기록 안 됨)'),el('span','pMore','프로필 만들기 ▸'))}
     else{const lv=levelOf(p.pts),lo=need(lv),hi=lv>=MAXLV?lo:need(lv+1);
@@ -3276,7 +3365,7 @@ const Prog=(()=>{
       c.append(el('h3','',`배지 ${p.badges.length}/${Object.keys(BADGES).length}`));const bg=el('div','badges');
       for(const[k,[ic,nm,ds]]of Object.entries(BADGES)){const b=el('span',p.badges.includes(k)?'got':'',ic+' '+nm);b.title=ds;bg.append(b)}c.append(bg);
       if(p.recent.length){c.append(el('h3','','최근 기록'));const ul=el('ul','recent');for(const r of p.recent)ul.append(el('li','',`${r.t}  +${r.p}`));c.append(ul)}
-      const del=el('button','ghost small','이 프로필 지우기');del.type='button';del.onclick=()=>{if(confirm(`'${p.name}' 프로필의 기록이 모두 사라져요. 지울까요?`)){data.profiles=data.profiles.filter(x=>x!==p);data.active=null;save();render();bar()}};c.append(del)}
+      const del=el('button','ghost small','이 프로필 지우기');del.type='button';del.onclick=()=>{if(confirm(`'${p.name}' 프로필의 기록이 모두 사라져요. 지울까요?`)){data.profiles=data.profiles.filter(x=>x.id!==p.id);data.active=null;advForget(p.id);save();render();bar()}};c.append(del)}
     // ranking on this device
     if(data.profiles.length>1){c.append(el('h3','','이 기기 랭킹'));const ol=el('ol','rank');
       for(const q of [...data.profiles].sort((a,b)=>b.pts-a.pts))ol.append(el('li','',`${q.icon} ${q.name}  Lv${levelOf(q.pts)}  ${q.pts}점`));c.append(ol)}
@@ -3285,7 +3374,7 @@ const Prog=(()=>{
     c.append(el('p','desc','기록은 이 기기에만 저장돼요. 브라우저 기록을 지우면 사라질 수 있어요. 가끔 백업 코드를 복사해 메모나 카톡 "나에게"에 보관하세요. 아이폰은 홈 화면에 추가해서 쓰면 더 안전해요.'));
     const row=el('div','actions');const bb=el('button','ghost','기록 백업'),rb=el('button','ghost','기록 불러오기');bb.type=rb.type='button';
     const ta=el('textarea','codeBox');ta.hidden=true;const msg=el('p','desc');
-    bb.onclick=()=>{ta.hidden=false;ta.readOnly=true;ta.value=exportCode();ta.focus();ta.select();data.lastBackup=Date.now();save();msg.textContent='이 코드를 전부 복사해서 보관하세요.'};
+    bb.onclick=()=>{const code=exportCode();if(!code){ta.hidden=true;msg.textContent='모험 기록을 읽지 못해서 백업 코드를 만들지 않았어요. 잠시 뒤 다시 눌러 주세요.';return}ta.hidden=false;ta.readOnly=true;ta.value=code;ta.focus();ta.select();data.lastBackup=Date.now();save();msg.textContent='이 코드를 전부 복사해서 보관하세요.'};
     rb.onclick=()=>{if(ta.hidden||ta.readOnly){ta.hidden=false;ta.readOnly=false;ta.value='';ta.placeholder='백업 코드를 붙여 넣고 한 번 더 누르세요';ta.focus();msg.textContent='';return}
       const r=importCode(ta.value);msg.textContent=r};
     row.append(bb,rb);c.append(row,ta,msg)}
@@ -3301,21 +3390,40 @@ const Prog=(()=>{
   // ---- backup code: FCP1.<base64 of JSON>.<check number> ----
   const hash=s=>{let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return (h>>>0).toString(16)};
   function exportCode(){let pz=null;try{pz=JSON.parse(localStorage.getItem(puzzleStore))}catch(e){}
-    const s=JSON.stringify({progress:data,puzzles:pz}),bytes=new TextEncoder().encode(s);let bin='';for(const b of bytes)bin+=String.fromCharCode(b);
+    if(!advRead())return null;
+    // 12/26: castle wins ride along as "adventure" (only ids of profiles in this code). Older versions ignore the field.
+    const a=advRead(),aw={};for(const p of data.profiles){const w=[...(a.won[p.id]||[]),...(advPending&&advPending[p.id]||[])];if(w.length)aw[p.id]=[...new Set(w)].sort((x,y)=>x-y)}
+    const s=JSON.stringify({progress:data,puzzles:pz,adventure:{v:1,won:aw}}),bytes=new TextEncoder().encode(s);let bin='';for(const b of bytes)bin+=String.fromCharCode(b);
     return 'FCP1.'+btoa(bin)+'.'+hash(s)}
   function importCode(code){try{const parts=code.trim().split('.'),[tag,b64,h]=parts;
       if(parts.length!==3||tag!=='FCP1'||!/^[A-Za-z0-9+/]+=*$/.test(b64||'')||!/^[0-9a-f]{1,8}$/.test(h||''))return '코드 모양이 달라요. 처음부터 끝까지 다 붙여 넣었는지 확인해 주세요.';
       const bin=atob(b64),s=new TextDecoder().decode(Uint8Array.from(bin,ch=>ch.charCodeAt(0)));if(hash(s)!==h)return '코드가 망가졌어요. 다시 복사해 주세요.';
       const d=JSON.parse(s);if(!d||!d.progress||d.progress.v!==1)return '이 게임의 백업 코드가 아니에요.';
+      if(!Array.isArray(d.progress.profiles)||!d.progress.profiles.every(p=>p&&typeof p.id==='string'&&p.id))return '코드 안의 프로필 기록이 망가졌어요. 아무것도 바꾸지 않았어요.';
+      // Castle wins: this device + the code are merged (a code without "adventure", made before 12/26, adds nothing).
+      // A damaged "adventure" stops the import before anything is changed.
+      const hasAdv=Object.prototype.hasOwnProperty.call(d,'adventure'),A=d.adventure;
+      const okList=a=>Array.isArray(a)&&a.every(n=>Number.isInteger(n)&&n>=1&&n<=CASTLES.length);
+      if(hasAdv&&(!A||A.v!==1||!A.won||typeof A.won!=='object'||Array.isArray(A.won)||!Object.entries(A.won).every(([id,a])=>id&&id.length<=12&&okList(a))))
+        return '코드 안의 모험 기록이 망가졌어요. 아무것도 바꾸지 않았어요.';
       if(!confirm('지금 이 기기의 기록을 백업 코드의 기록으로 바꿀까요?'))return '취소했어요.';
-      data=clean(d.progress);save();
-      try{if(d.puzzles)localStorage.setItem(puzzleStore,JSON.stringify(d.puzzles));else localStorage.removeItem(puzzleStore)}catch(e){}
+      // Castle wins are merged (this device + code) for the profiles in the code, so an opened skin never locks again.
+      const nd=clean(d.progress),cur=advRead(),na={v:1,won:{}};if(!cur)return '이 기기의 모험 기록을 읽지 못했어요. 아무것도 바꾸지 않았어요.';
+      for(const p of nd.profiles){const w=[...(cur.won[p.id]||[]),...(advPending&&advPending[p.id]||[]),...(hasAdv&&A.won[p.id]||[])];if(w.length)addWins(na,p.id,w)}
+      // all-or-nothing: keep the old values and put them back if any write fails
+      const keys=[KEY,AKEY,puzzleStore],old=keys.map(k=>localStorage.getItem(k)),
+        nv=[JSON.stringify(nd),JSON.stringify(na),d.puzzles?JSON.stringify(d.puzzles):null];
+      try{keys.forEach((k,i)=>{if(nv[i]===null)localStorage.removeItem(k);else localStorage.setItem(k,nv[i]);if(localStorage.getItem(k)!==nv[i])throw new Error('write')})}
+      catch(e){let back=true;keys.forEach((k,i)=>{try{if(localStorage.getItem(k)===old[i])return;if(old[i]===null)localStorage.removeItem(k);else localStorage.setItem(k,old[i]);if(localStorage.getItem(k)!==old[i])back=false}catch(e2){back=false}});
+        if(back)return '불러오지 못했어요(저장 공간 문제). 원래 기록은 그대로예요.';
+        setTimeout(()=>location.reload(),2500);return '불러오다가 멈췄어요. 기록이 일부만 바뀌었을 수 있어요. 같은 백업 코드를 한 번 더 불러와 주세요.'}
+      data=nd;advD=na;advPending=null;
       setTimeout(()=>location.reload(),800);return '불러왔어요! 잠깐 뒤 다시 시작합니다.'}
     catch(e){return '코드를 읽지 못했어요. 다시 확인해 주세요.'}}
   $('#recClose').onclick=()=>{$('#recM').classList.remove('show');bar()};
   $('#overRec').onclick=()=>{$('#overM').classList.remove('show');openRec()};
   bar();
-  return {onStart,onEnd,onUndo,onPuzzle,onPromote,hintUsed,analyze,judge,excellent,stopAnalysis,bar,openReview,revStep,_data:()=>data,_levelOf:levelOf,_analysis:()=>A}
+  return {onStart,onEnd,onUndo,onPuzzle,onPromote,hintUsed,analyze,judge,excellent,stopAnalysis,bar,openReview,revStep,advGuest,advWon,advCanEnter,advRefresh,_data:()=>data,_levelOf:levelOf,_analysis:()=>A}
 })();
 
 /* ---------- promotion ---------- */
@@ -3382,12 +3490,12 @@ $('#decision').onclose=()=>{
 async function offerDraw(){
   if(!canDecide()||hist.length<nextOfferPly)return;
   if(!aiColor){askDecision('agreement');return}
-  const id=++reqId;evaluatingDraw=true;updateUI();setBanner(adv?'툭툭이 무승부 제안을 고민하고 있어요…':'컴퓨터가 무승부 제안을 검토하는 중…');
+  const id=++reqId;evaluatingDraw=true;updateUI();setBanner(adv?adv.c.bn+adv.c.ga+' 무승부 제안을 고민하고 있어요…':'컴퓨터가 무승부 제안을 검토하는 중…');
   const result=await think({depth:6,time:500,q:true},{depth:1,time:50,q:false});
   if(id!==reqId||gameOver)return;
   evaluatingDraw=false;
   if(-result.score<=50){endGame('agreement',null);return}
-  nextOfferPly=hist.length+3;updateUI();setBanner(adv?'툭툭이 무승부를 거절했어요!':'컴퓨터가 무승부를 거절했어요');
+  nextOfferPly=hist.length+3;updateUI();setBanner(adv?adv.c.bn+adv.c.ga+' 무승부를 거절했어요!':'컴퓨터가 무승부를 거절했어요');
   noticeTimer=setTimeout(statusBanner,2200);
 }
 function makePgn(){
@@ -3434,11 +3542,31 @@ $('#bNew').onclick=()=>{
   syncSeg();Prog.bar();$('#setup').classList.add('show');
 };
 $('#overNew').onclick=()=>{$('#overM').classList.remove('show');syncSeg();Prog.bar();$('#setup').classList.add('show')};
-// ---- 모험 시험 (0단계): one game with 툭툭 (입문). No map, saving, missions or rewards yet. ----
-const advStart=()=>{$('#advM').classList.remove('show');$('#overM').classList.remove('show');$('#setup').classList.remove('show');puzzle=null;adv={boss:'tuktuk'};Snd.init();startGame()};
-$('#advBtn').onclick=()=>{$('#setup').classList.remove('show');$('#advM').classList.add('show');Snd.play('select')};
-$('#advBack').onclick=()=>{$('#advM').classList.remove('show');syncSeg();Prog.bar();$('#setup').classList.add('show')};
-$('#advGo').onclick=advStart;$('#advRetry').onclick=advStart;
+// ---- 모험: map → castle intro → game. Wins are remembered per profile by Prog (guests: castle 1 only, nothing kept).
+let advPick=null;
+const hideAll=()=>{for(const m of['#setup','#overM','#advM','#mapM'])$(m).classList.remove('show')};
+function openMap(){hideAll();Prog.bar();const L=$('#mapList');L.replaceChildren();const guest=Prog.advGuest();
+  $('#mapNote').textContent=guest?'손님은 첫 번째 성만 도전할 수 있고, 이긴 성이 기억되지 않아요. 프로필을 만들고 이기면 다음 성이 열려요.':'성을 이기면 다음 성이 열려요. 모험 판은 포인트와 전적에 들어가지 않아요.';
+  for(const c of CASTLES){const won=Prog.advWon(c.n),open=Prog.advCanEnter(c.n),b=document.createElement('button');
+    b.type='button';b.className='ghost castle'+(won?' won':'');b.disabled=!open;
+    const st=won?'🚩 이김':open?'⚔️ 도전!':'🔒 잠김';
+    // what this castle gives: its skin when the skin is still locked for this player, else the flag
+    const gives=ADV_SKIN[c.skin]===c.n,rw=guest&&c.n===1?['','🎮 체험해 보기']:!gives?(won?[' had','✅ 깃발 꽂음']:['','🎁 이기면 깃발 🚩']):skinOpen(c.skin)?[' had','✅ '+SKIN_NAME[c.skin]+' 스킨 열림']:['','🎁 이기면 '+SKIN_NAME[c.skin]+' 스킨!'];
+    b.innerHTML=`<span class="ci">${c.icon}</span><span class="cx"><span class="cn">${c.n}. ${c.name}</span><span class="cs">${SKIN_NAME[c.skin]} · ${LVNAME[c.lv]}</span><span class="cs">상대: ${c.bn}</span><span class="cr${rw[0]}">${rw[1]}</span></span><span class="st">${st}</span>`;
+    b.onclick=()=>advIntro(c);L.append(b)}
+  $('#mapM').classList.add('show')}
+function advIntro(c){if(!Prog.advCanEnter(c.n)){openMap();return}advPick=c;hideAll();
+  $('#advT').textContent=c.name;$('#advIcon').textContent=c.icon;
+  $('#advSay').innerHTML=`<b>${c.title} ${c.bn}</b><br>"${c.hi}"`;
+  $('#advNote').innerHTML=`너는 백이라서 먼저 두고, ${c.bn}${c.eun} ${LVNAME[c.lv]} 실력이에요. 스킨은 ${SKIN_NAME[c.skin]}!`+
+    (skinOpen(c.skin)?'':' (아직 잠긴 스킨이지만 이 성에서는 써 볼 수 있어요)')+'<br>시간제한은 없고, 포인트와 전적에는 들어가지 않아요.';
+  $('#advM').classList.add('show');Snd.play('select')}
+function advStart(c){Prog.advRefresh();if(!Prog.advCanEnter(c.n)){openMap();return}hideAll();puzzle=null;adv={c};Snd.init();startGame()}
+$('#advBtn').onclick=()=>{openMap();Snd.play('select')};
+$('#mapBack').onclick=()=>{hideAll();syncSeg();Prog.bar();$('#setup').classList.add('show')};
+$('#advBack').onclick=openMap;$('#advGo').onclick=()=>advStart(advPick);
+// Retry checks again with the profile chosen now: if it cannot enter this castle, back to the map.
+$('#advRetry').onclick=()=>advStart(adv.c);$('#advMap').onclick=openMap;
 $('#overClose').onclick=()=>$('#overM').classList.remove('show');
 $('#overRev').onclick=()=>Prog.openReview();
 $('#revClose').onclick=()=>$('#revM').classList.remove('show');
