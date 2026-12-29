@@ -27,6 +27,9 @@ const CFG = {
   whirl:{name:{fire:'불꽃 회오리',ice:'눈보라 회오리'},count:[4,6,8],range:[94,107,120],scale:[1.2,1.5,1.8],radius:[16,20,24],
     period:1.3,cycle:1.6,min:.7,max:1.25,damage:[17,17,18],gap:.35,effect:{push:8}},
   ult:{cap:180,charge:.25,flight:.5,after:.5,trail:.22,angles:16,weight:30,width:110,damage:150},
+  stage:'forest',
+  // 배경음(music.js): 필살기·진화 때와 고르기·멈춤 때의 크기, 한 화면에 곡을 만드는 시간(1/1000초: 기다릴 때, 하는 중)
+  music:{burst:.35,rest:.4,idle:8,busy:3},
   audio:{
     volume:2.2,rate:24000,limit:12,fade:.012,attack:.009,combo:.48,steps:7,pitch:1.045,
     seed:731,noiseMix:.28,echoStart:.32,echoVolume:.78,echoAttack:.05,ceiling:.84,curveSize:2049,
@@ -189,7 +192,32 @@ const sound=(()=>{
   }
   $('sound').onchange=$('speaker').onclick=toggle;
   for(const event of ['pointerdown','pointerup','touchend','keydown'])window.addEventListener(event,unlockAudio,true);
-  return {play,quiet,info:()=>({on,state:ctx?.state??'idle',voices:live.size,peak,played:{...played},dropped})};
+  return {play,quiet,get live(){return on&&output&&!away&&!document.hidden&&ctx.state==='running'?ctx:null},info:()=>({on,state:ctx?.state??'idle',voices:live.size,peak,played:{...played},dropped})};
+})();
+// 배경음은 music.js가 만들고 연주한다. 여기서는 지금 장면과 크기만 알려 준다.
+const music=(()=>{
+  let player,on=true,broken=false;
+  const safe=work=>{
+    if(broken||!player&&!window.StageMusic)return;
+    try{player||=window.StageMusic.player(C.stage);work(player)}catch(error){broken=true;console.warn(error)}
+  };
+  $('music').onchange=()=>{on=$('music').checked;if(!on)safe(m=>m.hold(.2))};
+  const hold=()=>safe(m=>m.hold());
+  window.addEventListener('blur',hold);window.addEventListener('pagehide',hold);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)hold()});
+  return {
+    update:()=>safe(m=>{
+      const scene=king?'king':raid?'raid':'calm',resting=paused||choosing||over;
+      m.prepare(resting?C.music.idle:C.music.busy,scene);
+      if(waiting)return;
+      if(over||finish)return m.stop();
+      const audio=sound.live;
+      if(!on||!audio)return m.hold();
+      m.update(audio,scene,resting?C.music.rest:busyTime>0||beam.wind>0||beam.t>0?C.music.burst:1);
+    }),
+    reset:()=>safe(m=>m.stop(.2)),
+    info:()=>({on,broken,...player?.info()})
+  };
 })();
 function remove(a,i,end){const tmp=a[i];a[i]=a[end];a[end]=tmp}
 function jitter(n){return (Math.random()*2-1)*n}
@@ -201,7 +229,7 @@ function release(){
 }
 let openUntil=0;
 function reset(){
-  sound.quiet();
+  sound.quiet();music.reset();
   openUntil=finish=nextWave=retryAt=0;king=null;raid=false;
   totals.king=stats.king=0;
   $('go').disabled=false;$('kingBar').hidden=true;$('summary').hidden=true;
@@ -1868,6 +1896,7 @@ function meter(now,dt){
 }
 function frame(){
   if(!artReady)return;
+  music.update();
   if(over&&$('go').disabled&&performance.now()>=retryAt)$('go').disabled=false;
   const now=performance.now(),dt=(now-last)/1000;last=now;
   if(!paused&&!over&&!choosing){meter(now,dt);step(dt);hud()}
@@ -2220,7 +2249,7 @@ $('up').onclick=()=>{
 $('skip').onclick=()=>{skip(C.skip);$('skip').blur()};
 window.__sv=Object.freeze({
   start:begin,get waiting(){return waiting},
-  get sound(){return sound.info()},
+  get sound(){return sound.info()},get music(){return music.info()},
   get renderer(){return game?.renderer?.type===Phaser.WEBGL?'webgl':'canvas'},
   get time(){return time},get hp(){return hp},get kills(){return kills},get xp(){return xp},
   get enemies(){return count},get crystals(){return ng},get fps(){return fps},

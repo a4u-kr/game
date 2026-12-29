@@ -140,7 +140,7 @@ input{width:23px;height:23px;accent-color:#faca63}
  #choice .card:not(.ascend){min-height:62px;padding:2px 5px}.card:not(.ascend) small{margin-top:1px;line-height:1.25}
  .card:not(.ascend) .pair{margin-top:0}.card.ascend{padding:12px 0}
  #veil:has(#options:not([hidden])){place-items:start center;padding-top:109px}
- #options label{min-height:44px}#panel:has(#options:not([hidden])) h1{font-size:18px;margin:0}#panel:has(#options:not([hidden])) #go{margin-top:4px;min-height:46px}
+ #options{display:grid;grid-template-columns:1fr 1fr;gap:0 22px}#options label{min-height:44px}#panel:has(#options:not([hidden])) h1{font-size:18px;margin:0}#panel:has(#options:not([hidden])) #go{margin-top:4px;min-height:46px}
 }
 /* 패드와 큰 화면: 글과 단추를 손가락에 맞게 키운다 */
 @media(min-width:700px) and (min-height:700px){#field>:not(canvas,#edge,#start){zoom:1.3}#start{zoom:1.15}}
@@ -233,7 +233,7 @@ html:not(.test) #menu,html:not(.test) #tests,html:not(.test) #stats{display:none
 <div id="kingBar" class="track" hidden><i id="kingHp"></i><span>거대 슬라임 킹</span></div>
 <div id="tip"><span>끌어서 이동 · WASD / 방향키 · 자동 베기</span></div>
 <footer><div id="stats"></div>
-<button id="speaker" aria-label="효과음" aria-pressed="true">
+<button id="speaker" aria-label="모든 소리" aria-pressed="true">
 <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M2 8H6L12 3V21L6 16H2Z"/>
 <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
 <path class="loud" d="M15 8Q19 12 15 16M18 4Q26 12 18 20"/>
@@ -252,13 +252,16 @@ html:not(.test) #menu,html:not(.test) #tests,html:not(.test) #stats{display:none
 <div id="veil" hidden><section id="panel" role="dialog" aria-modal="true" aria-labelledby="title">
 <h1 id="title"></h1><div id="options">
 <label>화면 흔들림<input type="checkbox" id="shake"></label>
-<label>효과음<input type="checkbox" id="sound" checked></label>
+<label>모든 소리<input type="checkbox" id="sound" checked></label>
+<label>배경음<input type="checkbox" id="music" checked></label>
 <label>번쩍임<input type="checkbox" id="flash"></label>
 </div><div id="result"></div><div id="summary"><span id="outcome"></span><div class="track" id="remainingHp"><i></i></div></div><button id="go"></button>
 </section></div>
 </div></main>
-<!-- 고쳐서 다시 올릴 때는 아래 v= 숫자 세 개를 모두 새 숫자로 바꾼다 -->
-<script src="lib/phaser.min.js?v=2026122904" onerror="loadFail()"></script>
-<script src="art.js?v=2026122904" onerror="loadFail()"></script>
-<script src="game.js?v=2026122904" onerror="loadFail()"></script>
+<!-- 고쳐서 다시 올릴 때는 아래 v= 숫자 네 개를 모두 새 숫자로 바꾼다 -->
+<script src="lib/phaser.min.js?v=2026122905" onerror="loadFail()"></script>
+<script src="art.js?v=2026122905" onerror="loadFail()"></script>
+<script src="game.js?v=2026122905" onerror="loadFail()"></script>
+<!-- 배경음은 마지막에 받는다. 못 받아도 게임은 된다 -->
+<script src="music.js?v=2026122905"></script>
 </body></html>
