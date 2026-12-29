@@ -26,6 +26,7 @@ const CFG = {
   notice:1.5, evolution:.9, gather:.4,
   whirl:{name:{fire:'불꽃 회오리',ice:'눈보라 회오리'},count:[4,6,8],range:[94,107,120],scale:[1.2,1.5,1.8],radius:[16,20,24],
     period:1.3,cycle:1.6,min:.7,max:1.25,damage:[17,17,18],gap:.35,effect:{push:8}},
+  // width는 세운 폰(짧은 쪽 420)의 검기 반폭. 넓은 화면에서는 화면 짧은 쪽에 맞춰 커진다
   ult:{cap:180,charge:.25,flight:.5,after:.5,trail:.22,angles:16,weight:30,width:110,damage:150},
   stage:'forest',
   // 배경음(music.js): 필살기·진화 때와 고르기·멈춤 때의 크기, 한 화면에 곡을 만드는 시간(1/1000초: 기다릴 때, 하는 중)
@@ -46,7 +47,8 @@ const CFG = {
       golem:[.39,.5,.14,4,262,224,.13,1.25],raid:[.42,.5,.14,4,330,390,.1,1.33],
       king:[.48,.5,.16,4,196,258,.12,1.5],slam:[.28,.12,.17,3,163,56,.23],
       chest:[.33,.2,.13,2,523,586,.05,1.5],win:[.68,.4,.18,5,523,698,.02,1.5],
-      lose:[.58,.4,.16,5,440,294,.01,.75]
+      lose:[.58,.4,.16,5,440,294,.01,.75],
+      fly:[.15,.28,.055,1,360,980,.5],bounce:[.06,.45,.022,0,1250,1700,.12]
     }
   },
   skills:{
@@ -56,6 +58,10 @@ const CFG = {
     ice:{hurry:.75,name:'빙결 베기',range:[116,130,145],damage:[10,12,13],effect:{speed:[.70,.58,.46],life:[1.2,1.6,2]}},
     wave:{hurry:.5,name:'검기',count:[1,3,5],spread:14,interval:1.5,aim:320,speed:360,range:400,damage:[7,8,9],radius:[22,27,32],effect:{}},
     bolt:{hurry:.6,name:'번개 검',count:[1,2,3],interval:[1.8,1.6,1.4],damage:[14,16,18],range:90,hops:[0,1,2],ratio:.7,life:.24,effect:{stun:[.35,.5,.65],guard:1.5}},
+    // 날아다니는 검: 무작위로 나가 화면 끝에서 튕긴다. life 튕겨 다니는 시간, interval 쉬는 시간, boost 더 자주 고를 때마다 피해가 커지는 몫,
+    // touch 검의 반지름, edge 화면 끝에서 안쪽 여백, turn 튕길 때 방향이 흔들리는 폭, apart 이보다 붙으면(12도) 다시 뽑는 기준, slant 가로·세로로만 다니지 않게 하는 가장 작은 기울기
+    fly:{hurry:.5,name:'날아다니는 검',count:[2,4,6],interval:4,life:10,damage:[13,15,18],boost:1.15,speed:700,touch:14,edge:10,turn:.35,slant:.35,apart:.978,
+      wait:[[30,-22],[34,0],[20,-40],[27,21],[4,-50],[-13,-54]],effect:{}},
     pull:{name:'흡수 범위',range:[95,135,180],interval:25,support:true,effect:{}},
     boots:{name:'신속의 장화',speed:[12,24,36],dodge:.25,grace:.4,support:true,effect:{}},
     // 1초에 돌아오는 체력(최대 체력의 %)
@@ -79,7 +85,7 @@ const capacity=C.stress+2,R=C.raid,K=C.king,G=C.golem,U=C.ult,V=C.whirl;
 let king,raid,nextWave,finish,retryAt;
 let evolved,evolvedAt,picks,busyTime,breath,golemSpawned,giant,noticeTime,rumble,owned,charge,firstUse;
 const chest={x:0,y:0,active:false};
-const beam={wind:0,t:0,fade:0,hits:new Int32Array(capacity)};
+const beam={wind:0,t:0,fade:0,width:U.width,big:false,hits:new Int32Array(capacity)};
 const mobs=pool(capacity,(_,slot)=>({slot,x:0,y:0,hp:0,speed:0,id:0,kx:0,ky:0,k:0,lit:0,phase:0,type:"slime",state:"walk",timer:0,reload:0,ax:0,ay:0,spin:0,stun:0,guard:0,burn:0,tick:0,burnHit:0,slow:0,rate:1,push:0,marked:false}));
 const gems=pool(C.gems+2,()=>({x:0,y:0,v:0,age:0,vx:0,vy:0,speed:0}));
 const bits=pool(C.debris,()=>({x:0,y:0,vx:0,vy:0,t:0}));
@@ -93,7 +99,7 @@ const S=C.skills,ids=Object.keys(S).filter(id=>id!=='slash');
 const skills={},slots=[],damage={},offer=[],totals={wolf:0,archer:0,slime:0};
 const point=()=>({x:0,y:0,t:0,rank:0,angle:0});
 const arrows=pool(C.archer.cap,()=>({...point(),vx:0,vy:0}));
-const rushed={fire:0,ice:0,wave:0,bolt:0};
+const rushed={fire:0,ice:0,wave:0,bolt:0,fly:0};
 function power(id){return skills[id]-1-rushed[id]}
 function interval(id,r=skills[id]-1,n=rushed[id]){
   const a=S[id],base=id==='bolt'?a.interval[r]:a.interval??C.interval;
@@ -103,6 +109,7 @@ const spin={count:0,wide:0};
 let bladeSkill='slash',swingFrame='slash';
 const waves=pool(Math.max(...S.wave.count)*(1+Math.ceil(S.wave.range/S.wave.speed/S.wave.interval)),()=>({...point(),hits:new Int32Array(capacity)}));
 const bolts=pool(Math.max(...S.bolt.count)*(1+Math.max(...S.bolt.hops)),()=>({...point(),length:0}));
+const flyers=pool(Math.max(...S.fly.count),()=>({...point(),stage:'home',vx:0,vy:0,burst:false,fromX:0,fromY:0,sparkX:0,sparkY:0,spark:0,ids:new Int32Array(capacity),last:new Float64Array(capacity)}));
 const orbit=pool(Math.max(...S.spin.count,...V.count),point),targets=new Array(capacity);
 const item=()=>({x:0,y:0,speed:0,type:''}), items=pool(C.itemPool,item);
 let introduced,level,pending,choosing,won,unlock,na,nw,nl,ni,potions,lastPotion,magnetDropped,
@@ -246,6 +253,7 @@ function reset(){
   stats.slime=stats.wolf=stats.archer=0;
   for(const id in rushed)rushed[id]=0;
   spin.count=spin.wide=0;bladeSkill=swingFrame='slash';
+  volley.stage='home';volley.t=volley.n=0;flyers.forEach(q=>{q.stage='home';q.x=q.y=q.angle=q.spark=0;q.ids.fill(0)});
   for(const id of ids)skills[id]=damage[id]=0;
   slots.length=0;
   badges();$('choice').hidden=true;
@@ -864,6 +872,75 @@ function castBolt(r){
     }
   }
 }
+// 곧게 날다가 보이는 화면 끝에서 튕긴다. 기사가 움직이거나 화면을 돌려도 늘 화면 안에 있다.
+// 가진 검은 한 묶음: 함께 나가고(out), 함께 돌아오고(back), 모두 모이면 함께 쉰다(home).
+const volley={stage:'home',t:0,n:0};
+function flyTurn(q,a){
+  // 가로나 세로에 너무 가까운 방향은 비스듬하게 돌린다.
+  const k=S.fly.slant,x=Math.cos(a),y=Math.sin(a),c=Math.max(k,Math.abs(x)),d=Math.max(k,Math.abs(y)),n=Math.hypot(c,d);
+  q.vx=(x<0?-c:c)/n;q.vy=(y<0?-d:d)/n;q.angle=Math.atan2(q.vy,q.vx);q.fromX=q.x;q.fromY=q.y;
+}
+function recall(n){
+  volley.stage='back';
+  for(let i=0;i<n;i++){const q=flyers[i];if(q.stage==='out'){q.stage='back';q.fromX=q.x;q.fromY=q.y}}
+}
+// 방향은 검마다 따로 무작위. 이미 뽑은 검과 거의 겹칠 때만 다시 뽑는다.
+function launch(n){
+  const low=Math.atan(S.fly.slant)+.02;
+  volley.stage='out';volley.t=S.fly.life;volley.quick=false;
+  for(let i=0;i<n;i++){
+    const q=flyers[i];let angle;
+    for(let k=0;k<20;k++){
+      const u=Math.random()*4;
+      angle=Math.floor(u)*TAU/4+low+u%1*(TAU/4-low*2);
+      if(!flyers.some((o,j)=>j<i&&Math.cos(o.angle-angle)>S.fly.apart))break;
+    }
+    q.stage='out';q.rank=skills.fly-1;q.ids.fill(0);q.x=p.x;q.y=p.y-14;flyTurn(q,angle);
+  }
+  const q=flyers[0];q.sparkX=q.x;q.sparkY=q.y;q.spark=.3;q.burst=true;
+  sound.play('fly');
+}
+function fly(dt){
+  const a=S.fly,n=a.count[power('fly')],speed=a.speed;
+  // 자루 수가 바뀌면 모두 불러들였다가 쉬지 않고 새 자루까지 함께 내보낸다.
+  if(volley.n!==n){
+    for(let i=volley.n;i<n;i++){const q=flyers[i];q.stage='home';q.x=p.x;q.y=p.y;q.spark=0}
+    volley.n=n;volley.t=0;volley.quick=true;
+    if(volley.stage==='out')recall(n);
+  }
+  volley.t-=dt;
+  if(volley.stage==='out'&&volley.t<=1e-9)recall(n);
+  if(volley.stage==='back'&&flyers.every((q,i)=>i>=n||q.stage==='home')){
+    volley.stage='home';volley.t=volley.quick?0:interval('fly');
+  }
+  if(volley.stage==='home'&&volley.t<=1e-9)launch(n);
+  for(let i=0;i<n;i++){
+    const q=flyers[i];q.spark-=dt;
+    if(q.stage==='home'){
+      const [x,y]=a.wait[i],f=Math.min(1,dt*10);
+      q.x+=(p.x-look*x-q.x)*f;q.y+=(p.y+y-q.y)*f;continue;
+    }
+    if(q.stage==='back'){
+      const x=p.x-q.x,y=p.y-14-q.y,d=Math.hypot(x,y),step=dt*a.speed*1.3;
+      q.angle=Math.atan2(y,x);
+      if(d<=step+12){q.stage='home';continue}
+      q.x+=x/d*step;q.y+=y/d*step;continue;
+    }
+    q.x+=q.vx*speed*dt;q.y+=q.vy*speed*dt;
+    const w=W/2-a.edge,h=H/2-a.edge,x=q.x-p.x,y=q.y-p.y,sx=Math.abs(x)>w,sy=Math.abs(y)>h;
+    if(sx||sy){
+      if(sx){q.x=p.x+Math.sign(x)*w;q.vx=-Math.sign(x)*Math.abs(q.vx)}
+      if(sy){q.y=p.y+Math.sign(y)*h;q.vy=-Math.sign(y)*Math.abs(q.vy)}
+      const ox=Math.sign(q.vx),oy=Math.sign(q.vy);
+      flyTurn(q,Math.atan2(q.vy,q.vx)+(Math.random()-.5)*a.turn);
+      // 흔들린 뒤에도 화면 안쪽을 향한다.
+      if(sx)q.vx=ox*Math.abs(q.vx);
+      if(sy)q.vy=oy*Math.abs(q.vy);
+      q.angle=Math.atan2(q.vy,q.vx);
+      q.sparkX=q.x;q.sparkY=q.y;q.spark=.22;q.burst=false;sound.play('bounce');
+    }
+  }
+}
 function updateEffects(m,dt){
   if(m.slow>0)m.slow=m.slow<=dt+1e-9?0:m.slow-dt;
   if(m.burn>0){
@@ -888,6 +965,8 @@ function magic(dt){
       q.x=p.x+Math.cos(q.angle)*reach;q.y=p.y+Math.sin(q.angle)*reach;
     }
   }
+  const flying=skills.fly?S.fly.count[power('fly')]:0;
+  if(flying)fly(dt);
   if(w>=0&&(waveCD-=dt)<=1e-9){castWave(w);waveCD=interval('wave')}
   for(let j=0;j<nw;j++){
     const q=waves[j],d=Math.min(q.t,dt*v.speed);
@@ -910,6 +989,14 @@ function magic(dt){
       if(q.hits[m.slot]!==m.id&&(m.x-q.x)**2+(m.y-q.y)**2<=(v.radius[q.rank]+m.size)**2){
         strike(m,v.damage[q.rank],'wave');q.hits[m.slot]=m.id;
       }
+    }
+    for(let j=0;j<flying;j++){
+      const q=flyers[j];
+      if(q.stage==='home'||(m.x-q.x)**2+(m.y-q.y)**2>(S.fly.touch+m.size)**2)continue;
+      // 겹쳐 있는 동안은 한 번만. 떨어졌다가 다시 지나가면 또 맞는다.
+      const again=q.ids[m.slot]===m.id&&time-q.last[m.slot]<.12;
+      q.ids[m.slot]=m.id;q.last[m.slot]=time;
+      if(!again)strike(m,S.fly.damage[q.rank]*S.fly.boost**rushed.fly,'fly');
     }
   }
   for(let j=nw-1;j>=0;j--)if(waves[j].t<=0)remove(waves,j,--nw);
@@ -936,7 +1023,9 @@ function ult(){
   charge=0;firstUse=false;sound.play('charge');
   const q=beam;
   q.fade=0;q.wind=U.charge;q.x=p.x;q.y=p.y;q.hits.fill(0);
-  q.moon=bladeSkill+'Moon';q.wake=bladeSkill+'Wake';
+  // 폭은 쓰기 시작할 때 정하고, 도중에 화면을 돌려도 끝까지 그대로 쓴다.
+  q.width=U.width*Math.min(W,H)/C.width;
+  q.moon=bladeSkill+'Moon';q.wake=bladeSkill+'Wake';q.big=q.width>U.width*1.25;
   let best=-1;
   for(let i=0;i<U.angles;i++){
     const a=Math.PI*i/U.angles,c=Math.cos(a),s=Math.sin(a);
@@ -946,7 +1035,7 @@ function ult(){
     for(let j=0;j<count;j++){
       const m=mobs[j],x=m.x-p.x,y=m.y-p.y;
       if(m.state==='flee')continue;
-      if(Math.abs(x*s-y*c)<=U.width+m.size&&Math.abs(x*c+y*s)<=length+m.size)
+      if(Math.abs(x*s-y*c)<=q.width+m.size&&Math.abs(x*c+y*s)<=length+m.size)
         score+=m===king||m===giant?U.weight:1;
     }
     if(score>best){best=score;q.a=a;q.c=c;q.s=s;q.length=length}
@@ -961,7 +1050,7 @@ function sweep(dt){
   q.front=q.length*(1-2*q.t/U.flight);
   for(let i=0;i<count;i++){
     const m=mobs[i],x=m.x-q.x,y=m.y-q.y,d=x*q.c+y*q.s;
-    if(m.hp<=0||q.hits[m.slot]===m.id||d<from-m.size||d>q.front+m.size||Math.abs(x*q.s-y*q.c)>U.width+m.size)continue;
+    if(m.hp<=0||q.hits[m.slot]===m.id||d<from-m.size||d>q.front+m.size||Math.abs(x*q.s-y*q.c)>q.width+m.size)continue;
     q.hits[m.slot]=m.id;strike(m,U.damage,'ult');
   }
   if(!q.t){q.fade=U.trail;immune=Math.max(immune,U.after)}
@@ -1120,24 +1209,25 @@ function moonArt(colors,rank){
   });
 }
 // 필살기 초승달: 앞 끝이 오른쪽 가장자리, 위아래 끝이 실제 폭이다.
-function beamArt(colors,ice){
-  const [dark,mid,light]=colors;
-  return sprite(96,220,g=>{
+// half는 반폭. 큰 화면용은 늘이지 않고 같은 도트 크기로 크게 그린다.
+function beamArt(colors,ice,half){
+  const [dark,mid,light]=colors,z=half/110;
+  return sprite(Math.ceil(96*z),half*2,g=>{
     let seed=31;
     const rand=()=>(seed=seed*16807%2147483647)/2147483647;
-    for(let y=0;y<220;y++){
-      const t=(y+.5)/110-1,f=Math.sqrt(1-t*t),x=Math.round(8+87*f),w=Math.max(2,30*f**1.5);
+    for(let y=0;y<half*2;y++){
+      const t=(y+.5)/half-1,f=Math.sqrt(1-t*t),x=Math.round((8+87*f)*z),w=Math.max(2,30*z*f**1.5);
       // 뒤로 날리는 불길과 얼음 가시
-      const tail=ice?(y%14<8?(8-y%14)*4:0)*f:(8+rand()*34)*f;
+      const tail=(ice?(y%14<8?(8-y%14)*4:0)*f:(8+rand()*34)*f)*z;
       for(let k=0;k<tail;k+=2)rect(g,k<tail*.4?mid:dark,x-w-k,y,2,k<tail*.6?2:1);
       for(let j=0;j<w;j++){
         const v=j/w;
         rect(g,v<.08?dark:v<.18?mid:v<.27?light:v<.62?'white':v<.76?light:v<.9?mid:dark,x-j,y,1,1);
       }
     }
-    for(let i=0;i<70;i++){
-      const y=14+rand()*192,f=Math.sqrt(1-(y/110-1)**2),n=rand()<.7?1:2;
-      rect(g,[light,'white',mid][i%3],Math.round((8+87*f)*(.2+.55*rand())),Math.round(y),n,n);
+    for(let i=0;i<70*z*z;i++){
+      const y=(14+rand()*192)*z,f=Math.sqrt(1-(y/half-1)**2),n=rand()<.7?1:2;
+      rect(g,[light,'white',mid][i%3],Math.round((8+87*f)*z*(.2+.55*rand())),Math.round(y),n,n);
     }
   });
 }
@@ -1164,7 +1254,37 @@ function swordArt(colors,rank,element){
     }
   });
 }
+// 날아다니는 검: 도는 검(하늘빛)과 달리 분홍빛 테두리, 가는 날, 곧은 빛 꼬리.
+const rose=['#a3127f','#ff62cf','#ffd9f6'];
+function flySword(){
+  return sprite(40,72,g=>{
+    const [dark,mid,light]=rose;
+    poly(g,dark,20,0,27,12,25,48,15,48,13,12);
+    poly(g,mid,20,2,25,12,23.5,48,16.5,48,15,12);
+    poly(g,light,20,4,22.5,13,21.5,48,17,48,17,13);
+    poly(g,'white',20,5,20.5,13,20,46,18.5,46,18.5,13);
+    poly(g,'#5a2a08',6,45,34,45,31,53,9,53);poly(g,'#ffcf57',8,47,32,47,30,51,10,51);
+    rect(g,'#5a2a08',16.5,52,7,14);rect(g,'#c47bff',18,53,4,11);
+    oval(g,'#5a2a08',20,67,5,4.5);oval(g,'#ffcf57',20,67,3.2,2.8);
+  });
+}
 function prepareMagic(){
+  art.flySword=flySword();
+  art.flySpark=sprite(44,44,g=>{
+    g.translate(22,22);
+    for(let i=0;i<8;i++){
+      const n=i%2?12:20;
+      poly(g,rose[1],3,-3.5,n,0,3,3.5);poly(g,'#fff3c4',2,-1.5,n-4,0,2,1.5);g.rotate(TAU/8);
+    }
+    oval(g,'white',0,0,4,4);
+  });
+  art.flyTail=sprite(100,20,g=>{
+    for(let y=0;y<20;y++){
+      const t=1-Math.abs(y-9.5)/10,long=100*t**.6;
+      for(let k=0;k<long;k+=2){g.globalAlpha=(1-k/long)**.7;rect(g,k<long*.3&&t>.6?rose[2]:k<long*.7&&t>.3?rose[1]:rose[0],98-k,y,2,1)}
+    }
+    g.globalAlpha=1;
+  });
   for(const id of ['fire','ice','wave','bolt','spin']){
     frameKeys[id]=pool(C.maxRank,(_,r)=>id+r);
     art[id]=pool(C.maxRank,(_,r)=>{
@@ -1210,11 +1330,13 @@ art.glint=sprite(100,100,g=>{
   const l=g.createRadialGradient(50,50,0,50,50,50);
   l.addColorStop(0,'white');l.addColorStop(1,'#ffffff00');rect(g,l,0,0,100,100);
 });
+const bigMoon={half:Math.ceil(U.width*C.minHeight/C.width),kinds:['slash','fire','ice']},bigMoons=[];
 function prepareWhirls(){
-  for(const kind of ['slash','fire','ice']){
+  for(const kind of bigMoon.kinds){
     const colors=kind==='fire'?flame:kind==='ice'?frost:['#ac52ff','#ffae39','#fff385'];
     const [dark,mid,light]=colors;
-    art[kind+'Moon']=beamArt(colors,kind==='ice');
+    art[kind+'Moon']=beamArt(colors,kind==='ice',U.width);
+    bigMoons.push(beamArt(colors,kind==='ice',bigMoon.half));
     art[kind+'Wake']=sprite(128,110,g=>{
       let seed=77;
       const rand=()=>(seed=seed*16807%2147483647)/2147483647;
@@ -1431,12 +1553,19 @@ function buildAtlas(textures){
   sprites.sort((a,b)=>b.c.height-a.c.height).forEach(placeFrame);
   const atlas=textures.addCanvas('art',sheet);
   for(const f of frames)atlas.add(...f);
+  // 넓은 화면의 필살기 초승달은 커서 따로 한 장에 담는다.
+  const moonSheet=document.createElement('canvas'),{width,height}=bigMoons[0];
+  moonSheet.width=(width+4)*bigMoons.length;moonSheet.height=height;
+  bigMoons.forEach((c,i)=>moonSheet.getContext('2d').drawImage(c,i*(width+4),0));
+  const beams=textures.addCanvas('beams',moonSheet);
+  bigMoon.kinds.forEach((kind,i)=>beams.add(kind+'Moon',0,i*(width+4),0,width,height));
   textures.addImage('forest',images[1]);
   return frames;
 }
+let flySwords,flyTails,flySparks;
 let stars,sparks,burnLabels,lootIcons,aura,wind,spins,moons,zaps,lines,alerts,shots;
 let kingGuide,kingRing,kingFill,remnant;
-let vortex,halo,glint,moon,wake,box,guide,bar,health,warning,fill;
+let vortex,halo,glint,moon,wideMoon,wake,box,guide,bar,health,warning,fill;
 let ground,stones,slimes,arc,chips,foot,hero,blade,labels,ring,knob;
 const archSteps=['a_walk1','a_walk2','a_walk3','a_walk4'],giantSteps=['g_walk1','g_idle','g_walk2','g_idle'];
 const visibleMobs=[],byY=(a,b)=>a.y-b.y;
@@ -1458,6 +1587,9 @@ function create(){
   lootIcons=pool(items.length,()=>img('i_potion'));
   slimes=pairs(capacity,'shade','s_idle');
   spins=pool(orbit.length,()=>img('spin0'));
+  flyTails=pool(flyers.length,()=>img('flyTail').setOrigin(1,.5));
+  flySwords=pool(flyers.length,()=>img('flySword'));
+  flySparks=pool(flyers.length,()=>img('flySpark'));
   moons=pool(waves.length,()=>img('wave0'));
   zaps=pool(bolts.length,()=>img('bolt0').setOrigin(0,.5));
   wind=img('wind');
@@ -1467,6 +1599,7 @@ function create(){
   sparks=pool(capacity,()=>img('spark'));
   halo=img('fireVortex');glint=img('glint');
   wake=img('slashWake').setOrigin(1,.5);moon=img('slashMoon').setOrigin(1,.5);
+  wideMoon=this.add.image(0,0,'beams','slashMoon').setOrigin(1,.5).setVisible(false);
   bar=img('bar');health=img('health').setOrigin(0,.5);guide=img('guide');
   warning=img('warning');fill=img('fill');
   lines=pool(Math.round(C.stress*(C.archer.test+C.wolf.test)),()=>img('path').setOrigin(0,.5));
@@ -1542,13 +1675,25 @@ function drawMagic(flash){
     paint(spins[i],key,x,y).setRotation(ang+Math.PI/2).setScale((a.radius[spin.wide]+6)/60).setAlpha(flash?1:.78);
   }
   hideTail(spins,n);
+  const nf=skills.fly&&!over?S.fly.count[power('fly')]:0;
+  for(let i=0;i<nf;i++){
+    const q=flyers[i],home=q.stage==='home',z=.4+.04*(skills.fly-1);
+    paint(flySwords[i],'flySword',q.x,q.y+(home?2*Math.sin(time*4+i*2):0)).setScale(home?z*.8:z)
+      .setRotation(home?look*[1.1,1.55,.65,2,.15,-.25][i]:q.angle+Math.PI/2).setAlpha(home ? .8 :flash?1:.85);
+    flyTails[i].visible=!home;
+    if(!home)paint(flyTails[i],'flyTail',q.x,q.y).setRotation(q.angle)
+      .setDisplaySize(Math.max(8,Math.min(lowFx?50:110,Math.hypot(q.x-q.fromX,q.y-q.fromY))),20).setAlpha(.9);
+    flySparks[i].visible=q.spark>0;
+    if(q.spark>0)paint(flySparks[i],'flySpark',q.sparkX,q.sparkY).setScale(q.burst?4.2-q.spark*11:1.25-q.spark*2.5).setAlpha(Math.min(1,q.spark*8)*(q.burst ? .8 : 1));
+  }
+  hideTail(flySparks,nf);  hideTail(flySwords,nf);hideTail(flyTails,nf);
   const q=beam;
-  moon.visible=q.t>0;wake.visible=!lowFx&&!!(q.t||q.fade);
-  if(wake.visible||moon.visible){
+  moon.visible=q.t>0&&!q.big;wideMoon.visible=q.t>0&&q.big;wake.visible=!lowFx&&!!(q.t||q.fade);
+  if(wake.visible||q.t>0){
     const x=q.x+q.c*q.front,y=q.y+q.s*q.front;
-    if(wake.visible)paint(wake,q.wake,x,y).setRotation(q.a).setDisplaySize(Math.max(1,q.front+q.length),U.width*2)
+    if(wake.visible)paint(wake,q.wake,x,y).setRotation(q.a).setDisplaySize(Math.max(1,q.front+q.length),q.width*2)
       .setAlpha(.58*(q.t?1:q.fade/U.trail));
-    if(q.t)paint(moon,q.moon,x,y).setRotation(q.a).setDisplaySize(94,U.width*2).setAlpha(flash ? .82 :.61);
+    if(q.t)paint(q.big?wideMoon:moon,q.moon,x,y).setRotation(q.a).setDisplaySize(94*q.width/U.width,q.width*2).setAlpha(flash ? .82 :.61);
   }
   for(let i=0;i<nw;i++){
     const q=waves[i];
@@ -1962,6 +2107,10 @@ function prepareIcons(){
         }
         oval(g,'#ffd3dd',17,9,2.6,2);
         g.fillStyle='#b8ffd6';g.fillRect(36,8,2,8);g.fillRect(33,11,8,2);g.fillRect(6,16,2,6);g.fillRect(4,18,6,2);
+      }else if(id==='fly'){
+        g.strokeStyle=rose[1];g.lineWidth=3;g.lineCap='round';g.beginPath();g.arc(20,25,16,.7,4.2);g.stroke();
+        poly(g,rose[2],5,8,19,8,11,20);
+        g.translate(25,20);g.rotate(.75);g.drawImage(art.flySword,-13,-23,26,47);
       }else if(id==='bolt'){
         g.drawImage(art.bolt[2],0,4,44,36);
         poly(g,'#ffdc56',22,2,38,2,25,17,37,17,8,43,18,25,6,25);
@@ -2014,14 +2163,15 @@ function badges(){
 function describe(id,r,mode){
   const a=S[id];
   if(mode==='fast'){
+    if(id==='fly')return '쉬는 시간 '+interval(id).toFixed(1)+'초 → '+interval(id,r,rushed[id]+1).toFixed(1)+'초 · 피해 커짐';
     const before=interval(id),after=interval(id,r,rushed[id]+1);
     const show=(v,d)=>(Math.round((v+Number.EPSILON)*10**d)/10**d).toFixed(d);
     const d=show(before,1)===show(after,1)?2:1;
     return show(before,d)+'초마다 → '+show(after,d)+'초마다';
   }
   if(mode==='power'){
-    const k=power(id),list=a.count||a.range,unit=id==='wave'?'줄':id==='bolt'?'개':'';
-    return (id==='wave'?'검기 ':id==='bolt'?'벼락 ':'범위 ')+list[k]+unit+' → '+list[k+1]+unit;
+    const k=power(id),list=a.count||a.range,unit=id==='wave'?'줄':id==='bolt'?'개':id==='fly'?'자루':'';
+    return (id==='wave'?'검기 ':id==='bolt'?'벼락 ':id==='fly'?'검 ':'범위 ')+list[k]+unit+' → '+list[k+1]+unit;
   }
   switch(id){
     case 'spin':
@@ -2032,6 +2182,7 @@ function describe(id,r,mode){
     case 'ice':return '베기가 얼어요 · 맞은 적이 느려짐';
     case 'wave':return '초승달 검기가 적을 꿰뚫어요';
     case 'bolt':return '벼락에 맞은 적이 잠깐 멈춤';
+    case 'fly':return '화면 끝에서 튕기며 적을 꿰뚫어요';
     case 'pull':return '범위 '+(a.range[r-1]||C.magnet)+' → '+a.range[r]+(r===C.maxRank-1?' · 자동 자석':'');
     case 'ring':return '1초에 체력 '+(r?a.rate[r-1].toFixed(1)+'% → ':'')+a.rate[r].toFixed(1)+'% 회복';
     case 'boots':return '이동 속도 +'+a.speed[r]+'%'+(r===C.maxRank-1?' · 달릴 때 회피':'');
@@ -2277,7 +2428,7 @@ window.__sv=Object.freeze({
   peek(){
     const copy=(a,n)=>a.slice(0,n).map(q=>({...q}));
     return {raid,king:king&&{...king,remaining:finish||king.timer,landing:{x:king.ax,y:king.ay}},golem:giant&&{...giant},slam:giant?.state==='slam'?{x:giant.ax,y:giant.ay,r:G.radius,remaining:giant.timer}:null,
-      chest:chest.active?{...chest}:null,ult:{wind:beam.wind,flight:beam.t,angle:beam.a},
+      chest:chest.active?{...chest}:null,volley:{...volley},flyers:flyers.map(({x,y,stage,angle})=>({x,y,stage,angle})),ult:{wind:beam.wind,flight:beam.t,angle:beam.a,width:beam.width},
       enemies:copy(mobs,count),arrows:copy(arrows,na),crystals:copy(gems,ng),items:copy(items,ni)};
   },
   hurt(n){hurt(n);if(!hp)stop(true);hud()},
