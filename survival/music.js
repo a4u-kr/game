@@ -3,7 +3,7 @@
 // 이 파일을 못 받아도 게임은 소리 없이 그대로 된다.
 (()=>{
 // 스테이지마다 곡 하나. 새 스테이지는 여기에 한 줄, 아래 SONGS에 곡 하나를 더한다.
-const STAGES={forest:'adventure'};
+const STAGES={forest:'adventure',castle:'tension'};
 /* melody  한 칸이 한 마디. 음/길이(8분음표 수), -는 쉼. 한 마디의 합은 8.
    chords  마디마다 화음 하나. C/E 는 낮은 음이 E.
    scenes  같은 가락을 장면마다 다르게 연주하는 방법
@@ -24,6 +24,21 @@ const SONGS={
         drums:{k:['7..47...'],s:['..5...5.','..5...53'],h:['23232323']}},
       king:{bpm:100,level:.011,lead:[['brass',.25,0,.97],['brass',.17,-1,.97]],bass:['1---1-5-'],bassVol:.36,arp:['0.2.3.2.'],arpVol:.05,pad:.11,
         drums:{k:['8.....5.'],s:['....6...'],t:['......45','....4.56']}}
+    }
+  },
+  tension:{
+    name:'두근두근 긴장',swing:.5,
+    chords:'Am F Dm E Am Bb F E Dm Am Bb E',
+    melody:`A4/3 -/1 C5/1 B4/1 E4/2 | F4/3 A4/2 G4/1 F4/2 | D4/2 F4/1 A4/3 F4/2 | E4/3 G#4/1 B4/4
+      | C5/3 -/1 B4/1 A4/1 E4/2 | Bb4/3 F4/1 D4/2 F4/2 | A4/2 C5/3 A4/1 F4/2 | E4/2 F4/1 E4/2 D4/1 B3/2
+      | F4/1 A4/1 D5/4 C5/2 | E4/3 A4/1 C5/2 A4/2 | Bb4/2 D5/3 Bb4/1 F4/2 | G#4/3 E4/1 B4/2 G#4/2`,
+    scenes:{
+      calm:{bpm:98,level:.009,lead:[['hollow',.28,0,.85]],bass:['1..1..1.'],bassVol:.34,arp:['0...2...'],arpVol:.08,pad:.055,
+        drums:{k:['6.4.....'],h:['....2..2']}},
+      raid:{bpm:144,level:.0105,lead:[['pulse',.24,0,.7],['hollow',.13,-1,.7]],bass:['11118151'],bassVol:.31,arp:['0210321002103210'],arpVol:.08,pad:0,
+        drums:{k:['7.4.7.4.'],s:['..5...5.','..5..35.'],h:['.3.3.3.3']}},
+      king:{bpm:96,level:.011,lead:[['brass',.24,0,.97],['brass',.20,-1,.97]],bass:['1--11---'],bassVol:.38,arp:['0...3...'],arpVol:.05,pad:.12,
+        drums:{k:['8..5....'],s:['....5...'],t:['.....345','6....456']}}
     }
   }
 };
@@ -132,7 +147,7 @@ function* render(song,scene){
 
 // 스테이지 하나의 배경음. 게임은 화면을 그릴 때마다 update 만 부른다.
 function player(stage){
-  const song=SONGS[STAGES[stage]],bars=song.chords.split(' ').length,waves={},buffers={};
+  const song=SONGS[STAGES[stage]||STAGES.forest],bars=song.chords.split(' ').length,waves={},buffers={};
   let job=null,making='',ctx,gain,now=null,place=0,last='',level=-1;
   // ms 동안만 만들고 돌려준다. 지금 필요한 장면부터 만든다.
   function prepare(ms,want='calm'){

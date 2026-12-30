@@ -81,6 +81,10 @@ input{width:23px;height:23px;accent-color:#faca63}
 #ultimate{right:4%;bottom:72px;padding:4px;width:80px;height:80px;border-radius:50%;border-color:#694f32;background:conic-gradient(#ffdf70 var(--charge),#25344a 0)}
 #ultimate b{display:grid;place-content:center;border-radius:50%;height:100%;background:radial-gradient(#674386,#131835);font-size:14px}
 #ultArt{width:32px;height:32px;margin:auto}
+#ultLeft{height:32px;font-size:29px;line-height:32px;font-weight:1000;color:#fff;text-shadow:0 2px 3px #000,0 0 5px #000;font-variant-numeric:tabular-nums}
+#ultimate.ready #ultLeft,#ultimate:not(.ready) #ultArt{display:none}
+#ultName{font-style:normal}#ultimate.cross b{background:radial-gradient(#a8452f,#2b1235);font-size:13px}
+#notice.big{font-size:clamp(22px,7cqw,34px);font-weight:1000;color:#fff3b8;border-color:#ffdf70;box-shadow:0 0 22px #ffb84099}
 #ultimate.ready{border-color:#fff5ae;box-shadow:0 0 14px #ffbc40}
 #ultimate.pulse{animation:pulse .85s ease-in-out infinite alternate}
 #ultimate.preparing[hidden]{display:block!important;opacity:.01;pointer-events:none;--charge:100%}#notice.preparing[hidden],#burstTitle.preparing[hidden]{display:block!important;opacity:.01}
@@ -113,6 +117,7 @@ input{width:23px;height:23px;accent-color:#faca63}
 #kingHp{background:linear-gradient(#ff8252,#bd183d)}
 #kingBar:before,#kingBar:after{content:"";position:absolute;top:0;bottom:0;width:2px;background:#ffedac;z-index:1}
 #kingBar:before{left:33.333%}#kingBar:after{right:33.333%}
+#kingBar.half:before{left:50%;top:auto;height:5px}#kingBar.half:after{display:none}
 #kingBar span{z-index:2;text-shadow:0 1px 3px #000,1px 0 2px #000,-1px 0 2px #000}
 #kingBar:not([hidden])~#notice,#kingBar:not([hidden])~#burstTitle{top:max(147px,23%)}
 #kingBar.preparing[hidden],#veil.preparing[hidden]{display:grid!important;opacity:.01;pointer-events:none}
@@ -182,6 +187,10 @@ html:not(.test) #menu,html:not(.test) #tests,html:not(.test) #stats{display:none
 #startArt{width:min(92%,62dvh);max-width:380px;height:auto}
 #goal{margin:0;font-size:clamp(13px,4.6cqw,20px);line-height:1.5;background:rgba(8,20,37,.78);border:1px solid #ffeaca99;border-radius:22px;padding:6px 16px;color:#ffedac}
 #play{width:min(76%,290px);min-height:clamp(50px,9.5dvh,72px);font-size:clamp(20px,7cqw,30px);background:linear-gradient(#ffda76,#e79e35);color:#392416;text-shadow:0 1px #ffedab;border-color:#ffe192;box-shadow:inset 0 -3px #b2762c,0 4px #071221,0 0 22px #ffbc4066}
+#places{display:contents}
+@media(max-height:450px){#places:has(#playCastle:not([hidden])){display:flex;justify-content:center;gap:12px;width:100%}#places:has(#playCastle:not([hidden])) button{flex:0 1 230px;font-size:20px;min-height:46px}}
+#playCastle{width:min(76%,290px);min-height:clamp(46px,8.5dvh,64px);font-size:clamp(18px,6cqw,26px);background:linear-gradient(#8fa9c4,#4d6786);border-color:#cfe0f2;color:#fff;text-shadow:0 2px #1c2c40;box-shadow:inset 0 -3px #33485f,0 4px #071221}
+#more{margin-top:10px;width:100%;font-size:16px;min-height:46px}#more:disabled{opacity:.55}
 #how{margin:0;font-size:clamp(11px,3.7cqw,16px);line-height:1.5;color:#e4f2ee;text-shadow:0 1px 3px #000,0 0 4px #000}
 #how .touch{display:none}
 @media(pointer:coarse){#how .touch{display:inline}#how .keys{display:none}}
@@ -230,7 +239,7 @@ html:not(.test) #menu,html:not(.test) #tests,html:not(.test) #stats{display:none
 <div class="box" id="count"><time id="clock">0:00</time>처치 <span id="kills">0</span></div>
 <button id="pause" aria-label="멈춤">❚❚</button>
 </header><div id="badges"></div>
-<div id="kingBar" class="track" hidden><i id="kingHp"></i><span>거대 슬라임 킹</span></div>
+<div id="kingBar" class="track" hidden><i id="kingHp"></i><span id="kingName">거대 슬라임 킹</span></div>
 <div id="tip"><span>끌어서 이동 · WASD / 방향키 · 자동 베기</span></div>
 <footer><div id="stats"></div>
 <button id="speaker" aria-label="모든 소리" aria-pressed="true">
@@ -239,14 +248,14 @@ html:not(.test) #menu,html:not(.test) #tests,html:not(.test) #stats{display:none
 <path class="loud" d="M15 8Q19 12 15 16M18 4Q26 12 18 20"/>
 <path class="muted" d="M15 9L21 15M15 15L21 9"/></g></svg></button><button id="menu" aria-expanded="false">시험</button></footer>
 <div id="notice" hidden></div><div id="burstTitle" hidden></div>
-<button id="ultimate" hidden><span id="hint">눌러요!</span><b><canvas id="ultArt" width="64" height="64"></canvas>필살기</b></button>
-<div id="tests" class="box" hidden><button id="test" aria-pressed="false">적 300마리</button><button id="up">레벨업</button><button id="skip">시간 +30초</button><button id="fireTest">불꽃 진화</button><button id="iceTest">눈보라 진화</button><button id="rockTest">강한 몬스터</button><button id="ultTest">필살기</button><button id="raidTest">습격</button><button id="bossTest">보스</button></div>
+<button id="ultimate" hidden><span id="hint">눌러요!</span><b><canvas id="ultArt" width="64" height="64"></canvas><strong id="ultLeft"></strong><i id="ultName">필살기</i></b></button>
+<div id="tests" class="box" hidden><button id="test" aria-pressed="false">적 300마리</button><button id="up">레벨업</button><button id="skip">시간 +30초</button><button id="fireTest">불꽃 진화</button><button id="iceTest">눈보라 진화</button><button id="rockTest">강한 몬스터</button><button id="ultTest">필살기</button><button id="raidTest">습격</button><button id="bossTest">보스</button><button id="castleTest">성 열기</button></div>
 <section id="choice" role="dialog" aria-modal="true" aria-labelledby="levelTitle" hidden>
 <h1 id="levelTitle"></h1><div id="remaining"></div>
 </section>
 <section id="start" aria-labelledby="startTitle" hidden>
 <h1 id="startTitle">판타지 서바이벌</h1><canvas id="startArt" width="760" height="524" aria-hidden="true"></canvas>
-<p id="goal">5분을 버티고 슬라임 킹을 물리쳐요!</p><button id="play">시작</button>
+<p id="goal">5분을 버티고 슬라임 킹을 물리쳐요!</p><div id="places"><button id="play">시작</button><button id="playCastle" hidden>폐허가 된 성</button></div>
 <p id="how"><span class="touch">화면을 끌면 움직여요 · 공격은 저절로</span><span class="keys">방향키나 WASD로 움직여요 · 공격은 저절로</span></p>
 </section>
 <div id="veil" hidden><section id="panel" role="dialog" aria-modal="true" aria-labelledby="title">
@@ -255,13 +264,13 @@ html:not(.test) #menu,html:not(.test) #tests,html:not(.test) #stats{display:none
 <label>모든 소리<input type="checkbox" id="sound" checked></label>
 <label>배경음<input type="checkbox" id="music" checked></label>
 <label>번쩍임<input type="checkbox" id="flash"></label>
-</div><div id="result"></div><div id="summary"><span id="outcome"></span><div class="track" id="remainingHp"><i></i></div></div><button id="go"></button>
+</div><div id="result"></div><div id="summary"><span id="outcome"></span><div class="track" id="remainingHp"><i></i></div></div><button id="go"></button><button id="more" hidden></button>
 </section></div>
 </div></main>
 <!-- 고쳐서 다시 올릴 때는 아래 v= 숫자 네 개를 모두 새 숫자로 바꾼다 -->
-<script src="lib/phaser.min.js?v=2026122908" onerror="loadFail()"></script>
-<script src="art.js?v=2026122908" onerror="loadFail()"></script>
-<script src="game.js?v=2026122908" onerror="loadFail()"></script>
+<script src="lib/phaser.min.js?v=2026122912" onerror="loadFail()"></script>
+<script src="art.js?v=2026122912" onerror="loadFail()"></script>
+<script src="game.js?v=2026122912" onerror="loadFail()"></script>
 <!-- 배경음은 마지막에 받는다. 못 받아도 게임은 된다 -->
-<script src="music.js?v=2026122908"></script>
+<script src="music.js?v=2026122912"></script>
 </body></html>
