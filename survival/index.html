@@ -78,6 +78,16 @@ input{width:23px;height:23px;accent-color:#faca63}
 #tests,#ultimate,#notice,#burstTitle{position:absolute;z-index:2}
 #tests{bottom:64px;left:3%;display:grid;grid-template-columns:1fr 1fr;padding:5px;gap:4px;width:min(61%,220px)}
 #tests button{padding:0;font-size:12px}
+#feelOpen{grid-column:span 2}
+@media(max-height:450px){#tests{grid-template-columns:repeat(3,1fr);width:min(61%,262px)}}
+#feel{position:absolute;z-index:2;bottom:64px;left:3%;display:grid;grid-template-columns:1fr 1fr;padding:5px;gap:4px;width:min(61%,220px)}
+#feel button{padding:2px 0;min-height:40px;font-size:12px;line-height:1.25}
+#feel [data-feel]{border-color:#5b6878;color:#c3ccd6}
+#feel [data-feel] span,#feel [data-feel] b{display:block}
+#feel [data-feel] b{color:#9aa6b3}
+#feel [data-feel][aria-pressed=true]{border-color:#ffd45c;background:#4b3a14;color:#fff}
+#feel [data-feel][aria-pressed=true] b{color:#ffe27a}
+#feel .blocked[aria-pressed=true] b{color:#ffb0a0}
 #ultimate{right:4%;bottom:72px;padding:4px;width:80px;height:80px;border-radius:50%;border-color:#694f32;background:conic-gradient(#ffdf70 var(--charge),#25344a 0)}
 #ultimate b{display:grid;place-content:center;border-radius:50%;height:100%;background:radial-gradient(#674386,#131835);font-size:14px}
 #ultArt{width:32px;height:32px;margin:auto}
@@ -173,7 +183,7 @@ input{width:23px;height:23px;accent-color:#faca63}
  #veil:has(#options:not([hidden])){padding-top:76px}
 }}
 /* 시험 단추와 FPS: 주소 끝에 #test 를 붙였을 때만 보인다 */
-html:not(.test) #menu,html:not(.test) #tests,html:not(.test) #stats{display:none!important}
+html:not(.test) #menu,html:not(.test) #tests,html:not(.test) #feel,html:not(.test) #stats{display:none!important}
 *{-webkit-touch-callout:none}#loading{word-break:keep-all}
 #loading{position:fixed;inset:0;z-index:9;display:grid;place-content:center;justify-items:center;gap:18px;padding:24px;text-align:center;background:#0b1722fc;font-size:18px;line-height:1.6}
 #loading b{font-size:24px;color:#ffe296}
@@ -249,7 +259,8 @@ html:not(.test) #menu,html:not(.test) #tests,html:not(.test) #stats{display:none
 <path class="muted" d="M15 9L21 15M15 15L21 9"/></g></svg></button><button id="menu" aria-expanded="false">시험</button></footer>
 <div id="notice" hidden></div><div id="burstTitle" hidden></div>
 <button id="ultimate" hidden><span id="hint">눌러요!</span><b><canvas id="ultArt" width="64" height="64"></canvas><strong id="ultLeft"></strong><i id="ultName">필살기</i></b></button>
-<div id="tests" class="box" hidden><button id="test" aria-pressed="false">적 300마리</button><button id="up">레벨업</button><button id="skip">시간 +30초</button><button id="fireTest">불꽃 진화</button><button id="iceTest">눈보라 진화</button><button id="rockTest">강한 몬스터</button><button id="ultTest">필살기</button><button id="raidTest">습격</button><button id="bossTest">보스</button><button id="castleTest">성 열기</button></div>
+<div id="tests" class="box" hidden><button id="test" aria-pressed="false">적 300마리</button><button id="up">레벨업</button><button id="skip">시간 +30초</button><button id="fireTest">불꽃 진화</button><button id="iceTest">눈보라 진화</button><button id="rockTest">강한 몬스터</button><button id="ultTest">필살기</button><button id="raidTest">습격</button><button id="bossTest">보스</button><button id="castleTest">성 열기</button><button id="feelOpen">타격감 비교</button></div>
+<div id="feel" class="box" hidden><button data-feel="pitch"><span>소리 높낮이</span><b></b></button><button data-feel="spark"><span>불꽃과 고리</span><b></b></button><button data-feel="shake"><span>흔들림</span><b></b></button><button data-feel="stop"><span>멈추기</span><b></b></button><button id="feelAll">모두 끄기</button><button id="feelClose">닫기</button></div>
 <section id="choice" role="dialog" aria-modal="true" aria-labelledby="levelTitle" hidden>
 <h1 id="levelTitle"></h1><div id="remaining"></div>
 </section>
@@ -268,9 +279,9 @@ html:not(.test) #menu,html:not(.test) #tests,html:not(.test) #stats{display:none
 </section></div>
 </div></main>
 <!-- 고쳐서 다시 올릴 때는 아래 v= 숫자 네 개를 모두 새 숫자로 바꾼다 -->
-<script src="lib/phaser.min.js?v=2026122912" onerror="loadFail()"></script>
-<script src="art.js?v=2026122912" onerror="loadFail()"></script>
-<script src="game.js?v=2026122912" onerror="loadFail()"></script>
+<script src="lib/phaser.min.js?v=2026123006" onerror="loadFail()"></script>
+<script src="art.js?v=2026123006" onerror="loadFail()"></script>
+<script src="game.js?v=2026123006" onerror="loadFail()"></script>
 <!-- 배경음은 마지막에 받는다. 못 받아도 게임은 된다 -->
-<script src="music.js?v=2026122912"></script>
+<script src="music.js?v=2026123006"></script>
 </body></html>

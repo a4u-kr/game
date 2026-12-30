@@ -50,6 +50,20 @@ const CFG = {
   },
   // 배경음(music.js): 필살기·진화 때와 고르기·멈춤 때의 크기, 한 화면에 곡을 만드는 시간(1/1000초: 기다릴 때, 하는 중)
   music:{burst:.35,rest:.4,idle:8,busy:3},
+  // 타격감: 보이고 들리는 것만 바꾼다. 피해, 넉백, 쿨타임, 게임이 쓰는 무작위는 건드리지 않는다.
+  feel:{
+    on:{pitch:true,spark:true,shake:true,stop:true},   // 처음 상태
+    pitch:{hit:.1,kill:.14},                            // 소리 높낮이를 위아래로 바꾸는 폭
+    spark:{
+      limit:{normal:56,raid:30,low:12},                 // 한 화면에 나오는 불꽃과 고리 수: 평소, 습격, 느린 기기
+      strong:{star:[.3,.95,.2],motes:4,speed:120,life:.26},          // 치명타와 필살기. star: 처음 크기, 끝 크기, 초
+      kill:{ring:[.16,.44,.24],motes:3,busy:1,speed:80,life:.3},     // 처치. busy: 습격과 느린 기기의 조각 수
+      golem:{ring:[.4,2.1,.42],motes:12,speed:190,life:.5},
+      boss:{ring:[.5,3,.55],motes:18,speed:230,life:.7}
+    },
+    shake:{normal:[4.5,.2],hurt:[4,.18],golem:[5,.28],boss:[6,.4]},  // [처음 픽셀, 잦아드는 초]
+    stop:{ult:.07,golem:.08,boss:.1}                    // 멈추는 초: 필살기가 보스에게 맞을 때, 골렘 처치, 보스 마무리
+  },
   audio:{
     volume:2.2,rate:24000,limit:12,fade:.012,attack:.009,combo:.48,steps:7,pitch:1.045,
     seed:731,noiseMix:.28,echoStart:.32,echoVolume:.78,echoAttack:.05,ceiling:.84,curveSize:2049,
@@ -115,6 +129,12 @@ const bits=pool(C.debris,()=>({x:0,y:0,vx:0,vy:0,t:0}));
 const nums=pool(C.numbers,()=>({x:0,y:0,id:0,v:0,t:0,crit:false}));
 const embers=pool(C.burnNumbers,()=>({x:0,y:0,v:0,t:0}));
 let ne,effectsOn=true;
+const F=C.feel,feel={...F.on,stop:F.on.stop&&!reduced};
+// 효과만 쓰는 무작위. 게임의 Math.random 순서를 건드리지 않는다.
+let fxSeed=20261230,nfx=0,stillUntil=0;
+function wobble(n){fxSeed=(Math.imul(fxSeed,1664525)+1013904223)>>>0;return (fxSeed/2147483648-1)*n}
+const fxs=pool(F.spark.limit.normal+4,()=>({name:'',x:0,y:0,vx:0,vy:0,t:0,life:1,from:0,to:0,spin:0}));
+const tremor={t:0,life:1,size:0};
 const stats={slime:0,wolf:0,archer:0};
 const head=new Int32Array(4096),next=new Int32Array(capacity);
 const S=C.skills,ids=Object.keys(S).filter(id=>id!=='slash');
@@ -139,7 +159,7 @@ let introduced,level,pending,choosing,won,unlock,na,nw,nl,ni,potions,lastPotion,
     waveCD,boltCD,pullCD,heading,orbitAngle;
 // 파형과 부드러운 출력 제한 곡선은 처음 한 번만 만든다. 게임 난수와 독립이다.
 const sound=(()=>{
-  const a=C.audio,pcm={},buffers={},played={},lastAt={},live=new Set();
+  const a=C.audio,pcm={},buffers={},played={},lastAt={},rates={},live=new Set();
   let away=false;
   window.addEventListener('blur',()=>{away=true;quiet()});
   window.addEventListener('focus',()=>{away=false});
@@ -209,7 +229,8 @@ const sound=(()=>{
     if(name==='gem'){
       chain=elapsed<a.combo?Math.min(a.steps,chain+1):0;
       src.playbackRate.value=a.pitch**chain;
-    }
+    }else if(feel.pitch&&F.pitch[name])src.playbackRate.value=rates[name]=1+wobble(F.pitch[name]);
+    else if(F.pitch[name])rates[name]=1;
     src.connect(gain);gain.connect(output);
     src.onended=()=>{live.delete(v);src.disconnect();gain.disconnect()};
     src.start();live.add(v);peak=Math.max(peak,live.size);
@@ -222,7 +243,7 @@ const sound=(()=>{
   }
   $('sound').onchange=$('speaker').onclick=toggle;
   for(const event of ['pointerdown','pointerup','touchend','keydown'])window.addEventListener(event,unlockAudio,true);
-  return {play,quiet,get live(){return on&&output&&!away&&!document.hidden&&ctx.state==='running'?ctx:null},info:()=>({on,state:ctx?.state??'idle',voices:live.size,peak,played:{...played},dropped})};
+  return {play,quiet,get live(){return on&&output&&!away&&!document.hidden&&ctx.state==='running'?ctx:null},info:()=>({on,state:ctx?.state??'idle',voices:live.size,peak,played:{...played},rates:{...rates},dropped})};
 })();
 // 배경음은 music.js가 만들고 연주한다. 여기서는 지금 장면과 크기만 알려 준다.
 const music=(()=>{
@@ -252,6 +273,36 @@ const music=(()=>{
 })();
 function remove(a,i,end){const tmp=a[i];a[i]=a[end];a[end]=tmp}
 function jitter(n){return (Math.random()*2-1)*n}
+function fxCap(){return F.spark.limit[lowFx?'low':raid?'raid':'normal']}
+function addFx(name,x,y,[from,to,life],vx=0,vy=0,big=false){
+  if(nfx>=(big?fxs.length:fxCap())){if(!big)return;nfx--}
+  const q=fxs[nfx++];
+  q.name=name;q.x=x;q.y=y;q.from=from;q.to=to;q.life=life;q.vx=vx;q.vy=vy;q.t=0;q.spin=wobble(.5);
+}
+function burstFx(kind,x,y){
+  if(!feel.spark||!$('flash').checked)return;
+  const a=F.spark[kind],big=kind==='golem'||kind==='boss',strong=kind==='strong';
+  if(a.star)addFx('fxStar',x,y,a.star);
+  if(a.ring)addFx(big?'fxGold':'fxRing',x,y,a.ring,0,0,big);
+  const n=a.busy&&(lowFx||raid)?a.busy:a.motes,turn=wobble(Math.PI);
+  for(let i=0;i<n;i++){
+    const b=turn+TAU*i/n+wobble(.3),v=a.speed*(1+wobble(.25));
+    addFx(strong||big?'fxAmber':'fxPale',x,y,[big?.8:.5,.1,a.life],Math.cos(b)*v,Math.sin(b)*v,big&&!lowFx);
+  }
+}
+function moveFx(dt){
+  tremor.t=Math.max(0,tremor.t-dt);
+  for(let i=nfx-1;i>=0;i--)if((fxs[i].t+=dt)>=fxs[i].life)remove(fxs,i,--nfx);
+}
+function quake(kind){
+  const [size,life]=F.shake[kind];
+  if(size<tremor.size*tremor.t/tremor.life)return;
+  tremor.size=size;tremor.t=tremor.life=life;
+}
+// 드문 순간에만 게임 시간을 통째로 세운다. 끝나는 시각으로 정해 두어 무엇과 겹쳐도 저절로 풀린다.
+// 설정의 화면 흔들림을 끄면 멈추기도 하지 않는다.
+function hold(kind){if(feel.stop&&$('shake').checked)stillUntil=Math.max(stillUntil,performance.now()+F.stop[kind]*1000)}
+function shakeOnce(){rumble=C.shake;quake('normal')}
 function clamp(n,a,b){return Math.min(b,Math.max(a,n))}
 function clock(){return Math.floor(time/60)+':'+String(Math.floor(time)%60).padStart(2,'0')}
 function release(){
@@ -267,7 +318,7 @@ function reset(){
   $('result').replaceChildren();
   evolved='';evolvedAt=giant=null;golemSpawned=owned=chest.active=false;
   for(const m of mobs)if(m.type==='king'){delete m.stage;delete m.jumps}
-  stats.golem=totals.golem=damage.whirl=damage.ult=picks=busyTime=breath=noticeTime=rumble=charge=0;
+  stats.golem=totals.golem=damage.whirl=damage.ult=picks=busyTime=breath=noticeTime=rumble=charge=nfx=tremor.t=stillUntil=0;
   beam.wind=beam.t=beam.fade=beam.a=beam.front=0;beam.hits.fill(0);
   $('tests').hidden=true;$('menu').setAttribute('aria-expanded','false');
   introduced=false;level=1;pending=na=ne=nw=nl=ni=potions=waveCD=boltCD=heading=orbitAngle=0;
@@ -312,7 +363,7 @@ function stop(dead=false,victory=false){
     put('outcome',won?K.knight?'싸운 시간 '+duration+' · 다음 이야기는 준비 중이에요!':stage.boss+'과 싸운 시간 '+duration:king?stage.boss+' 체력 '+percent+'% 남음':stage.boss+'까지 '+duration);
     $('remainingHp').hidden=!king||won;
     $('remainingHp').firstElementChild.style.transform='scaleX('+percent/100+')';
-    busyTime=beam.wind=beam.t=beam.fade=noticeTime=rumble=0;
+    busyTime=beam.wind=beam.t=beam.fade=noticeTime=rumble=stillUntil=0;
     result.appendChild(resultList);
     for(const [key,row] of Object.entries(resultRows)){
       const id=key.endsWith('Whirl')?'spin':key;
@@ -603,7 +654,7 @@ function scatter(m,final){
     b.x=m.x;b.y=m.y+(final?0:m.size);b.vx=Math.cos(a)*v;b.vy=Math.sin(a)*v-K.toss;
     b.t=0;b.kind=i%3?'jelly':final?'i_bigGem':'dust';
   }
-  rumble=C.shake;
+  shakeOnce();
 }
 function splitKing(m){
   m.stage++;m.size=K.size*K.scale[m.stage];m.state='split';m.timer=K.split;m.jumps=0;
@@ -667,7 +718,7 @@ function moveCaptain(m,dt){
   }else if(m.state==='lineup'){next('dash',m.reach/K.charge.speed);sound.play('wave')}
   else if(m.state==='dash'){
     if(m.twice){m.twice=false;lineUp(m,K.charge.again)}
-    else{next('stuck',K.charge.stuck);sound.play('slam');rumble=C.shake}
+    else{next('stuck',K.charge.stuck);sound.play('slam');shakeOnce()}
   }else if(m.state==='windup'){
     const x=p.x-m.x,y=p.y-m.y;
     sound.play('burst');next('slash',K.sweep.show);
@@ -708,7 +759,7 @@ function hurt(n,attack=false){
     sound.play('dodge');immune=S.boots.grace;message('dodge');return;
   }
   if(stage.sting!==1)n=Math.round(n*stage.sting);
-  hp=Math.max(0,hp-n);immune=C.invincible;hit=C.softBorder;if(hp)sound.play('hurt');
+  hp=Math.max(0,hp-n);immune=C.invincible;hit=C.softBorder;quake('hurt');if(hp)sound.play('hurt');
 }
 function moveEnemy(m,x,y,d,dt){
   const w=C.wolf,a=C.archer;
@@ -903,12 +954,23 @@ function strike(m,base,id,x=0,y=0,r=skills[id]-1){
   if(m.hp<=0){
     if(m===king){m.hp=0;return}
     sound.play('kill');kills++;stats[m.type]++;clearEffects(m);drop(m);
-    if(m===giant){chest.active=true;chest.x=m.x;chest.y=m.y;giant=null}
-    else loot(m);
+    if(m===giant){
+      burstFx('golem',m.x,m.y);quake('golem');hold('golem');
+      chest.active=true;chest.x=m.x;chest.y=m.y;giant=null}
+    else{
+      if(crit||id==='ult')burstFx('strong',m.x,m.y-4);
+      burstFx('kill',m.x,m.y-4);loot(m);
+    }
     return;
   }
   if(dot)return;
   sound.play('hit');m.lit=C.white;
+  if(crit||id==='ult'){
+    // 큰 적은 기사 쪽 몸 가장자리에서 튄다.
+    const a=p.x-m.x,b=p.y-m.y,d=Math.hypot(a,b)||1,s=m.size>20?m.size*.6:0;
+    burstFx('strong',m.x+a/d*s,m.y-4+b/d*s);
+    if(m===king&&id==='ult')hold('ult');
+  }
   if(m===king&&(crit||id==='ult'))m.heavyUntil=time+K.heavy;
   if(m===giant&&(crit||id==='ult'))m.heavyUntil=time+.15;
   if(C[m.type].noDebuff||id==='ult')return;
@@ -1283,7 +1345,7 @@ function advanceClock(dt){
 function step(dt){
   if(paused||over||choosing||!Number.isFinite(dt)||dt<=0)return;
   dt=Math.min(dt,C.maxStep);
-  rumble=Math.max(0,rumble-dt);
+  rumble=Math.max(0,rumble-dt);moveFx(dt);
   if(finish){
     finish=Math.max(0,finish-dt);
     for(let i=nb-1;i>=0;i--)if((bits[i].t+=dt)>=K.win)remove(bits,i,--nb);
@@ -1293,7 +1355,7 @@ function step(dt){
   if(busyTime){
     const before=busyTime;
     busyTime-=dt;
-    if(before>C.evolution-C.gather&&busyTime<=C.evolution-C.gather)rumble=C.shake;
+    if(before>C.evolution-C.gather&&busyTime<=C.evolution-C.gather)shakeOnce();
     if(busyTime<=1e-9){
       busyTime=0;immune=Math.max(immune,C.grace);
       if(pending){deal();finishChoice()}
@@ -1303,7 +1365,7 @@ function step(dt){
   if(beam.wind){
     beam.wind-=dt;
     if(beam.wind<=1e-9){
-      sound.play('burst');beam.wind=0;beam.t=U.flight;beam.front=-beam.length;rumble=C.shake;
+      sound.play('burst');beam.wind=0;beam.t=U.flight;beam.front=-beam.length;shakeOnce();
     }
     return;
   }
@@ -1327,12 +1389,13 @@ function step(dt){
       kills++;stats.king++;finish=K.win;noticeTime=na=nw=nl=nb=nn=ne=0;
       giant=null;chest.active=false;beam.t=beam.fade=swing=0;ncalls=0;
       for(const type in totals)totals[type]=0;
-      count=0;m.state='defeat';
+      count=0;m.state='defeat';burstFx('boss',m.x,m.y);hold('boss');
       if(K.knight){
         // 인사가 잘 보이게 기사 옆으로 비켜 선다.
         const x=m.x-p.x;
         m.ay=m.x;m.ax=Math.abs(x)<K.apart&&Math.abs(m.y-p.y)<K.apart?p.x+(x<0?-1:1)*K.apart:m.x;
       }else scatter(m,true);
+      quake('boss');
       return;
     }
   }
@@ -1760,6 +1823,14 @@ function buildAtlas(textures){
   pack('foot',sprite(44,14,g=>oval(g,'#112432a8',22,7,22,7)));
   pack('lime',sprite(6,6,g=>rect(g,'#caff62',0,0,6,6)));
   pack('mint',sprite(6,6,g=>rect(g,'#65ffa6',0,0,6,6)));
+  // 타격 불꽃: 네 갈래 별, 작은 빛 조각, 얇은 고리
+  const gem=(g,c,n,a,b)=>{g.fillStyle=c;g.beginPath();for(let i=0;i<8;i++){const d=i%2?b:a,t=i*TAU/8;g.lineTo(n+Math.cos(t)*d,n+Math.sin(t)*d)}g.closePath();g.fill()};
+  pack('fxStar',sprite(56,56,g=>{gem(g,'#ff8a1f',28,27,7);gem(g,'#ffd34a',28,22,5.5);gem(g,'#fffdf0',28,14,4.5)}));
+  pack('fxAmber',sprite(18,18,g=>{gem(g,'#ff9d2e',9,8.5,4);gem(g,'#fff6bd',9,5.5,2.5)}));
+  pack('fxPale',sprite(18,18,g=>{gem(g,'#8fe9ff',9,8.5,4);gem(g,'#ffffff',9,6,2.8)}));
+  for(const [name,wide,core] of [['fxRing','#7fe3ff90','#ffffff'],['fxGold','#ffb43c90','#fff3b8']])pack(name,sprite(72,72,g=>{
+    for(const [c,w] of [[wide,8],[core,3]]){g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.arc(36,36,30,0,TAU);g.stroke()}
+  }));
   const r=C.stick+2;
   pack('ring',sprite(2*r,2*r,g=>{
     oval(g,'#10203855',r,r,C.stick,C.stick);g.strokeStyle='#fff9';g.lineWidth=2;g.stroke();
@@ -1985,7 +2056,7 @@ function drawJars(){
   }
 }
 let flySwords,flyTails,flySparks;
-let stars,sparks,burnLabels,lootIcons,aura,wind,spins,moons,zaps,lines,alerts,shots;
+let fxImages,stars,sparks,burnLabels,lootIcons,aura,wind,spins,moons,zaps,lines,alerts,shots;
 let kingGuide,kingRing,kingFill,remnant;
 let vortex,halo,glint,moon,wideMoon,wake,box,guide,bar,health,warning,fill;
 let ground,stones,slimes,arc,chips,foot,hero,blade,labels,ring,knob;
@@ -2019,6 +2090,7 @@ function create(){
   chips=pool(C.debris,(_,i)=>img(i%2?'lime':'mint').setOrigin(0));
   stars=pool(bolts.length,()=>img('star'));
   sparks=pool(capacity,()=>img('spark'));
+  fxImages=pool(fxs.length,()=>img('fxStar'));
   halo=img('fireVortex');glint=img('glint');
   wake=img('slashWake').setOrigin(1,.5);moon=img('slashMoon').setOrigin(1,.5);
   wideMoon=this.add.image(0,0,'beams','slashMoon').setOrigin(1,.5).setVisible(false);
@@ -2266,8 +2338,9 @@ function drawKnight(progress){
 const handShift=pose=>{const h=ART.frames['k_h'+pose];return h.ox+h.w/2-h.fist[0]};
 const handRise=pose=>{const h=ART.frames['k_h'+pose];return h.oy+h.h/2-h.fist[1]};
 function draw(){
-  const shake=$('shake').checked&&(rumble>0||hit>C.softBorder-C.shake)&&!paused&&!over&&!choosing;
-  const cx=p.x-(shake?jitter(C.shakePixels):0),cy=p.y-(shake?jitter(C.shakePixels):0);
+  const moved=!$('shake').checked||paused||over||choosing?0:feel.shake?tremor.size*tremor.t/tremor.life:
+    rumble>0||hit>C.softBorder-C.shake?C.shakePixels:0;
+  const cx=p.x-wobble(moved),cy=p.y-wobble(moved);
   camera.centerOn(cx,cy);
   const left=cx-W/2,top=cy-H/2;
   ground.setPosition(left-2,top-2).setTilePosition(((left-2)%tileSize)/ground.scaleX,((top-2)%tileSize)/ground.scaleY);
@@ -2388,6 +2461,12 @@ function draw(){
   }
   for(let i=nb;i<chips.length&&chips[i].visible;i++)chips[i].visible=false;
   hideTail(stars,ns);hideTail(sparks,nburn);
+  for(let i=0;i<nfx;i++){
+    const q=fxs[i],u=q.t/q.life,out=1-(1-u)**2;
+    paint(fxImages[i],q.name,q.x+q.vx*q.life*out,q.y+q.vy*q.life*out).setScale(q.from+(q.to-q.from)*out)
+      .setRotation(q.spin).setAlpha(Math.min(1,2.2*(1-u)));
+  }
+  hideTail(fxImages,nfx);
   danger();
   show(foot,p.x,p.y+15);
   drawKnight(progress);
@@ -2460,7 +2539,7 @@ function hud(){
   const flash=$('flash').checked;
   $('edge').classList.toggle('hit',flash&&hit>C.softBorder-C.border);
   $('edge').classList.toggle('soft',!flash&&hit>0);
-  const hide=!$('tests').hidden||owned||busyTime>0||time>C.tip||moving||stress||paused||over||choosing;
+  const hide=!$('tests').hidden||!$('feel').hidden||owned||busyTime>0||time>C.tip||moving||stress||paused||over||choosing;
   if($('tip').hidden!==hide)$('tip').hidden=hide;
   if(oldFps!==fps){oldFps=fps;put('stats',fps+' FPS')}
 }
@@ -2484,7 +2563,12 @@ function frame(){
   music.update();
   if(over&&$('go').disabled&&performance.now()>=retryAt)$('go').disabled=$('more').disabled=false;
   const now=performance.now(),dt=(now-last)/1000;last=now;
-  if(!paused&&!over&&!choosing){meter(now,dt);step(dt);hud()}
+  if(paused||over||choosing)stillUntil=0;
+  else{
+    meter(now,dt);
+    if(now<stillUntil)moveFx(Math.min(dt,C.maxStep));else step(dt);
+    hud();
+  }
   draw();
 }
 function resize(){
@@ -2832,7 +2916,31 @@ function jumpTest(target){
 }
 $('raidTest').onclick=()=>jumpTest(R);
 $('bossTest').onclick=()=>jumpTest(K);
+// 타격감 비교: 효과를 하나씩, 또는 한꺼번에 끄고 켠다. 끄면 모두 예전 느낌이다.
+let kept=null;
+const feelRows=[...document.querySelectorAll('[data-feel]')];
+function showFeel(){
+  for(const b of feelRows){
+    const id=b.dataset.feel,off=id==='spark'&&!$('flash').checked||(id==='shake'||id==='stop')&&!$('shake').checked;
+    b.setAttribute('aria-pressed',String(feel[id]));
+    b.classList.toggle('blocked',feel[id]&&off);
+    b.lastElementChild.textContent=feel[id]?off?'설정에서 꺼짐':'켜짐':'꺼짐';
+  }
+  $('feelAll').textContent=kept?'다시 켜기':'모두 끄기';
+}
+function setFeel(id,value){feel[id]=value;if(id==='stop'&&!value)stillUntil=0;if(id==='spark'&&!value)nfx=0;showFeel()}
+for(const b of feelRows)b.onclick=()=>{kept=null;setFeel(b.dataset.feel,!feel[b.dataset.feel]);b.blur()};
+$('feelAll').onclick=()=>{
+  const next=kept||{pitch:false,spark:false,shake:false,stop:false};
+  kept=kept?null:{...feel};
+  for(const id in next)setFeel(id,next[id]);
+  $('feelAll').blur();
+};
+$('feelOpen').onclick=()=>{$('tests').hidden=true;$('menu').setAttribute('aria-expanded','false');$('feel').hidden=false;showFeel()};
+$('feelClose').onclick=()=>{$('feel').hidden=true;$('feelClose').blur()};
+$('flash').addEventListener('change',showFeel);$('shake').addEventListener('change',()=>{if(!$('shake').checked)stillUntil=0;showFeel()});showFeel();
 $('menu').onclick=()=>{
+  $('feel').hidden=true;
   $('tests').hidden=!$('tests').hidden;
   $('menu').setAttribute('aria-expanded',String(!$('tests').hidden));$('menu').blur();
 };
@@ -2864,6 +2972,7 @@ window.__sv=Object.freeze({
   get evolved(){return evolved},get evolvedAt(){return evolvedAt&&{...evolvedAt}},get busy(){return busyTime>0},
   get gauge(){return charge/U.cap},get ultOwned(){return owned},get ultRank(){return ultRank},ult,giveUlt,golem,evolve,
   get stats(){return {...stats}},
+  get feel(){return {...feel}},setFeel,get fx(){return {n:nfx,cap:fxCap(),list:fxs.slice(0,nfx).map(q=>q.name),tremor:{...tremor},still:Math.max(0,stillUntil-performance.now())}},
   effects(value){
     if(typeof value==='boolean'){
       effectsOn=value;
