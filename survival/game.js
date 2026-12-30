@@ -18,7 +18,7 @@ const CFG = {
   // 2스테이지 보스. 모든 공격은 붉은 표시(wait)가 먼저 나온다.
   // charge 돌진: past 기사를 지나쳐 가는 거리, again 두 번째 돌진의 표시 시간, stuck 칼이 박혀 멈추는 시간
   // sweep 휘두르기: near 이 안에 있으면 고름 / call 부르기: count 병사 수, ring 기사 둘레의 거리 / limit 모두 합친 적의 수
-  captain:{at:300,hp:5600,growth:0,size:36,noDebuff:true,touch:10,ult:300,knight:true,
+  captain:{at:300,hp:6600,growth:0,size:36,noDebuff:true,touch:10,ult:300,knight:true,
     speed:52,enter:1.6,idle:.4,entry:170,flee:1.5,fleeSpeed:530,scale:[1],
     charge:{wait:1,again:.75,speed:560,past:110,min:300,max:520,damage:25,stuck:1},
     sweep:{wait:.95,near:165,radius:155,damage:25,show:.35,rest:.8},
@@ -34,8 +34,8 @@ const CFG = {
   pair:['fire','ice'], oneOfPair:true, burnNumbers:12,
   golem:{size:30,noDebuff:true,at:180,hp:700,growth:0,speed:44,touch:10,range:140,wait:.9,radius:85,damage:16,rest:1.1,interval:3.2,gem:15,open:28,rocks:18},
   notice:1.5, evolution:.9, gather:.4,
-  whirl:{name:{fire:'불꽃 회오리',ice:'눈보라 회오리'},count:[4,6,8],range:[94,107,120],scale:[1.2,1.5,1.8],radius:[16,20,24],
-    period:1.3,cycle:1.6,min:.7,max:1.25,damage:[17,17,18],gap:.35,effect:{push:8}},
+  whirl:{name:{fire:'불꽃 회오리',ice:'눈보라 회오리'},count:8,range:121,sway:11,size:44,radius:23,
+    period:1.3,cycle:1.6,damage:18,gap:.35,effect:{push:8}},
   // width는 세운 폰(짧은 쪽 420)의 검기 반폭. 넓은 화면에서는 화면 짧은 쪽에 맞춰 커진다
   // cap 쓰고 나서 다시 쓸 때까지의 시간(초). 게임 시간으로만 차고, 멈춤과 카드 고르기 때는 흐르지 않는다
   ult:{cap:40,charge:.25,flight:.5,after:.5,trail:.22,angles:16,weight:30,width:110,damage:150,
@@ -45,11 +45,36 @@ const CFG = {
   // jars 부서지는 항아리: cell 칸 하나의 크기, chance 칸에 있을 확률, reach 깨지는 거리, gems 크리스탈 수, potion 물약 확률, regrow 다시 놓이는 시간, clear 시작 자리 둘레에 비우는 거리
   stages:{
     forest:{name:'숲',tough:1,sting:1,ult:false,cross:false,king:'king',boss:'슬라임 킹',jars:null},
-    castle:{name:'폐허가 된 성',tough:1.4,sting:1.2,ult:true,cross:true,king:'captain',boss:'해골 기사단장',
+    castle:{name:'폐허가 된 성',tough:1.8,sting:1.2,ult:true,cross:true,king:'captain',boss:'해골 기사단장',
       jars:{cell:330,chance:.5,reach:60,gems:3,potion:.08,regrow:60,clear:120,shards:9,time:.5}}
   },
   // 배경음(music.js): 필살기·진화 때와 고르기·멈춤 때의 크기, 한 화면에 곡을 만드는 시간(1/1000초: 기다릴 때, 하는 중)
   music:{burst:.35,rest:.4,idle:8,busy:3},
+  // 반짝 카드: pick 몇 번째 레벨업에 꼭 한 장 나오는지. 나머지는 스킬마다 붙는 덤이다.
+  shiny:{
+    pick:4,skills:['spin','wave','fire','bolt','fly','ice','boots','ring'],
+    text:{spin:'진주빛 표창 두 개가 반대로 돌아요',wave:'끝까지 간 검기가 되돌아와요',fire:'적이 쓰러지면 불이 옆으로 옮아요',
+      bolt:'구름이 남아 한 번 더 내리쳐요',fly:'튕길 때 빛 칼날 세 개가 흩어져요',ice:'적이 쓰러지면 얼음꽃이 터져요',boots:'바람길이 적을 옆으로 밀어내요',ring:'빛 방패가 한 번 막아 줘요'},
+    // count 덤 검의 수, out 본래 검보다 바깥으로 나간 거리, period 한 바퀴 도는 초, radius 검의 반지름, ratio 본래 검 피해에 곱하는 몫, gap 같은 적을 다시 때리기까지
+    spin:{count:2,out:46,period:2.4,size:58,radius:30,ratio:.7,gap:.45},
+    // speed 되돌아올 때 빠르기 배수, life 되돌아오는 가장 긴 시간, limit 한 번에 떠 있는 검기 수
+    wave:{speed:1.25,life:2,limit:24},
+    // count 한 마리에서 옮겨붙는 수, range 옮겨붙는 거리, time 불씨가 날아가는 초, limit 한 번에 날아가는 불씨 수
+    fire:{count:2,range:95,time:.32,limit:24},
+    // wait 구름이 남아 있다가 치기까지, radius 덤 벼락이 맞는 둘레, ratio 본래 벼락 피해에 곱하는 몫, limit 한 번에 뜨는 구름 수
+    bolt:{wait:.7,radius:46,ratio:.7,limit:8},
+    // count 한 번 튕길 때 칼날 수, spread 벌어지는 각도(라디안), speed 빠르기, life 날아가는 초, touch 칼날의 반지름, ratio 본래 검 피해에 곱하는 몫, limit 한 번에 떠 있는 칼날 수
+    fly:{count:3,spread:.6,speed:430,life:.55,touch:10,ratio:.4,limit:30},
+    // radius 얼음꽃이 느리게 하는 둘레, life 꽃이 보이는 초, limit 한 번에 피는 꽃 수
+    ice:{radius:78,life:.55,limit:12},
+    // every 이만큼 달릴 때마다 바람 하나, life 남아 있는 초, radius 바람의 반지름, push 미는 거리, gap 같은 적을 다시 밀기까지, limit 한 번에 남는 바람 수
+    boots:{every:26,life:1.6,radius:17,push:24,gap:.5,limit:20},
+    // again 방패가 다시 뜰 때까지, grace 막은 뒤 다치지 않는 시간, show 깨지는 빛이 보이는 초
+    ring:{again:20,grace:.8,show:.4}
+  },
+  // 멀리 뜨는 보물상자: at 뜨는 때(첫째는 크리스탈과 물약, 둘째는 반짝이 꼭 있는 카드 고르기), stay 남아 있는 시간, fade 사라지기 전 옅어지는 시간,
+  // far 기사와의 거리, open 열리는 거리, safe 연 뒤 다치지 않는 시간, gems 크리스탈 개수, share 레벨업에 필요한 크리스탈의 몫
+  treasure:{at:[70,135],stay:35,fade:3,far:700,open:32,safe:1,gems:12,share:1},
   // 타격감: 보이고 들리는 것만 바꾼다. 피해, 넉백, 쿨타임, 게임이 쓰는 무작위는 건드리지 않는다.
   feel:{
     on:{pitch:true,spark:true,shake:true,stop:true},   // 처음 상태
@@ -87,7 +112,8 @@ const CFG = {
   },
   skills:{
     slash:{effect:{push:13}},
-    spin:{name:'회전 검',count:[2,4,6],range:[62,86,110],scale:[1,1.35,1.7],damage:[7,9,11],power:[0,3,6],period:2,gap:.45,radius:[12,16,20],effect:{push:[10,15,20],limit:130}},
+    // 회전 표창: 단계마다 개수, 도는 거리, 크기, 피해가 함께 커진다. size 보이는 크기, radius 맞는 반지름, whirl 1초에 스스로 도는 바퀴 수
+    spin:{name:'회전 표창',count:[2,4,6],range:[62,86,110],size:[34,39,44],damage:[7,10,14],period:2,whirl:2.6,gap:.45,radius:[18,20,23],effect:{push:[10,15,20],limit:130}},
     fire:{hurry:.75,name:'화염 베기',range:[116,130,145],damage:[11,12,13],effect:{burn:[2,3,4],life:[2,2.5,3],tick:.5}},
     ice:{hurry:.75,name:'빙결 베기',range:[116,130,145],damage:[10,12,13],effect:{speed:[.70,.58,.46],life:[1.2,1.6,2]}},
     wave:{hurry:.5,name:'검기',count:[1,3,5],spread:14,interval:1.5,aim:320,speed:360,range:400,damage:[7,8,9],radius:[22,27,32],effect:{}},
@@ -123,7 +149,7 @@ let king,raid,nextWave,finish,retryAt;
 let evolved,evolvedAt,picks,busyTime,breath,golemSpawned,giant,noticeTime,rumble,owned,charge,ultRank=1;
 const chest={x:0,y:0,active:false};
 const beam={wind:0,t:0,fade:0,width:U.width,big:false,hits:new Int32Array(capacity)};
-const mobs=pool(capacity,(_,slot)=>({slot,x:0,y:0,hp:0,speed:0,id:0,max:0,kx:0,ky:0,k:0,lit:0,phase:0,type:"slime",state:"walk",timer:0,reload:0,ax:0,ay:0,spin:0,stun:0,guard:0,burn:0,tick:0,burnHit:0,slow:0,rate:1,push:0,marked:false}));
+const mobs=pool(capacity,(_,slot)=>({slot,x:0,y:0,hp:0,speed:0,id:0,max:0,kx:0,ky:0,k:0,lit:0,phase:0,type:"slime",state:"walk",timer:0,reload:0,ax:0,ay:0,spin:0,outer:0,passed:false,chill:false,gust:0,stun:0,guard:0,burn:0,tick:0,burnHit:0,slow:0,rate:1,push:0,marked:false}));
 const gems=pool(C.gems+2,()=>({x:0,y:0,v:0,age:0,vx:0,vy:0,speed:0}));
 const bits=pool(C.debris,()=>({x:0,y:0,vx:0,vy:0,t:0}));
 const nums=pool(C.numbers,()=>({x:0,y:0,id:0,v:0,t:0,crit:false}));
@@ -148,12 +174,21 @@ function interval(id,r=skills[id]-1,n=rushed[id]){
   const a=S[id],base=id==='bolt'?a.interval[r]:a.interval??C.interval;
   return n?base*a.hurry**n:base;
 }
-const spin={count:0,wide:0};
 let bladeSkill='slash',swingFrame='slash';
-const waves=pool(Math.max(...S.wave.count)*(1+Math.ceil(S.wave.range/S.wave.speed/S.wave.interval)),()=>({...point(),hits:new Int32Array(capacity)}));
-const bolts=pool(Math.max(...S.bolt.count)*(1+Math.max(...S.bolt.hops)),()=>({...point(),length:0}));
+const waves=pool(C.shiny.wave.limit,()=>({...point(),back:0,hits:new Int32Array(capacity)}));
+const boltCap=Math.max(...S.bolt.count)*(1+Math.max(...S.bolt.hops)),bolts=pool(boltCap+C.shiny.bolt.limit,()=>({...point(),length:0}));
 const flyers=pool(Math.max(...S.fly.count),()=>({...point(),stage:'home',vx:0,vy:0,burst:false,fromX:0,fromY:0,sparkX:0,sparkY:0,spark:0,ids:new Int32Array(capacity),last:new Float64Array(capacity)}));
-const orbit=pool(Math.max(...S.spin.count,...V.count),point),targets=new Array(capacity);
+const orbit=pool(Math.max(...S.spin.count,V.count),point),targets=new Array(capacity);
+// 반짝: 고른 스킬은 shiny에, 지금 빛나는 카드는 glow에 적는다. 게임의 무작위 순서를 건드리지 않게 따로 뽑는다.
+const Y=C.shiny,shiny={},glow=[],outer=pool(Y.spin.count,point);
+const hops=pool(Y.fire.limit,()=>({x0:0,y0:0,x:0,y:0,t:0,slot:0,id:0,life:0,hit:0}));
+const clouds=pool(Y.bolt.limit,()=>({x:0,y:0,t:0,rank:0})),blades=pool(Y.fly.limit,()=>({x:0,y:0,vx:0,vy:0,t:0,angle:0,hit:0}));
+const blooms=pool(Y.ice.limit,()=>({x:0,y:0,t:0})),gusts=pool(Y.boots.limit,()=>({x:0,y:0,t:0,angle:0}));
+const T=C.treasure,treasure={x:0,y:0,t:0,kind:0,active:false,open:0};
+let ncloud=0,nblade=0,nbloom=0,ngust=0,ran=0,shield=0,broke=0,treasures=0,lucky=false,testPage=0,testBox=0;
+function calmShiny(){nhop=ncloud=nblade=nbloom=ngust=0;treasure.active=false;treasure.open=0}
+let gift=false,nhop=0,outerAngle=0,glowSeed=Date.now()%2147483646+1;
+function pickOne(list){glowSeed=glowSeed*16807%2147483647;return list[Math.floor(glowSeed/2147483647*list.length)]}
 const item=()=>({x:0,y:0,speed:0,type:''}), items=pool(C.itemPool,item);
 let introduced,level,pending,choosing,won,unlock,na,nw,nl,ni,potions,lastPotion,magnetDropped,
     waveCD,boltCD,pullCD,heading,orbitAngle;
@@ -327,9 +362,11 @@ function reset(){
   pullCD=S.pull.interval;damage.slash=damage.burn=0;
   stats.slime=stats.wolf=stats.archer=0;
   for(const id in rushed)rushed[id]=0;
-  spin.count=spin.wide=0;bladeSkill=swingFrame='slash';
+  bladeSkill=swingFrame='slash';
   volley.stage='home';volley.t=volley.n=0;flyers.forEach(q=>{q.stage='home';q.x=q.y=q.angle=q.spark=0;q.ids.fill(0)});
   for(const id of ids)skills[id]=damage[id]=0;
+  for(const id in shiny)delete shiny[id];
+  glow.length=outerAngle=ran=shield=broke=treasures=testPage=testBox=0;gift=lucky=false;calmShiny();
   slots.length=0;
   badges();$('choice').hidden=true;
   release();
@@ -368,7 +405,7 @@ function stop(dead=false,victory=false){
     for(const [key,row] of Object.entries(resultRows)){
       const id=key.endsWith('Whirl')?'spin':key;
       row.hidden=!skills[id]||id==='spin'&&key!==(evolved?evolved+'Whirl':'spin');
-      if(!row.hidden)row.lastChild.nodeValue=skillName(id);
+      if(!row.hidden)row.lastChild.nodeValue=skillName(id)+(shiny[id]?' ✦':'');
     }
   }
   const next=won&&stageId==='forest';
@@ -562,7 +599,7 @@ function spawn(type){
   m.phase=Math.random()*TAU;m.type=type;totals[type]++;
   clearEffects(m);
   m.shotUntil=m.heavyUntil=0;m.stepping=false;
-  m.id=++serial;m.lit=m.spin=m.timer=m.reload=m.ax=m.ay=0;
+  m.id=++serial;m.lit=m.spin=m.outer=m.gust=m.timer=m.reload=m.ax=m.ay=0;
   m.state='walk';m.marked=false;
 }
 function replenish(){
@@ -758,6 +795,10 @@ function hurt(n,attack=false){
   if(attack&&moving&&skills.boots===C.maxRank&&Math.random()<S.boots.dodge){
     sound.play('dodge');immune=S.boots.grace;message('dodge');return;
   }
+  // 빛 방패는 한 번을 통째로 막고, 얼마 뒤 다시 뜬다.
+  if(shiny.ring&&skills.ring&&shield<=0){
+    shield=Y.ring.again;broke=Y.ring.show;immune=Y.ring.grace;sound.play('dodge');message('blocked');return;
+  }
   if(stage.sting!==1)n=Math.round(n*stage.sting);
   hp=Math.max(0,hp-n);immune=C.invincible;hit=C.softBorder;quake('hurt');if(hp)sound.play('hurt');
 }
@@ -937,7 +978,124 @@ function attack(){
   }
 }
 function clearEffects(m){
-  m.k=m.kx=m.ky=m.push=m.stun=m.guard=m.burn=m.tick=m.burnHit=m.slow=0;m.rate=1;
+  m.k=m.kx=m.ky=m.push=m.stun=m.guard=m.burn=m.tick=m.burnHit=m.slow=0;m.rate=1;m.passed=m.chill=false;
+}
+// 불타던 적이 쓰러지면 가까운 적에게 불씨가 날아간다. 옮겨붙은 불(passed)은 다시 옮지 않는다.
+function passFire(m){
+  if(nhop>=hops.length)return;
+  const near=[];
+  for(let i=0;i<count;i++){
+    const o=mobs[i],d=(o.x-m.x)**2+(o.y-m.y)**2;
+    if(o===m||o.burn>0||C[o.type].noDebuff||o===king||!hittable(o)||d>Y.fire.range**2)continue;
+    if(hops.some((h,j)=>j<nhop&&h.slot===o.slot&&h.id===o.id))continue;
+    near.push([d,o]);
+  }
+  near.sort((a,b)=>a[0]-b[0]);
+  for(const [,o] of near.slice(0,Y.fire.count)){
+    if(nhop>=hops.length)return;
+    const h=hops[nhop++],e=S.fire.effect,r=skills.fire-1;
+    h.x0=h.x=m.x;h.y0=h.y=m.y;h.t=0;h.slot=o.slot;h.id=o.id;h.life=e.life[r];h.hit=e.burn[r];
+  }
+}
+function scatterBlades(from){
+  const a=Y.fly;
+  for(let i=0;i<a.count&&nblade<blades.length;i++){
+    const q=blades[nblade++];q.angle=from.angle+(i-(a.count-1)/2)*a.spread;q.x=from.x;q.y=from.y;
+    q.vx=Math.cos(q.angle)*a.speed;q.vy=Math.sin(q.angle)*a.speed;q.t=a.life;q.hit=S.fly.damage[from.rank]*S.fly.boost**rushed.fly*a.ratio;
+  }
+}
+// 얼음꽃에 느려진 적(chill)이 쓰러져도 꽃은 이어서 피지 않는다.
+function bloom(m){
+  if(nbloom>=blooms.length)return;
+  const q=blooms[nbloom++],e=S.ice.effect,r=skills.ice-1;q.x=m.x;q.y=m.y;q.t=0;
+  if(r<0)return;
+  for(let i=0;i<count;i++){
+    const o=mobs[i];
+    if(o===m||o.slow>0||C[o.type].noDebuff||o===king||!hittable(o)||(o.x-m.x)**2+(o.y-m.y)**2>(Y.ice.radius+o.size)**2)continue;
+    o.slow=e.life[r];o.rate=e.speed[r];o.chill=true;
+  }
+}
+function moveShiny(dt){
+  shield=Math.max(0,shield-dt);broke=Math.max(0,broke-dt);
+  for(let i=nbloom-1;i>=0;i--)if((blooms[i].t+=dt)>=Y.ice.life)remove(blooms,i,--nbloom);
+  for(let i=ncloud-1;i>=0;i--){
+    const q=clouds[i];if((q.t-=dt)>1e-9)continue;
+    // 덤 벼락은 구름 바로 아래만 치고 적을 멈추지 않는다.
+    if(nl<bolts.length){const z=bolts[nl++];z.x=q.x;z.y=q.y-58;z.angle=Math.PI/2;z.length=62;z.t=S.bolt.life;z.rank=q.rank}
+    sound.play('bolt');
+    for(let j=0;j<count;j++){
+      const m=mobs[j];
+      if(hittable(m)&&(m.x-q.x)**2+(m.y-q.y)**2<=(Y.bolt.radius+m.size)**2)strike(m,S.bolt.damage[q.rank]*Y.bolt.ratio,'bolt',0,0,-1);
+    }
+    remove(clouds,i,--ncloud);
+  }
+  for(let i=nblade-1;i>=0;i--){
+    const q=blades[i];q.x+=q.vx*dt;q.y+=q.vy*dt;q.t-=dt;
+    for(let j=0;j<count&&q.t>0;j++){
+      const m=mobs[j];
+      if(hittable(m)&&(m.x-q.x)**2+(m.y-q.y)**2<=(Y.fly.touch+m.size)**2){strike(m,q.hit,'fly');q.t=0}
+    }
+    if(q.t<=0)remove(blades,i,--nblade);
+  }
+  for(let i=ngust-1;i>=0;i--)if((gusts[i].t-=dt)<=0)remove(gusts,i,--ngust);
+  if(shiny.boots&&skills.boots&&moving){
+    ran+=C.speed*(1+S.boots.speed[skills.boots-1]/100)*dt;
+    if(ran>=Y.boots.every&&ngust<gusts.length){ran=0;const q=gusts[ngust++];q.x=p.x;q.y=p.y+10;q.t=Y.boots.life;q.angle=heading}
+  }
+  if(!ngust||!effectsOn)return;
+  for(let i=0;i<count;i++){
+    const m=mobs[i];
+    if(m.gust>time||m===king||C[m.type].noDebuff||!hittable(m)||m.state==='ready'||m.state==='dash')continue;
+    for(let j=0;j<ngust;j++){
+      const q=gusts[j],x=m.x-q.x,y=m.y-q.y;
+      if(x*x+y*y>(Y.boots.radius+m.size)**2)continue;
+      const c=Math.cos(q.angle),s=Math.sin(q.angle),side=y*c-x*s>=0?1:-1,push=Y.boots.push;
+      m.gust=time+Y.boots.gap;
+      if(!m.k||push>m.push){m.k=C.knock;m.push=push;m.kx=-s*side*push;m.ky=c*side*push}
+      break;
+    }
+  }
+}
+// 멀리 뜨는 보물상자. 네 방향 가운데 적이 가장 적은 쪽에 놓고, 게임의 무작위는 쓰지 않는다.
+function placeTreasure(kind){
+  let best=Infinity;
+  for(const [x,y] of [[1,0],[0,1],[-1,0],[0,-1]]){
+    let n=0;
+    for(let i=0;i<count;i++){const a=mobs[i].x-p.x,b=mobs[i].y-p.y;if(a*x+b*y>Math.abs(a*y-b*x))n++}
+    if(n<best){best=n;treasure.x=p.x+x*T.far;treasure.y=p.y+y*T.far}
+  }
+  treasure.kind=kind;treasure.t=T.stay;treasure.active=true;treasure.open=0;
+  announce('푸른 보물상자! 화살표를 따라가요');
+}
+function moveTreasure(dt){
+  treasure.open=Math.max(0,treasure.open-dt);
+  if(king||raid||stress){treasure.active=false;return}
+  if(treasures<T.at.length&&time>=T.at[treasures]){
+    if(time<T.at[treasures]+T.stay)placeTreasure(treasures);
+    treasures++;
+  }
+  if(!treasure.active)return;
+  if((treasure.t-=dt)<=0){treasure.active=false;return}
+  if((p.x-treasure.x)**2+(p.y-treasure.y)**2>T.open**2)return;
+  treasure.active=false;treasure.open=.4;immune=Math.max(immune,T.safe);sound.play('chest');
+  if(treasure.kind){lucky=true;return}
+  // 크리스탈 값을 나누어 담아 모두 더하면 레벨업 한 번만큼이 된다.
+  let left=Math.round(need*T.share);
+  for(let i=T.gems;i>0&&left>0;i--){const v=Math.ceil(left/i);toss(treasure.x,treasure.y,v,false);left-=v}
+  place(treasure,'potion');potions++;
+}
+function moveHops(dt){
+  if(!nhop)return;
+  for(let i=nhop-1;i>=0;i--){
+    const h=hops[i];let o=null;
+    for(let j=0;j<count;j++)if(mobs[j].slot===h.slot){if(mobs[j].id===h.id&&hittable(mobs[j]))o=mobs[j];break}
+    h.t+=dt;
+    if(o&&h.t<Y.fire.time){
+      const u=h.t/Y.fire.time;h.x=h.x0+(o.x-h.x0)*u;h.y=h.y0+(o.y-h.y0)*u-26*Math.sin(Math.PI*u);continue;
+    }
+    if(o&&!o.burn){o.burn=h.life;o.burnHit=h.hit;o.tick=S.fire.effect.tick;o.passed=true}
+    remove(hops,i,--nhop);
+  }
 }
 function strike(m,base,id,x=0,y=0,r=skills[id]-1){
   if(m.hp<=0||m.state==='flee'||m.state==='leap'&&id!=='ult')return;
@@ -953,6 +1111,8 @@ function strike(m,base,id,x=0,y=0,r=skills[id]-1){
   }else number(m,v,crit);
   if(m.hp<=0){
     if(m===king){m.hp=0;return}
+    if(shiny.fire&&effectsOn&&(id==='fire'||id==='whirl'&&evolved==='fire'||m.burn>0&&!m.passed))passFire(m);
+    if(shiny.ice&&effectsOn&&(id==='ice'||id==='whirl'&&evolved==='ice'||m.slow>0&&!m.chill))bloom(m);
     sound.play('kill');kills++;stats[m.type]++;clearEffects(m);drop(m);
     if(m===giant){
       burstFx('golem',m.x,m.y);quake('golem');hold('golem');
@@ -990,13 +1150,14 @@ function strike(m,base,id,x=0,y=0,r=skills[id]-1){
     }
   }
   if(!effectsOn)return;
-  if(e.stun&&!m.stun&&m.guard<=1e-9){
+  if(e.stun?.[r]&&!m.stun&&m.guard<=1e-9){
     m.state='walk';m.timer=m.reload=m.ax=m.ay=0;m.stun=e.stun[r];
   }else if(e.burn){
     if(!m.burn)m.tick=e.tick;
+    m.passed=false;
     m.burn=e.life[r];m.burnHit=e.burn[r];
   }else if(e.speed){
-    m.slow=e.life[r];m.rate=e.speed[r];
+    m.slow=e.life[r];m.rate=e.speed[r];m.chill=false;
   }
 }
 function clean(){
@@ -1098,7 +1259,8 @@ function castWave(rank){
     if(hittable(m)&&d<=best){best=d;dir=Math.atan2(y,x)}
   }
   for(let i=0;i<lines;i++){
-    const q=waves[nw++];q.rank=rank;q.x=p.x;q.y=p.y;q.t=a.range;q.hits.fill(0);
+    if(nw>=waves.length){const old=waves.findIndex(q=>q.back);if(old<0)break;remove(waves,old,--nw)}
+    const q=waves[nw++];q.back=0;q.rank=rank;q.x=p.x;q.y=p.y;q.t=a.range;q.hits.fill(0);
     q.angle=dir+(i-(lines-1)/2)*a.spread*Math.PI/180;
   }
 }
@@ -1121,6 +1283,7 @@ function castBolt(r){
   for(let i=0;i<size;i++){
     const k=i+Math.floor(Math.random()*(n-i));
     remove(targets,i,k);lightning(null,targets[i],r);
+    if(shiny.bolt&&ncloud<clouds.length){const q=clouds[ncloud++];q.x=targets[i].x;q.y=targets[i].y;q.t=Y.bolt.wait;q.rank=r}
   }
   const reach=Math.ceil((a.range+(king?K.size:0))/C.spacing)+1;
   for(let i=0;i<size;i++){
@@ -1205,6 +1368,7 @@ function fly(dt){
       if(sy)q.vy=oy*Math.abs(q.vy);
       q.angle=Math.atan2(q.vy,q.vx);
       q.sparkX=q.x;q.sparkY=q.y;q.spark=.22;q.burst=false;sound.play('bounce');
+      if(shiny.fly)scatterBlades(q);
     }
   }
 }
@@ -1223,7 +1387,7 @@ function magic(dt){
   const s=skills.spin-1,w=skills.wave-1,b=skills.bolt-1;
   const a=evolved?V:S.spin,v=S.wave;
   if(evolved)breath+=dt;
-  const blades=a.count[spin.count],reach=orbitRadius();
+  const blades=evolved?V.count:a.count[s],reach=orbitRadius(),hitSize=evolved?V.radius:a.radius[s],might=evolved?V.damage:a.damage[s];
   for(let j=nl-1;j>=0;j--)if((bolts[j].t-=dt)<=1e-9)remove(bolts,j,--nl);
   if(s>=0){
     orbitAngle+=TAU*dt/a.period;
@@ -1232,11 +1396,27 @@ function magic(dt){
       q.x=p.x+Math.cos(q.angle)*reach;q.y=p.y+Math.sin(q.angle)*reach;
     }
   }
+  const extra=s>=0&&shiny.spin?Y.spin.count:0;
+  if(extra){
+    outerAngle-=TAU*dt/Y.spin.period;
+    for(let j=0;j<extra;j++){
+      const q=outer[j];q.angle=outerAngle+TAU*j/extra;
+      q.x=p.x+Math.cos(q.angle)*(reach+Y.spin.out);q.y=p.y+Math.sin(q.angle)*(reach+Y.spin.out);
+    }
+  }
   const flying=skills.fly?S.fly.count[power('fly')]:0;
   if(flying)fly(dt);
   if(w>=0&&(waveCD-=dt)<=1e-9){castWave(w);waveCD=interval('wave')}
   for(let j=0;j<nw;j++){
-    const q=waves[j],d=Math.min(q.t,dt*v.speed);
+    const q=waves[j];
+    if(q.back){
+      // 되돌아오는 검기는 지금 기사가 있는 쪽으로 온다.
+      const x=p.x-q.x,y=p.y-q.y,far=Math.hypot(x,y),go=Math.min(far,dt*v.speed*Y.wave.speed);
+      q.angle=Math.atan2(y,x);q.x+=Math.cos(q.angle)*go;q.y+=Math.sin(q.angle)*go;
+      if(far-go<14||(q.back-=dt)<=1e-9)q.t=0;
+      continue;
+    }
+    const d=Math.min(q.t,dt*v.speed);
     q.x+=Math.cos(q.angle)*d;q.y+=Math.sin(q.angle)*d;q.t-=d;
   }
   // slot은 배열 순서가 바뀌어도 유지된다. 재등장한 적은 id로 구분한다.
@@ -1245,10 +1425,16 @@ function magic(dt){
     if(!hittable(m))continue;
     if(s>=0&&m.spin<=1e-9)for(let j=0;j<blades;j++){
       const q=orbit[j];
-      if((m.x-q.x)**2+(m.y-q.y)**2<=(a.radius[spin.wide]+m.size)**2){
-        if(evolved)strike(m,V.damage[spin.wide],'whirl');
-        else strike(m,a.damage[s]+a.power[spin.wide],'spin');
+      if((m.x-q.x)**2+(m.y-q.y)**2<=(hitSize+m.size)**2){
+        strike(m,might,evolved?'whirl':'spin');
         m.spin=a.gap;break;
+      }
+    }
+    if(extra&&m.outer<=time)for(let j=0;j<extra;j++){
+      const q=outer[j];
+      if((m.x-q.x)**2+(m.y-q.y)**2<=(Y.spin.radius+m.size)**2){
+        strike(m,might*Y.spin.ratio,evolved?'whirl':'spin');
+        m.outer=time+Y.spin.gap;break;
       }
     }
     for(let j=0;j<nw;j++){
@@ -1266,12 +1452,16 @@ function magic(dt){
       if(!again)strike(m,S.fly.damage[q.rank]*S.fly.boost**rushed.fly,'fly');
     }
   }
-  for(let j=nw-1;j>=0;j--)if(waves[j].t<=0)remove(waves,j,--nw);
+  for(let j=nw-1;j>=0;j--)if(waves[j].t<=0){
+    const q=waves[j];
+    if(shiny.wave&&!q.back){q.back=Y.wave.life;q.t=1;q.hits.fill(0)}
+    else remove(waves,j,--nw);
+  }
   if(b>=0&&(boltCD-=dt)<=1e-9){castBolt(b);boltCD=interval('bolt')}
 }
 function orbitRadius(){
-  if(!evolved)return S.spin.range[spin.wide];
-  return V.range[spin.wide]*(V.min+(V.max-V.min)*(.5-.5*Math.cos(TAU*breath/V.cycle)));
+  if(!evolved)return S.spin.range[Math.max(skills.spin-1,0)];
+  return V.range-V.sway*Math.cos(TAU*breath/V.cycle);
 }
 function announce(text){put('notice',text);noticeTime=C.notice;$('notice').classList.remove('big')}
 // 필살기 단계: 단추의 글과 그림도 함께 바꾼다.
@@ -1377,8 +1567,9 @@ function step(dt){
   for(let i=nb-1;i>=0;i--)if((bits[i].t+=dt)>=C.burst)remove(bits,i,--nb);
   for(let i=nn-1;i>=0;i--)if((nums[i].t+=dt)>=C.pop)remove(nums,i,--nn);
   for(let i=ne-1;i>=0;i--)if((embers[i].t+=dt)>=C.pop)remove(embers,i,--ne);
-  walk(dt);if(stage.jars)breakJars(dt);collect(dt);populate(dt);chase(dt);
+  walk(dt);if(stage.jars)breakJars(dt);collect(dt);moveTreasure(dt);populate(dt);chase(dt);
   for(let i=0;i<count;i++)updateEffects(mobs[i],dt);
+  moveHops(dt);moveShiny(dt);
   if(cooldown<=1e-9)attack();
   sweep(dt);magic(dt);clean();
   if(king){
@@ -1386,7 +1577,7 @@ function step(dt){
     if(m.state!=='split'&&m.stage<K.scale.length-1&&m.hp*K.scale.length<=K.hp*(K.scale.length-1-m.stage))splitKing(m);
     if(!m.hp){
       if(m.state==='split')return;
-      kills++;stats.king++;finish=K.win;noticeTime=na=nw=nl=nb=nn=ne=0;
+      kills++;stats.king++;finish=K.win;noticeTime=na=nw=nl=nb=nn=ne=broke=0;calmShiny();
       giant=null;chest.active=false;beam.t=beam.fade=swing=0;ncalls=0;
       for(const type in totals)totals[type]=0;
       count=0;m.state='defeat';burstFx('boss',m.x,m.y);hold('boss');
@@ -1576,12 +1767,11 @@ function prepareMagic(){
     }
     g.globalAlpha=1;
   });
-  for(const id of ['fire','ice','wave','bolt','spin']){
+  for(const id of ['fire','ice','wave','bolt']){
     frameKeys[id]=pool(C.maxRank,(_,r)=>id+r);
     art[id]=pool(C.maxRank,(_,r)=>{
       if(id==='ice'||id==='fire')return crescent(id,r,0);
       if(id==='wave')return moonArt(sky,r);
-      if(id==='spin')return swordArt(sky,r);
       return sprite(126,36,g=>{
         const trunk=[0,18,24,10,21,20,60,12,52,25,95,14,89,23,126,18];
         for(const [col,w] of [['#258dfc',8+r],['#ffdc25',5+r],['white',2+r*.5]]){
@@ -1594,9 +1784,9 @@ function prepareMagic(){
     });
   }
 }
-for(const id of ['dodge','fullText','potionText'])art[id]=sprite(98,32,g=>{
-  const text=id==='dodge'?'피했다!':'+'+(id==='fullText'?C.fullHeal:C.heal);
-  const w=id==='dodge'?94:62;
+for(const id of ['dodge','blocked','fullText','potionText'])art[id]=sprite(98,32,g=>{
+  const text=id==='dodge'?'피했다!':id==='blocked'?'막았다!':'+'+(id==='fullText'?C.fullHeal:C.heal);
+  const w=id==='dodge'||id==='blocked'?94:62;
   g.beginPath();g.roundRect(49-w/2,1,w,30,13);g.fillStyle='#081425b8';g.fill();
   g.strokeStyle='#ffeacaab';g.lineWidth=1;g.stroke();
   g.textAlign='center';g.font='900 19px system-ui';g.strokeStyle=ink;g.lineWidth=4;
@@ -1642,18 +1832,13 @@ function prepareWhirls(){
       for(let i=0;i<36;i++)rect(g,i%2?'white':light,rand()*96,8+rand()*92,2,1);
     });
     if(kind==='slash')continue;
-    art[kind+'Sword']=swordArt(colors,2,kind);
     art[kind+'Vortex']=sprite(128,128,g=>{
-      for(let j=0;j<5;j++)for(let pass=0;pass<2;pass++)for(let i=0;i<100;i++){
-        const a=j*TAU/5+i*.018,r=15+i*.46;
-        const x=Math.round(64+r*Math.cos(a)),y=Math.round(64+r*Math.sin(a));
-        if(pass){
-          rect(g,mid,x-1,y-1,3,3);
-          if(i%3===0)rect(g,light,x,y,2,2);
-          if(i%9===0)rect(g,'white',x+5,y-4,2,2);
-        }else{
-          const w=1+Math.floor(4*Math.sin(i*.0314));
-          rect(g,dark,x-w,y-w,w*2,w*2);
+      // 표창 안쪽을 도는 가는 빛줄기 다섯
+      g.translate(64,64);g.lineCap='round';
+      for(let i=0;i<5;i++){
+        g.rotate(TAU/5);
+        for(const [col,w,alpha] of [[dark,4.8,.4],[mid,2.2,.7],[light,.8,1]]){
+          g.globalAlpha=alpha;g.strokeStyle=col;g.lineWidth=w;g.beginPath();g.moveTo(9,0);g.quadraticCurveTo(48,3,43.5,39.5);g.stroke();
         }
       }
     });
@@ -1667,6 +1852,126 @@ function prepareWhirls(){
   }
 }
 // 그림에만 사용하는 고정 수열. 타격 판정의 부채꼴 안에서만 그린다.
+// 반짝 덤의 그림: 모두 진주빛으로 맞춘다.
+// 큰 그림 묶음이 꽉 차서 반짝 그림은 작은 장(glow)에 따로 담는다.
+const pearl=['#7a3cff','#c79bff','#ffe9ff'],glowArt={};
+function buildGlow(textures){
+  const sheet=document.createElement('canvas'),spots=[];sheet.width=sheet.height=1024;
+  const g=sheet.getContext('2d');let x=2,y=2,tall=0;
+  for(const [name,c] of Object.entries(glowArt).sort((a,b)=>b[1].height-a[1].height)){
+    if(x+c.width+2>sheet.width){x=2;y+=tall+4;tall=0}
+    if(y+c.height>sheet.height)throw Error('반짝 그림 공간 부족');
+    g.drawImage(c,x,y);spots.push([name,0,x,y,c.width,c.height]);x+=c.width+4;tall=Math.max(tall,c.height);
+  }
+  const atlas=textures.addCanvas('glow',sheet);for(const f of spots)atlas.add(...f);
+  return spots;
+}
+// 표창의 빛깔: 꼬리 셋(어두운, 가운데, 밝은), 날의 몸 셋, 날 끝
+const starLook={
+  sky:[['#1c6fe0','#59c8ff','#e2f8ff'],['#0d1424','#2b3650','#4d5f86'],'#dfe9f8'],
+  fire:[['#d63a08','#ff9a2b','#fff1b8'],['#3a0d05','#8a2b0e','#d9601c'],'#fff1b8'],
+  ice:[['#2458e0','#79e2ff','#f4feff'],['#0d3a72','#3d93d4','#a5ecff'],'#f4feff'],
+  pearl:[['#b468ff','#ffc4ee','#fff6d8'],['#4a2a78','#a487dc','#e6d6ff'],'#fff6d8']
+};
+const fade=(col,a)=>'rgba('+[1,3,5].map(i=>parseInt(col.slice(i,i+2),16)).join()+','+a+')';
+// 휘어진 날 넷과 금빛 고리, 날 끝의 바람 자국. 64칸 그림에서 표창 자체는 58칸이다.
+function starArt(kind,windy=true){
+  const [tail,body,edge]=starLook[kind];
+  return sprite(64,64,g=>{
+    const blade=()=>{g.beginPath();g.moveTo(-4.4,-2.5);g.quadraticCurveTo(-2.4,-8,-8.6,-13);g.quadraticCurveTo(-3.6,-15.5,-5.5,-30.5);g.quadraticCurveTo(7.6,-22,6,-8.6);g.quadraticCurveTo(2.4,-8.6,2.6,-3.4);g.closePath()};
+    const rim=()=>{g.beginPath();g.moveTo(-5.5,-30.5);g.quadraticCurveTo(7.6,-22,6,-8.6)};
+    g.lineJoin='round';g.translate(32,32);
+    g.save();g.shadowColor=tail[1];g.shadowBlur=8;
+    for(let i=0;i<4;i++){g.rotate(TAU/4);blade();g.fillStyle=g.strokeStyle=body[0];g.lineWidth=2.6;g.fill();g.stroke()}
+    g.restore();
+    for(let i=0;i<4;i++){
+      g.rotate(TAU/4);
+      const f=g.createLinearGradient(-8,-14,8,-14);f.addColorStop(0,body[2]);f.addColorStop(.55,body[1]);f.addColorStop(1,body[0]);
+      blade();g.fillStyle=f;g.fill();
+      rim();g.lineTo(3.6,-9);g.quadraticCurveTo(4,-19.5,-5.5,-30.5);g.fillStyle=edge;g.fill();
+      rim();g.lineWidth=1;g.strokeStyle='#fff';g.stroke();
+      g.beginPath();g.moveTo(-7.6,-13);g.quadraticCurveTo(-3,-16,-4.6,-27);g.lineWidth=.8;g.strokeStyle=body[2];g.stroke();
+    }
+    for(const [n,col] of [[6.6,'#3b2104'],[5.6,'#f0b434'],[4.2,'#fff0b0'],[3.4,'#3b2104'],[2.5,tail[1]],[1.3,'#fff']])oval(g,col,0,0,n,n);
+    if(!windy)return;
+    g.rotate(-.42);g.globalCompositeOperation='lighter';
+    const wind=g.createConicGradient(0,0,0);
+    for(let i=0;i<4;i++){wind.addColorStop(i/4,fade(tail[1],0));wind.addColorStop(i/4+.2,fade(tail[2],.75));wind.addColorStop(i/4+.21,fade(tail[1],0))}
+    g.strokeStyle=wind;
+    for(const [n,w] of [[30.6,1.6],[24.8,1]]){g.lineWidth=w;g.beginPath();g.arc(0,0,n,0,TAU);g.stroke()}
+  });
+}
+// 도는 길을 따라 옅어지는 빛 꼬리. 미리 한 장만 그려 두고 게임에서는 돌려 쓴다.
+// origin은 도는 가운데(기사)의 자리, head는 표창이 있는 각도
+const ribbons={};
+function ribbonArt(name,kind,radius,length,wide,dir){
+  const cols=starLook[kind][0],half=length/2,pad=2+wide/2;
+  const w=Math.ceil(2*(radius+pad)*Math.sin(half)+6),top=radius+pad,h=Math.ceil(top-(radius-pad)*Math.cos(half));
+  const head=-TAU/4+dir*half;
+  glowArt[name]=sprite(w,h,g=>{
+    g.translate(w/2,top);g.globalCompositeOperation='lighter';
+    const at=(u,far)=>{const b=head-dir*length*u;return [Math.cos(b)*far,Math.sin(b)*far]};
+    for(const [col,size,alpha] of [[cols[0],1,.55],[cols[1],.6,.55],['#ffffff',.2,.85]]){
+      const f=g.createConicGradient(-TAU/4-half,0,0),e=length/TAU;
+      for(let i=0;i<=8;i++){const u=i/8,k=dir>0?u:1-u;f.addColorStop(u*e,fade(col,alpha*k*k))}
+      f.addColorStop(e+.001,fade(col,0));g.fillStyle=f;g.beginPath();
+      for(const side of [1,-1])for(let i=0;i<=40;i++){
+        const u=side>0?i/40:1-i/40;g.lineTo(...at(u,radius+wide*size*.5*Math.sqrt(1-u)*side));
+      }
+      g.closePath();g.fill();
+    }
+    if(kind==='pearl')for(let i=0;i<7;i++){
+      const u=.12+i*.115,n=1.6*(1-u*.6);g.globalAlpha=.9*(1-u);oval(g,cols[2],...at(u,radius+Math.sin(i*5.1)*8),n,n);
+    }
+  });
+  ribbons[name]={radius,head,x:.5,y:top/h};
+}
+function prepareShiny(){
+  for(let r=0;r<C.maxRank;r++)glowArt['back'+r]=moonArt(pearl,r);
+  for(const kind in starLook)glowArt[kind+'Star']=starArt(kind);
+  S.spin.count.forEach((n,r)=>ribbonArt('skyTail'+r,'sky',S.spin.range[r],Math.min(1.15,TAU/n*.9),S.spin.size[r]*.42,1));
+  for(const kind of C.pair)ribbonArt(kind+'Tail',kind,V.range,TAU/V.count*.9,V.size*.42,1);
+  ribbonArt('pearlTail','pearl',S.spin.range[2]+Y.spin.out,1.7,26,-1);
+  glowArt.cloud=sprite(56,30,g=>{
+    for(const [col,d] of [['#6b4bc0',0],['#c9b0ff',1.5],['#f4eaff',4]])
+      for(const [x,y,n] of [[14,19,10],[27,13,12],[41,18,11]])oval(g,col,x,y-d*.5,n-d,n-d*1.1);
+    rect(g,'#c9b0ff',12,22,32,3);
+  });
+  glowArt.pearlBlade=sprite(30,12,g=>{poly(g,pearl[0],0,6,18,0,30,6,18,12);poly(g,pearl[1],4,6,18,2,28,6,18,10);poly(g,'white',10,6,19,4,27,6,19,8)});
+  glowArt.bloom=sprite(96,96,g=>{
+    g.translate(48,48);
+    for(let i=0;i<6;i++){
+      poly(g,'#3fa9ff',0,-47,10,-26,0,-3,-10,-26);poly(g,'#b5efff',0,-43,7,-26,0,-7,-7,-26);
+      line(g,'white',2,0,-8,0,-38);line(g,'white',1.5,-6,-31,0,-24,6,-31);g.rotate(TAU/6);
+    }
+    oval(g,'#f3e6ff',0,0,8,8);oval(g,'white',0,0,4,4);
+  });
+  glowArt.gust=sprite(44,34,g=>{
+    g.lineCap='round';
+    for(const [y,a,n] of [[6,.9,30],[17,1,40],[28,.9,30]]){
+      g.globalAlpha=a;g.lineWidth=5;g.strokeStyle='#49c9b8';g.beginPath();g.moveTo(3,y);g.quadraticCurveTo(n*.6,y-5,n,y);g.stroke();
+      g.lineWidth=2.4;g.strokeStyle='#efffff';g.stroke();
+    }
+  });
+  glowArt.bubble=sprite(80,80,g=>{
+    const l=g.createRadialGradient(40,40,20,40,40,38);
+    l.addColorStop(0,'#7dffc000');l.addColorStop(.75,'#7dffc048');l.addColorStop(1,'#8dffc4d8');oval(g,l,40,40,38,38);
+    g.lineWidth=2;g.strokeStyle='#e4fff0';g.beginPath();g.arc(40,40,37,0,TAU);g.stroke();
+    g.lineWidth=4;g.lineCap='round';g.strokeStyle='#ffffffd0';g.beginPath();g.arc(40,40,31,3.6,4.5);g.stroke();
+  });
+  // 푸른 상자: 골렘 상자의 금빛을 푸른빛으로 돌린다.
+  for(const [name,from] of [['blueChest','i_chest'],['blueOpen','i_open']]){
+    const f=ART.frames[from],c=glowArt[name]=document.createElement('canvas');c.width=f.w;c.height=f.h;
+    const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(images[0],f.x,f.y,f.w,f.h,0,0,f.w,f.h);
+    const data=g.getImageData(0,0,f.w,f.h),d=data.data;
+    for(let i=0;i<d.length;i+=4)if(d[i+3]){
+      const [a,s,v]=hsv(d[i],d[i+1],d[i+2]);
+      if(s>.15)[d[i],d[i+1],d[i+2]]=rgb(a>.09&&a<.2?.5:.61,a>.09&&a<.2?s*.7:Math.min(1,s*1.05),Math.min(1,v*1.12));
+    }
+    g.putImageData(data,0,0);
+  }
+  glowArt.blueGuide=sprite(36,32,g=>{poly(g,'#123a7a',1,1,35,16,1,31,8,16);poly(g,'#2fa4ff',6,6,30,16,6,26,12,16);poly(g,'#c4f3ff',6,6,30,16,12,16)});
+}
 function crescent(id,rank,k){
   const c=document.createElement('canvas');c.width=c.height=144;
   const g=c.getContext('2d'),ice=id==='ice',plain=id==='slash';
@@ -2056,7 +2361,7 @@ function drawJars(){
   }
 }
 let flySwords,flyTails,flySparks;
-let fxImages,stars,sparks,burnLabels,lootIcons,aura,wind,spins,moons,zaps,lines,alerts,shots;
+let backs,cloudImages,bladeImages,bloomImages,gustImages,bubble,blueBox,blueGuide,blueMark,tails,hopImages,fxImages,stars,sparks,burnLabels,lootIcons,aura,wind,spins,moons,zaps,lines,alerts,shots;
 let kingGuide,kingRing,kingFill,remnant;
 let vortex,halo,glint,moon,wideMoon,wake,box,guide,bar,health,warning,fill;
 let ground,stones,slimes,arc,chips,foot,hero,blade,labels,ring,knob;
@@ -2064,7 +2369,8 @@ const soldierSteps=['s_walk1','s_walk2','s_walk3','s_walk4'],archSteps=['a_walk1
 const visibleMobs=[],byY=(a,b)=>a.y-b.y;
 function create(){
   game=this.game;camera=this.cameras.main;
-  const frames=buildAtlas(this.textures);
+  const frames=buildAtlas(this.textures),spots=buildGlow(this.textures);
+  const lit=name=>this.add.image(0,0,'glow',name).setScale(.5).setVisible(false);
   const img=name=>this.add.image(0,0,'art',name).setScale(.5).setVisible(false);
   const scale=tileSize/images[1].width;
   ground=this.add.tileSprite(0,0,Math.ceil((C.maxWidth+4)/scale),Math.ceil((C.maxHeight+4)/scale),'forest').setScale(scale).setOrigin(0);
@@ -2078,18 +2384,22 @@ function create(){
     pool(n,()=>({shadow:img(shadow),body:img(body)}));
   stones=pairs(C.gems+1,'base','i_gem');
   lootIcons=pool(items.length,()=>img('i_potion'));
+  gustImages=pool(gusts.length,()=>lit('gust'));bloomImages=pool(blooms.length,()=>lit('bloom'));
   slimes=pairs(capacity,'shade','s_idle');
-  spins=pool(orbit.length,()=>img('spin0'));
+  tails=pool(orbit.length+outer.length,()=>lit('skyTail0').setBlendMode(Phaser.BlendModes.ADD));
+  spins=pool(orbit.length+outer.length,()=>lit('skyStar'));
+  cloudImages=pool(clouds.length,()=>lit('cloud'));bladeImages=pool(blades.length,()=>lit('pearlBlade'));
   flyTails=pool(flyers.length,()=>img('flyTail').setOrigin(1,.5));
   flySwords=pool(flyers.length,()=>img('flySword'));
   flySparks=pool(flyers.length,()=>img('flySpark'));
-  moons=pool(waves.length,()=>img('wave0'));
+  moons=pool(waves.length,()=>img('wave0'));backs=pool(waves.length,()=>lit('back0'));
   zaps=pool(bolts.length,()=>img('bolt0').setOrigin(0,.5));
   wind=img('wind');
   arc=img('slash');
   chips=pool(C.debris,(_,i)=>img(i%2?'lime':'mint').setOrigin(0));
-  stars=pool(bolts.length,()=>img('star'));
+  stars=pool(boltCap,()=>img('star'));
   sparks=pool(capacity,()=>img('spark'));
+  hopImages=pool(hops.length*3,()=>img('spark'));
   fxImages=pool(fxs.length,()=>img('fxStar'));
   halo=img('fireVortex');glint=img('glint');
   wake=img('slashWake').setOrigin(1,.5);moon=img('slashMoon').setOrigin(1,.5);
@@ -2102,7 +2412,7 @@ function create(){
   foot=img('foot');bladeBack=img('k_sword').setOrigin(.5,.76);lower=img(legs[0]);hero=img('k_idle1');
   blade=img('k_sword').setOrigin(.5,.76);hand=img('k_hc1');
   warm=img('fireLight').setBlendMode(Phaser.BlendModes.ADD);
-  box=img('i_chest');
+  bubble=lit('bubble');box=img('i_chest');blueBox=lit('blueChest');blueGuide=lit('blueGuide');blueMark=lit('blueChest');
   burnLabels=pool(embers.length,()=>img(burnKeys[0]));
   labels=pool(C.numbers,()=>pool(6,()=>img(digits[0])));
   kingGuide=img('guide');kingRing=img('warning');kingFill=img('fill');
@@ -2111,7 +2421,7 @@ function create(){
   resize();new ResizeObserver(resize).observe(main);
   window.addEventListener('resize',resize);
   // 첫 화면에서 모든 칸을 실제로 그린 다음 준비용 그림만 치운다.
-  const preview=frames.map(([name],i)=>img(name).setDisplaySize(3,3).setAlpha(.01)
+  const preview=[...frames.map(([name])=>img(name)),...spots.map(([name])=>lit(name))].map((image,i)=>image.setDisplaySize(3,3).setAlpha(.01)
     .setPosition(p.x+i%24*4,p.y+Math.floor(i/24)*4).setVisible(true));
   this.game.events.once(Phaser.Core.Events.POST_RENDER,()=>{
     for(const image of preview)image.destroy();
@@ -2149,26 +2459,31 @@ function paint(img,name,x,y){
   return show(img,x,y);
 }
 function drawMagic(flash){
-  const s=skills.spin-1,a=evolved?V:S.spin,n=s<0||over||finish&&K.knight?0:a.count[spin.count];
+  const s=skills.spin-1,a=evolved?V:S.spin,n=s<0||over||finish&&K.knight?0:evolved?V.count:a.count[s];
   const t=C.evolution-busyTime,burst=busyTime&&t>=C.gather;
   const u=clamp((t-C.gather)/(C.evolution-C.gather),0,1);
   const radius=orbitRadius()*(busyTime?burst?1-(1-u)**3:1-t/C.gather:1);
   const phase=orbitAngle+(busyTime?t*9:0);
   vortex.visible=!!(n&&evolved&&!busyTime&&!lowFx);
   if(vortex.visible)paint(vortex,evolved==='fire'?'fireVortex':'iceVortex',p.x,p.y)
-    .setRotation(-phase).setDisplaySize(radius*2,radius*2).setAlpha(.46);
+    .setRotation(-phase).setDisplaySize(radius*2,radius*2).setAlpha(.7);
   halo.visible=!!burst;
   if(burst)paint(halo,evolved==='fire'?'fireRing':'iceRing',p.x,p.y)
     .setRotation(phase).setDisplaySize(2*radius,2*radius).setAlpha(1-u*u);
   glint.visible=!!(flash&&(beam.wind||burst&&u<.5));
   if(glint.visible)show(glint,p.x,p.y-(beam.wind?42:0)).setScale(beam.wind ? .56 :2.2)
     .setAlpha(beam.wind?1-beam.wind/U.charge:1-2*u);
-  for(let i=0;i<n;i++){
-    const ang=phase+TAU*i/n,x=p.x+Math.cos(ang)*radius,y=p.y+Math.sin(ang)*radius;
-    const key=evolved?(evolved==='fire'?'fireSword':'iceSword'):frameKeys.spin[s];
-    paint(spins[i],key,x,y).setRotation(ang+Math.PI/2).setScale((a.radius[spin.wide]+6)/60).setAlpha(flash?1:.78);
+  // 표창은 제자리에서 빠르게 돌며 기사 둘레를 돈다. 꼬리를 먼저 모두 깔고 표창을 그 위에 그린다.
+  const own=(orbitAngle*S.spin.period+(busyTime?t:0)*TAU)*S.spin.whirl*(evolved?V.period/S.spin.period:1);
+  const kind=evolved||'sky',far=radius+Y.spin.out,no=n&&shiny.spin?outer.length:0;
+  for(let i=0;i<n+no;i++){
+    const lit=i>=n,ang=lit?outerAngle+TAU*(i-n)/no:phase+TAU*i/n,reach=lit?far:radius;
+    const name=lit?'pearlTail':evolved?kind+'Tail':'skyTail'+s,q=ribbons[name],size=lit?Y.spin.size:evolved?V.size:a.size[s];
+    paint(tails[i],name,p.x,p.y).setOrigin(q.x,q.y).setRotation(ang-q.head).setScale(.5*reach/q.radius).setAlpha(flash?1:.7);
+    paint(spins[i],lit?'pearlStar':kind+'Star',p.x+Math.cos(ang)*reach,p.y+Math.sin(ang)*reach)
+      .setRotation(lit?-own:own).setScale(size/116,(lit?-1:1)*size/116).setAlpha(flash?1:.85);
   }
-  hideTail(spins,n);
+  hideTail(tails,n+no);hideTail(spins,n+no);
   const nf=skills.fly&&!over?S.fly.count[power('fly')]:0;
   for(let i=0;i<nf;i++){
     const q=flyers[i],home=q.stage==='home',z=.4+.04*(skills.fly-1);
@@ -2198,10 +2513,27 @@ function drawMagic(flash){
       .setDisplaySize(94*q.width/U.width,q.width*2).setAlpha(flash ? .82 :.61);
   }
   for(let i=0;i<nw;i++){
-    const q=waves[i];
-    paint(moons[i],frameKeys.wave[q.rank],q.x,q.y).setRotation(q.angle).setScale(.5).setAlpha(.92);
+    const q=waves[i],home=!!q.back,moon=home?backs[i]:moons[i];(home?moons:backs)[i].visible=false;
+    paint(moon,home?'back'+q.rank:frameKeys.wave[q.rank],q.x,q.y).setRotation(q.angle).setScale(.5).setAlpha(.92);
   }
-  hideTail(moons,nw);
+  for(let i=nw;i<waves.length;i++)moons[i].visible=backs[i].visible=false;
+  for(let i=0;i<ncloud;i++){const q=clouds[i];show(cloudImages[i],q.x,q.y-62+Math.sin(time*6+i)*1.5).setScale(.5).setAlpha(Math.min(.95,(Y.bolt.wait-q.t)*8+.2))}
+  hideTail(cloudImages,ncloud);
+  for(let i=0;i<nblade;i++){const q=blades[i];show(bladeImages[i],q.x,q.y).setScale(1).setRotation(q.angle).setAlpha(Math.min(1,q.t*6))}
+  hideTail(bladeImages,nblade);
+  for(let i=0;i<nbloom;i++){
+    const q=blooms[i],u=q.t/Y.ice.life,d=2*Y.ice.radius*(.35+.65*(1-(1-u)**3));
+    show(bloomImages[i],q.x,q.y).setDisplaySize(d,d).setRotation(u*.4).setAlpha((flash?.6:.4)*Math.min(1,2*(1-u)));
+  }
+  hideTail(bloomImages,nbloom);
+  for(let i=0;i<ngust;i++){const q=gusts[i];show(gustImages[i],q.x,q.y).setRotation(q.angle).setAlpha(.55*Math.min(1,q.t/Y.boots.life*1.6))}
+  hideTail(gustImages,ngust);
+  const guarded=shiny.ring&&skills.ring&&shield<=0&&!over&&!finish;
+  bubble.visible=!!(guarded||broke>0);
+  if(bubble.visible){
+    const u=broke>0?1-broke/Y.ring.show:0;
+    show(bubble,p.x,p.y-10).setDisplaySize(74+u*56,74+u*56).setAlpha(broke>0?.9*(1-u):.8);
+  }
   for(let i=0;i<nl;i++){
     const q=bolts[i];
     paint(zaps[i],frameKeys.bolt[q.rank],q.x,q.y).setRotation(q.angle)
@@ -2235,6 +2567,16 @@ function danger(){
     const f=Math.min((W/2-25)/Math.abs(x),(H/2-(y<0?165:92))/Math.abs(y));
     show(guide,p.x+x*f,p.y+y*f).setRotation(Math.atan2(y,x));
   }
+  const far=treasure.active&&!inside(treasure);
+  blueGuide.visible=blueMark.visible=far;
+  if(far){
+    const x=treasure.x-p.x,y=treasure.y-p.y,f=Math.min((W/2-25)/Math.abs(x),(H/2-(y<0?165:92))/Math.abs(y)),a=Math.atan2(y,x),fade=Math.min(1,treasure.t/T.fade);
+    show(blueGuide,p.x+x*f,p.y+y*f).setRotation(a).setScale(.65).setAlpha(fade);
+    show(blueMark,p.x+x*f-Math.cos(a)*30,p.y+y*f-Math.sin(a)*30).setScale(.24).setAlpha(fade);
+  }
+  blueBox.visible=treasure.active||treasure.open>0;
+  if(blueBox.visible)paint(blueBox,treasure.active?'blueChest':'blueOpen',treasure.x,treasure.y-5+Math.sin(time*4)*2)
+    .setScale(.42).setAlpha(treasure.active?Math.min(1,treasure.t/T.fade):Math.min(1,treasure.open*10));
   kingGuide.visible=!!king&&!finish&&!inside(king);
   if(kingGuide.visible){
     const x=king.x-p.x,y=king.y-p.y;
@@ -2461,6 +2803,15 @@ function draw(){
   }
   for(let i=nb;i<chips.length&&chips[i].visible;i++)chips[i].visible=false;
   hideTail(stars,ns);hideTail(sparks,nburn);
+  let nf=0;
+  for(let i=0;i<nhop;i++){
+    const h=hops[i],u=h.t/Y.fire.time;
+    for(let k=0;k<(lowFx?1:3);k++){
+      const v=Math.max(0,u-k*.16),f=u?v/u:0;
+      paint(hopImages[nf++],'spark',h.x0+(h.x-h.x0)*f,h.y-8+(k?(h.y0-h.y)*(1-f):0)).setScale(1.15-.25*k).setAlpha(1-.25*k).setRotation(0);
+    }
+  }
+  hideTail(hopImages,nf);
   for(let i=0;i<nfx;i++){
     const q=fxs[i],u=q.t/q.life,out=1-(1-u)**2;
     paint(fxImages[i],q.name,q.x+q.vx*q.life*out,q.y+q.vy*q.life*out).setScale(q.from+(q.to-q.from)*out)
@@ -2610,18 +2961,18 @@ function drawBadge(){
     }
     g.setTransform(1,0,0,1,0,0);return;
   }
-  moon(20,44);g.drawImage(art.spin[2],0,1,40,62);
+  moon(20,44);g.drawImage(badgeSword??=swordArt(sky,2),0,1,40,62);
 }
+let badgeSword;
 function prepareIcons(){
-  const sword=art.spin[2],gem=ART.frames.i_bigGem;
+  const gem=ART.frames.i_bigGem;
   drawBadge();
   for(const id of ids){
     const el=document.createElement('span'),dots=document.createElement('b');
     el.style.setProperty('--accent',accent(id));
     const icon=icons[id]=sprite(44,44,g=>{
       if(id==='spin'){
-        g.translate(22,22);g.rotate(.6);g.drawImage(sword,-14,-23,28,44);
-        g.rotate(-1.2);g.drawImage(sword,-14,-23,28,44);
+        g.translate(22,22);g.rotate(.3);g.drawImage(starArt('sky',false),-23,-23,46,46);
       }else if(id==='pull'){
         g.strokeStyle='#66ffdc';g.lineWidth=2;g.beginPath();g.arc(22,22,19,0,TAU);g.stroke();
         g.drawImage(images[0],gem.x,gem.y,128,128,6,6,32,32);
@@ -2669,15 +3020,9 @@ function prepareIcons(){
     g.drawImage(art[kind+'Vortex'],0,0,88,88);
     g.translate(44,44);
     for(let i=0;i<4;i++){
-      g.drawImage(art[kind+'Sword'],-10,-41,20,34);g.rotate(Math.PI/2);
+      g.drawImage(starArt(kind,false),-17,-44,34,34);g.rotate(Math.PI/2);
     }
     g.drawImage(icons[kind],-13,-13,26,26);
-  });
-  icons['spin:count']=icons.spin;
-  icons['spin:wide']=sprite(44,44,g=>{
-    g.strokeStyle='#bca5ff';g.lineWidth=3;g.beginPath();g.arc(22,22,18,0,TAU);g.stroke();
-    line(g,'white',2,3,22,41,22);line(g,'white',2,9,16,3,22,9,28);line(g,'white',2,35,16,41,22,35,28);
-    g.drawImage(sword,10,2,24,40);
   });
 }
 function skillName(id){
@@ -2690,7 +3035,7 @@ function badges(){
   const icon=evolved?icons[evolved+'Whirl']:icons.spin;
   if(el.firstChild!==icon)el.replaceChild(icon,el.firstChild);
   for(const id of ids){
-    const b=badgesById[id];b.el.title=skillName(id);
+    const b=badgesById[id];b.el.title=skillName(id);b.el.classList.toggle('shine',!!shiny[id]);
     b.dots.forEach((dot,i)=>dot.classList.toggle('on',i<skills[id]));
   }
   $('badges').replaceChildren(...empty.map((el,i)=>slots[i]?badgesById[slots[i]].el:el));
@@ -2710,9 +3055,8 @@ function describe(id,r,mode){
   }
   switch(id){
     case 'spin':
-      if(!r)return '검 '+a.count[0]+'개 회전 · 맞은 적을 밀어냄';
-      return mode==='wide'?'범위, 검 크기, 피해 커짐 · 밀기 ↑':
-        '검 '+a.count[spin.count]+'개 → '+a.count[spin.count+1]+'개 · 밀기 ↑';
+      if(!r)return '표창 '+a.count[0]+'개가 돌며 적을 밀어내요';
+      return '표창 '+a.count[r-1]+'개 → '+a.count[r]+'개 · 더 넓고 세게';
     case 'fire':return '베기가 불타요 · 맞은 적에게 불이 붙음';
     case 'ice':return '베기가 얼어요 · 맞은 적이 느려짐';
     case 'wave':return '초승달 검기가 적을 꿰뚫어요';
@@ -2732,6 +3076,8 @@ const cards=pool(C.cards,(_,i)=>{
   const title=text.appendChild(document.createElement('strong')),rank=text.appendChild(document.createElement('em')),desc=text.appendChild(document.createElement('small'));
   const note=text.appendChild(document.createElement('small'));
   note.className='pair';
+  const plus=text.appendChild(document.createElement('small'));plus.className='plus';plus.hidden=true;
+  const rib=el.appendChild(document.createElement('i'));rib.className='rib';rib.textContent='✦ 반짝';rib.hidden=true;
   el.appendChild(document.createElement('kbd')).textContent=i+1;
   el.onpointerdown=e=>{
     e.preventDefault();
@@ -2740,7 +3086,7 @@ const cards=pool(C.cards,(_,i)=>{
     }
   };
   $('choice').appendChild(el);
-  return {el,icon,tag,title,rank,desc,note};
+  return {el,icon,tag,title,rank,desc,note,plus,rib};
 });
 function partner(id){
   const [a,b]=C.pair;
@@ -2748,13 +3094,8 @@ function partner(id){
 }
 // 새 스킬은 빈칸이 있을 때만. 화염과 빙결은 서로 바꾸어 같은 칸을 쓴다.
 function fits(id){return skills[id]||skills[partner(id)]||slots.length<C.slots}
-function give(id,r,mode=id==='spin'?'count':'power'){
+function give(id,r,mode='power'){
   if(!ids.includes(id)||!Number.isInteger(r)||r<1||r>C.maxRank||!fits(id))return false;
-  if(id==='spin'){
-    if(mode!=='count'&&mode!=='wide')return false;
-    if(r<=skills.spin)spin.count=spin.wide=0;
-    spin[mode]+=r-1-spin.count-spin.wide;
-  }
   if(S[id].hurry){
     if(mode!=='fast'&&mode!=='power')return false;
     const prev=r>skills[id]?skills[id]:0;
@@ -2786,15 +3127,15 @@ function evolve(kind){
   openEvolution();hud();return true;
 }
 function openEvolution(){
-  offer.length=0;offer.push('evolve');
+  offer.length=glow.length=0;offer.push('evolve');
   sound.quiet();release();choosing=true;buttons(true);$('choice').hidden=false;
   $('remaining').hidden=true;put('levelTitle','진화!');
   const c=cards[0],kind=bladeSkill;
   for(const card of cards)card.el.hidden=card!==c;
   c.el.classList.remove('branch');c.el.classList.add('ascend');
-  c.rank.hidden=c.note.hidden=c.tag.hidden=true;
+  c.rank.hidden=c.note.hidden=c.tag.hidden=c.plus.hidden=c.rib.hidden=true;c.el.classList.remove('shiny');
   c.title.textContent=V.name[kind];
-  c.desc.textContent=kind==='fire'?'타오르는 검들이 주위를 휩쓸어요':'얼음 검들이 적을 휩쓸어 늦춰요';
+  c.desc.textContent=kind==='fire'?'타오르는 표창들이 주위를 휩쓸어요':'얼음 표창들이 적을 휩쓸어 늦춰요';
   c.icon.width=520;c.icon.height=180;
   const g=c.icon.getContext('2d');
   g.drawImage(icons.spin,4,46);g.drawImage(icons[kind],132,46);
@@ -2815,9 +3156,14 @@ function deal(){
     if(skills[id]>=C.maxRank||skills[partner(id)]||!fits(id))continue;
     if(both&&partner(id)){
       if(id===C.pair[0])deck.push(C.pair);
-    }else if(id==='spin'&&skills.spin)deck.push(['spin:count','spin:wide']);
-    else if(skills[id]&&S[id].hurry)deck.push([id+':power',id+':fast']);
+    }else if(skills[id]&&S[id].hurry)deck.push([id+':power',id+':fast']);
     else deck.push([id]);
+  }
+  if(!deck.length&&lucky){
+    // 모두 다 자란 뒤에는 덤만 주는 반짝 한 장
+    brighten();
+    if(!offer.length){lucky=false;heal(C.fullHeal);if(pending)deal();return}
+    openCards(both);return;
   }
   if(!deck.length){
     while(pending){pending--;heal(C.fullHeal)}
@@ -2839,29 +3185,72 @@ function deal(){
   }
   shuffle(chosen);
   for(const group of chosen)offer.push(...group);
-  $('remaining').hidden=pending<2;
+  brighten();openCards(both);
+}
+function openCards(both){
+  if(lucky)gift=true;
+  $('remaining').hidden=lucky||pending<2;
   sound.quiet();release();choosing=true;buttons(true);$('choice').hidden=false;
-  put('levelTitle','Lv '+level+' · 스킬 선택');put('remaining','남은 선택 '+pending);
+  put('levelTitle',lucky?'보물상자 · 하나 골라요':'Lv '+level+' · 스킬 선택');put('remaining','남은 선택 '+pending);
+  drawCards(both);
+  unlock=performance.now()+C.lock*1000;
+}
+function drawCards(both){
   for(let i=0;i<cards.length;i++){
     const c=cards[i],key=offer[i];c.el.hidden=!key;if(!key)continue;
-    const [id,mode]=key.split(':'),wide=mode==='wide';
+    const [id,mode]=key.split(':'),lit=!!glow[i],only=mode==='bonus';
     c.el.classList.remove('ascend');c.rank.hidden=false;
+    c.el.classList.toggle('shiny',lit);c.el.classList.toggle('calm',!$('flash').checked);
+    c.plus.hidden=c.rib.hidden=!lit;if(lit)c.plus.textContent='✦ 덤: '+Y.text[id];
     c.tag.hidden=!!evolved||!(id==='spin'||C.pair.includes(id));
     c.icon.width=c.icon.height=88;
-    const r=skills[id],g=c.icon.getContext('2d');g.clearRect(0,0,88,88);g.drawImage(icons[key]||icons[id],0,0);
+    const r=skills[id],g=c.icon.getContext('2d');g.clearRect(0,0,88,88);g.drawImage(only&&id==='spin'&&evolved?icons[evolved+'Whirl']:icons[key]||icons[id],0,0,88,88);
     if(mode==='fast'){
       oval(g,'#081e37',65,65,23,23);oval(g,'#71faff',65,65,19,19);
       line(g,'#092740',5,65,51,65,65,75,71);
     }
-    c.title.textContent=mode==='power'?'더 강하게':mode==='fast'?'더 자주 공격':mode?(wide?'범위 넓히기':'검 개수 늘리기'):S[id].name;
-    c.rank.textContent=r?(r+1)+'단계':'새 스킬';c.desc.textContent=describe(id,r,mode);
-    c.note.hidden=!mode&&!(both&&partner(id));
+    c.title.textContent=lit?only&&id==='spin'&&evolved?V.name[evolved]:S[id].name:mode==='power'?'더 강하게':mode==='fast'?'더 자주 공격':S[id].name;
+    c.rank.textContent=only?'덤만':r?(r+1)+'단계':'새 스킬';c.desc.textContent=only?'지금 스킬은 그대로, 덤이 더해져요':describe(id,r,mode);
+    c.note.hidden=lit||!mode&&!(both&&partner(id));
     c.note.textContent=mode?S[id].name+' · 둘 중 하나 선택':'화염과 빙결 중 하나만';
-    c.el.classList.toggle('branch',!!mode);
-    c.el.style.setProperty('--accent',mode==='fast'?'#71faff':wide?'#c3afff':accent(id));
+    c.el.classList.toggle('branch',!!mode&&!lit);
+    c.el.style.setProperty('--accent',mode==='fast'?'#71faff':accent(id));
     c.el.animate([{opacity:.2},{opacity:1}],C.lock*1000);
   }
-  unlock=performance.now()+C.lock*1000;
+}
+// 정한 레벨업에 반짝 한 장. 이미 나온 카드 가운데 고르고, 없을 때만 한 장을 바꾼다.
+function brighten(){
+  glow.length=0;
+  if(picks!==Y.pick-1&&!lucky)return;
+  const can=Y.skills.filter(id=>!shiny[id]&&!skills[partner(id)]&&fits(id)),of=key=>key.split(':')[0];
+  if(!can.length)return;
+  const spots=offer.map((key,i)=>i).filter(i=>can.includes(of(offer[i])));
+  if(spots.length){glow[pickOne(spots)]=true;return}
+  if(offer.length<cards.length){offer.push(shinyKey(pickOne(can)));glow[offer.length-1]=true;return}
+  const alone=offer.map((key,i)=>i).filter(i=>offer.filter(key=>of(key)===of(offer[i])).length===1);
+  const at=alone.find(i=>S[of(offer[i])].support)??alone.at(-1)??offer.length-1;
+  offer[at]=shinyKey(pickOne(can));glow[at]=true;
+}
+function shinyKey(id){return id+(skills[id]>=C.maxRank?':bonus':skills[id]&&S[id].hurry?':power':'')}
+// 시험: 아직 없는 반짝을 나란히 놓고 고른다. 레벨업 횟수에는 넣지 않는다.
+function shinyTest(){
+  if(blocked()||stress)return false;
+  let list=Y.skills.filter(id=>!shiny[id]&&fits(id)&&!(evolved&&skills[partner(id)]));
+  if(!list.length){announce(Y.skills.every(id=>shiny[id])?'반짝을 모두 가졌어요!':'빈칸이 없어요');return false}
+  // 누를 때마다 다음 세 장을 보여 준다.
+  if(list.length>cards.length){const at=testPage++*cards.length%list.length;list=[...list,...list].slice(at,at+cards.length)}
+  offer.length=glow.length=0;
+  for(const id of list){offer.push(shinyKey(id));glow.push(true)}
+  gift=true;$('remaining').hidden=true;
+  sound.quiet();release();choosing=true;buttons(true);$('choice').hidden=false;
+  put('levelTitle','반짝 카드');drawCards(false);unlock=performance.now()+C.lock*1000;
+  $('tests').hidden=true;$('menu').setAttribute('aria-expanded','false');
+  return true;
+}
+function treasureTest(){
+  if(blocked()||stress||king||raid)return false;
+  placeTreasure(testBox++%T.at.length);
+  $('tests').hidden=true;$('menu').setAttribute('aria-expanded','false');return true;
 }
 function choose(i){
   if(!choosing||!Number.isInteger(i)||!offer[i])return false;
@@ -2872,8 +3261,11 @@ function choose(i){
     offer.length=0;choosing=false;$('choice').hidden=true;buttons(false);
     sound.play('evolve');badges();resetMeter();hud();return true;
   }
-  picks++;
-  const [id,mode]=offer[i].split(':');give(id,skills[id]+1,mode);pending--;offer.length=0;
+  const [id,mode]=offer[i].split(':');
+  if(glow[i])shiny[id]=true;
+  if(gift)gift=lucky=false;else{picks++;pending--}
+  if(mode==='bonus')badges();else give(id,skills[id]+1,mode);
+  offer.length=glow.length=0;
   if(readyEvolution()){openEvolution();hud();return true}
   if(pending)deal();
   finishChoice();
@@ -2886,7 +3278,8 @@ function finishChoice(){
 }
 function checkLevel(){
   while(xp>=need){xp-=need;need+=C.extra;shine=C.shine;level++;pending++}
-  if(pending)deal();
+  if(lucky)deal();
+  else if(pending)deal();
 }
 function skip(n){
   if(king||blocked()||!Number.isFinite(n)||n<=0)return;
@@ -2948,6 +3341,8 @@ $('fireTest').onclick=()=>evolve('fire');
 $('iceTest').onclick=()=>evolve('ice');
 $('rockTest').onclick=golem;
 $('ultTest').onclick=giveUlt;
+$('boxTest').onclick=()=>{treasureTest();$('boxTest').blur()};
+$('shinyTest').onclick=()=>{shinyTest();$('shinyTest').blur()};
 $('castleTest').onclick=()=>{openCastle();travel('castle',$('castleTest'))};
 $('ultimate').onpointerdown=e=>{
   e.preventDefault();e.stopPropagation();if(e.button===0)ult();
@@ -2968,10 +3363,11 @@ window.__sv=Object.freeze({
   get paused(){return paused},get over(){return over},get lowFx(){return lowFx},
   player:Object.freeze({get x(){return p.x},get y(){return p.y}}),
   get level(){return level},get pending(){return pending},get choosing(){return choosing},get won(){return won},
-  get fast(){return {...rushed}},get spin(){return {...spin}},get skills(){return {...skills}},get slots(){return slots.slice()},get damage(){return {...damage}},get offer(){return offer.slice()},
+  get fast(){return {...rushed}},get skills(){return {...skills}},get slots(){return slots.slice()},get damage(){return {...damage}},get offer(){return offer.slice()},
   get evolved(){return evolved},get evolvedAt(){return evolvedAt&&{...evolvedAt}},get busy(){return busyTime>0},
   get gauge(){return charge/U.cap},get ultOwned(){return owned},get ultRank(){return ultRank},ult,giveUlt,golem,evolve,
   get stats(){return {...stats}},
+  get shiny(){return Object.keys(shiny)},get glow(){return offer.map((key,i)=>!!glow[i])},shinyTest,treasureTest,get extra(){return {clouds:ncloud,blades:nblade,blooms:nbloom,gusts:ngust,shield,treasures,chill:mobs.slice(0,count).filter(m=>m.chill&&m.slow>0).length,waves:nw,back:waves.slice(0,nw).filter(q=>q.back).length,hops:nhop,passed:mobs.slice(0,count).filter(m=>m.passed&&m.burn>0).length}},
   get feel(){return {...feel}},setFeel,get fx(){return {n:nfx,cap:fxCap(),list:fxs.slice(0,nfx).map(q=>q.name),tremor:{...tremor},still:Math.max(0,stillUntil-performance.now())}},
   effects(value){
     if(typeof value==='boolean'){
@@ -2984,13 +3380,13 @@ window.__sv=Object.freeze({
     if(!give(id,r,mode))return false;
     if(evolved&&(skills.spin<C.maxRank||skills[evolved]<C.maxRank)){evolved='';evolvedAt=null;badges()}
     if(!paused&&!over&&!busyTime&&readyEvolution())openEvolution();
-    else if(choosing){deal();finishChoice()}
+    else if(choosing&&!gift){deal();finishChoice()}
     hud();return true;
   },
   peek(){
     const copy=(a,n)=>a.slice(0,n).map(q=>({...q}));
     return {raid,king:king&&{...king,remaining:finish||king.timer,landing:{x:king.ax,y:king.ay}},calls:calls.slice(0,ncalls).map(q=>({...q})),golem:giant&&{...giant},slam:giant?.state==='slam'?{x:giant.ax,y:giant.ay,r:G.radius,remaining:giant.timer}:null,
-      chest:chest.active?{...chest}:null,jars:stage.jars?(()=>{const a=[];eachJar(W/2,H/2,(x,y)=>a.push({x,y}));return a})():[],volley:{...volley},flyers:flyers.map(({x,y,stage,angle})=>({x,y,stage,angle})),ult:{wind:beam.wind,flight:beam.t,angle:beam.a,width:beam.width},
+      chest:chest.active?{...chest}:null,treasure:treasure.active?{...treasure}:null,jars:stage.jars?(()=>{const a=[];eachJar(W/2,H/2,(x,y)=>a.push({x,y}));return a})():[],volley:{...volley},flyers:flyers.map(({x,y,stage,angle})=>({x,y,stage,angle})),ult:{wind:beam.wind,flight:beam.t,angle:beam.a,width:beam.width},
       enemies:copy(mobs,count),arrows:copy(arrows,na),crystals:copy(gems,ng),items:copy(items,ni)};
   },
   hurt(n){hurt(n);if(!hp)stop(true);hud()},
@@ -3016,11 +3412,11 @@ async function startGame(){
     field.hidden=over=true;
     console.error(error);window.loadFail?.();return;
   }
-  prepareMagic();prepareWhirls();prepareIcons();
+  prepareMagic();prepareWhirls();prepareShiny();prepareIcons();
   $('result').appendChild(resultList);
   for(const key of [...ids,...C.pair.map(kind=>kind+'Whirl')]){
     const row=resultRows[key]=resultList.appendChild(document.createElement('span'));
-    row.append(sprite(22,22,g=>g.drawImage(icons[key],0,0,22,22)), '회전 검 3단계');
+    row.append(sprite(22,22,g=>g.drawImage(icons[key],0,0,22,22)), '회전 표창 3단계');
   }
   $('veil').inert=true;$('options').hidden=true;
   for(const id of ['kingBar','veil'])$(id).classList.add('preparing');
@@ -3028,8 +3424,12 @@ async function startGame(){
   put('outcome','슬라임 킹 체력 23% 남음');
   // 안내 바탕과 단추 그림도 처음 뜰 때 멈칫하지 않게 미리 한 번 그린다.
   for(const id of ['notice','burstTitle']){$(id).textContent='필살기를 얻었어요!';$(id).classList.add('preparing')}
+  // 반짝 카드와 별도 처음 뜰 때 멈칫하지 않게 미리 그린다. reset()이 치운다.
+  offer.push('wave');glow.push(true);drawCards(false);
+  badgesById.wave.el.classList.add('shine');$('badges').replaceChildren(badgesById.wave.el);
+  $('choice').style.opacity=.01;$('choice').hidden=false;
   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
-  resize();reset();drawStart();startButtons();
+  $('choice').style.opacity='';resize();reset();drawStart();startButtons();
   waiting=paused=true;field.classList.add('waiting');buttons(true);
   game=new Phaser.Game({
     type:Phaser.AUTO,parent:'field',width:W,height:H,input:false,
