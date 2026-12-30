@@ -132,6 +132,16 @@ const CFG = {
   bits:6, simpleBits:2, debris:420, burst:.38, slow:45, slowTime:1, fast:55, fastTime:3,
   tip:7, shakePixels:3, simpleDebris:140
 };
+// 별 둘 판: 이긴 스테이지에서만 고른다. 보스 체력은 그대로, 골드는 more배
+CFG.hard={more:1.5,forest:{tough:1.8,sting:1.3},castle:{tough:2.4,sting:1.4}};
+// 골드 강화. slot 여섯째 스킬 칸 값, per 이만큼 잡을 때마다 1골드, boss 보스를 이긴 덤, first 맨 첫 판의 가장 적은 골드, price 단계마다 값, step 한 단계에 커지는 크기
+CFG.gold={
+  slot:1500,  per:10,boss:{king:60,captain:100},first:30,cap:4999999,price:[30,60,120,200,300],
+  goods:[
+    {id:'body',name:'튼튼한 몸',step:4},{id:'walk',name:'빠른 걸음',step:2},
+    {id:'hand',name:'넓은 손',step:6},{id:'potion',name:'든든한 물약',step:2}
+  ]
+};
 const version=(document.currentScript?.src.match(/\?v=\d+/)||[''])[0];
 let stageId='forest',stage=CFG.stages.forest,jarSeed=0;
 const C=CFG, TAU=Math.PI*2, half=C.arc*Math.PI/360, cone=Math.cos(half),sinHalf=Math.sin(half);
@@ -346,6 +356,7 @@ function release(){
 }
 let openUntil=0;
 function reset(){
+  grow();paid=false;bagged=0;
   sound.quiet();music.reset();
   openUntil=finish=nextWave=retryAt=0;king=null;raid=false;ncalls=0;setRank(1);
   totals.king=stats.king=0;
@@ -385,14 +396,14 @@ function stop(dead=false,victory=false){
   if(choosing||over||(paused&&!dead))return;
   release(); won=victory;over=dead; paused=!dead;
   sound.quiet();if(dead)sound.play(won?'win':'lose');
-  $('title').textContent=won?stage.boss+(K.knight?'을 이겼어요!':'을 물리쳤어요!'):dead?'조금만 더!':'잠시 멈춤';
+  $('title').textContent=(dead&&starRank===2?'★★ ':'')+(won?stage.boss+(K.knight?'을 이겼어요!':'을 물리쳤어요!'):dead?'조금만 더!':'잠시 멈춤');
   $('options').hidden=dead;
   const result=$('result');
   result.textContent=dead?'버틴 시간 '+clock()+' · 처치 '+kills+' · Lv '+level:'';
   $('summary').hidden=!dead;
   if(dead){
     retryAt=performance.now()+C.retry*1000;
-    $('go').disabled=$('more').disabled=true;
+    $('go').disabled=$('more').disabled=$('toShop').disabled=true;
     if(won&&stageId==='forest'){openCastle();loadCastle().catch(()=>{})}
     const seconds=won?Math.floor(time-K.at):Math.ceil(Math.max(0,K.at-time));
     const duration=Math.floor(seconds/C.minute)+'분 '+String(seconds%C.minute).padStart(2,'0')+'초';
@@ -408,17 +419,282 @@ function stop(dead=false,victory=false){
       if(!row.hidden)row.lastChild.nodeValue=skillName(id)+(shiny[id]?' ✦':'');
     }
   }
+  if(dead)earn();
+  $('gain').hidden=$('toShop').hidden=!dead;
   const next=won&&stageId==='forest';
-  $('go').textContent=next?'다음: '+C.stages.castle.name:dead?'바로 다시':'계속하기';
-  $('more').hidden=!dead||!castleOpen;$('more').textContent=next?'숲 한 판 더':'스테이지 고르기';
+  $('go').textContent=next?'다음: '+C.stages.castle.name:dead?'바로 다시'+(starRank===2?' ★★':''):'계속하기';
+  $('more').hidden=!dead||!castleOpen;$('more').textContent=next?'숲 한 판 더'+(starRank===2?' ★★':''):'스테이지 고르기';
   buttons(true);
   $('veil').hidden=false; $('go').focus({preventScroll:true}); hud();
 }
+// 골드와 강화. 저장은 이 이름 하나이고, 시험 화면(#test)을 한 번이라도 연 창은 시험용 이름을 따로 쓴다.
+// 늘 기기에 적힌 것을 다시 읽고 고쳐 써서, 창을 두 개 열어도 골드와 산 것이 사라지지 않는다.
+const M=C.gold,plain={hp:C.hp,speed:C.speed,heal:C.heal,slots:C.slots},held={};
+let pullPlus=0,paid=true,bagged=0,tried=false,shopping=false,saveNote='',lastBuy=0;
+function testing(){return tried||=document.documentElement.classList.contains('test')}
+testing();window.addEventListener('hashchange',()=>{testing();refresh()});
+function goldKey(){return 'a4u.survival.gold'+(testing()?'.test':'')}
+function whole(n,max){return Number.isInteger(n)&&n>=0&&n<=max}
+function freshSave(){return {v:1,gold:0,up:M.goods.map(()=>0),slot:0,clear:0,runs:0}}
+function goodSave(d){
+  return !!d&&d.v===1&&whole(d.gold,M.cap)&&Array.isArray(d.up)&&d.up.length===M.goods.length&&d.up.every(n=>whole(n,M.price.length))&&
+    whole(d.slot,1)&&whole(d.clear,3)&&whole(d.runs,Number.MAX_SAFE_INTEGER);
+}
+function readSave(){
+  const key=goldKey();let raw=null;
+  // 저장이 막힌 창에서는 창을 닫을 때까지만 기억한다.
+  if(held[key])return copySave(held[key]);
+  try{raw=localStorage.getItem(key)}catch{keepHere(key,freshSave());return freshSave()}
+  if(raw===null)return freshSave();
+  try{const d=JSON.parse(raw);if(goodSave(d))return d}catch{}
+  // 깨진 기록은 지우지 않고 다른 이름으로 남겨 둔 뒤 새로 시작한다.
+  saveNote='기록이 깨져 있어 새로 시작했어요. 깨진 기록은 따로 남겨 두었어요.';
+  try{
+    for(let i=1;;i++){
+      const name=key+'.broken'+i,old=localStorage.getItem(name);
+      if(old===raw)break;
+      if(old===null){localStorage.setItem(name,raw);break}
+    }
+  }catch{keepHere(key,freshSave())}
+  return freshSave();
+}
+function copySave(d){return JSON.parse(JSON.stringify(d))}
+function keepHere(key,d){held[key]=copySave(d);saveNote='이 창에서는 저장되지 않아요. 창을 닫으면 사라져요.'}
+function writeSave(d){
+  const key=goldKey(),text=JSON.stringify(d);
+  if(held[key]){held[key]=copySave(d);return}
+  try{localStorage.setItem(key,text);if(localStorage.getItem(key)!==text)throw Error('저장 안 됨')}catch{keepHere(key,d)}
+}
+function change(work){
+  const d=readSave();
+  if(work(d)===false)return null;
+  d.gold=Math.min(M.cap,d.gold);writeSave(d);return d;
+}
+// 산 만큼 기사를 키운다. 아무것도 안 샀으면 모두 원래 숫자 그대로다.
+function grow(){
+  const d=readSave();C.slots=plain.slots+d.slot;
+  const [body,walk,far,potion]=d.up.map((n,i)=>n*M.goods[i].step);
+  C.hp=plain.hp+body;C.speed=plain.speed*(100+walk)/100;C.heal=plain.heal+potion;pullPlus=far;
+}
+// 결과 창이 뜰 때 한 판에 한 번만 받는다.
+function earn(){
+  if(paid)return;
+  paid=true;
+  const hunt=Math.floor(bagged/M.per),bonus=won?M.boss[stage.king]:0;
+  let got=Math.floor((hunt+bonus)*(starRank===2?C.hard.more:1)),gift=false;
+  const d=change(d=>{
+    if(!d.runs&&got<M.first){got=M.first;gift=true}
+    d.runs++;d.gold+=got;if(won)d.clear|=stageId==='forest'?1:2;
+  });
+  put('gainSum','+'+got.toLocaleString()+' 골드');
+  put('gainWhy',gift?'첫 판 선물이에요!':'처치 '+bagged+'마리 → '+hunt+(bonus?' · 보스 → '+bonus:'')+(starRank===2?' · ★★ '+C.hard.more+'배':''));
+  shopButtons(d);
+}
+function shopButtons(d=readSave()){
+  const can=d.up.some(n=>n<M.price.length&&d.gold>=M.price[n])||!d.slot&&d.gold>=M.slot;
+  put('gainAll','모은 골드 '+d.gold.toLocaleString());put('purse',d.gold.toLocaleString());put('startGold',d.gold.toLocaleString());
+  $('canBuy').hidden=!can;$('toGold').classList.toggle('can',can);
+}
+const goodRows=[];
+let slotRow;
+function drawShop(){
+  const d=readSave();shopButtons(d);
+  put('shopTitle',testing()?'강화 (시험)':'강화');
+  const now=[n=>'체력 '+(plain.hp+n),n=>'걷기 +'+n+'%',n=>'크리스탈 끌기 '+(C.magnet+n),n=>'물약 회복 '+(plain.heal+n)];
+  M.goods.forEach((a,i)=>{
+    const row=goodRows[i],n=d.up[i],full=n===M.price.length,next=(n+1)*a.step;
+    row.seen=n;row.el.classList.toggle('full',full);
+    row.text.textContent=now[i](n*a.step)+(full?'':' → '+[plain.hp+next,'+'+next+'%',C.magnet+next,plain.heal+next][i]);
+    row.dots.forEach((dot,j)=>dot.classList.toggle('on',j<n));
+    row.buy.hidden=full;row.done.hidden=!full;
+    if(!full){
+      row.price.textContent=M.price[n];row.buy.classList.toggle('far',d.gold<M.price[n]);
+      row.buy.setAttribute('aria-label',a.name+' '+M.price[n]+'골드');
+    }
+  });
+  slotRow.el.classList.toggle('full',!!d.slot);slotRow.done.hidden=!d.slot;
+  if(d.slot||d.gold<M.slot)asking=false;
+  slotRow.buy.hidden=asking||!!d.slot;slotRow.ask.hidden=!asking;slotRow.buy.classList.toggle('far',d.gold<M.slot);
+  slotRow.text.textContent=d.slot?'스킬 '+(plain.slots+1)+'칸':asking?M.slot.toLocaleString()+'골드로 살까요?':'스킬 '+plain.slots+'칸 → '+(plain.slots+1)+'칸';
+  $('shopNote').hidden=!saveNote;put('shopNote',saveNote);
+}
+function buy(i){
+  const now=performance.now(),row=goodRows[i];
+  // 두 번 톡톡 눌러도 한 단계만 산다.
+  if(!shopping||now-lastBuy<350)return false;
+  const d=change(d=>{
+    const n=d.up[i];
+    if(n!==row.seen||n>=M.price.length||d.gold<M.price[n])return false;
+    d.gold-=M.price[n];d.up[i]++;
+  });
+  if(!d){
+    const left=readSave(),n=left.up[i];
+    refresh();if(n<M.price.length&&left.gold<M.price[n])tell((M.price[n]-left.gold).toLocaleString()+'골드 더 모으면 살 수 있어요');
+    return false;
+  }
+  lastBuy=now;tell('');sound.play('pick');refresh();row.el.animate([{filter:'brightness(1.8)'},{filter:'none'}],350);return true;
+}
+function buySlot(){
+  const now=performance.now();
+  if(!shopping||!asking||now-lastBuy<350)return false;
+  asking=false;
+  const d=change(d=>{if(d.slot||d.gold<M.slot)return false;d.gold-=M.slot;d.slot=1});
+  refresh();if(!d)return false;
+  lastBuy=now;tell('이제 스킬을 여섯 개까지 들 수 있어요!');sound.play('evolve');slotRow.el.animate([{filter:'brightness(1.8)'},{filter:'none'}],500);return true;
+}
+function askSlot(){
+  const now=performance.now(),d=readSave();
+  if(!shopping||d.slot||now-lastBuy<350)return;
+  lastBuy=now;asking=d.gold>=M.slot;tell(asking?'':(M.slot-d.gold).toLocaleString()+'골드 더 모으면 살 수 있어요');drawShop();
+}
+// 백업 코드. 골드, 단계, 칸, 이긴 판, 성이 열렸는지를 한 숫자로 묶고 확인 글자 네 개를 붙인다. 헷갈리는 0 O 1 I L U는 쓰지 않는다.
+const letters='23456789ABCDEFGHJKMNPQRSTVWXYZ',codeName='FSV';
+function checkWord(text){
+  let n=2166136261;for(const c of codeName+text)n=Math.imul(n^c.charCodeAt(0),16777619)>>>0;
+  n=(n^n>>>15)>>>0;let word='';for(let i=0;i<4;i++){word+=letters[n%30];n=Math.floor(n/30)}return word;
+}
+function packed(d){return [[testing()?1:0,2],[castleOpen?1:0,2],[d.clear,4],[d.slot,2],...d.up.map(n=>[n,M.price.length+1]),[d.gold,M.cap+1]]}
+function makeCode(d=readSave()){
+  let n=0;for(const [v,size] of packed(d))n=n*size+v;
+  let text='';for(let i=0;i<8;i++){text=letters[n%30]+text;n=Math.floor(n/30)}
+  text+=checkWord(text);return codeName+'-'+text.match(/.{4}/g).join('-');
+}
+function readCode(raw){
+  const text=String(raw).toUpperCase().replace(/[^0-9A-Z]/g,'');
+  if(!text)return {why:'코드를 붙여 넣어 주세요.'};
+  if(text.startsWith('FCP'))return {why:'이건 체스의 백업 코드예요. 서바이벌 코드는 '+codeName+'로 시작해요.'};
+  if(!text.startsWith(codeName))return {why:'서바이벌 코드는 '+codeName+'로 시작해요. 다시 확인해 주세요.'};
+  const body=text.slice(codeName.length);
+  if(body.length!==12)return {why:'코드 길이가 맞지 않아요. 처음부터 끝까지 복사했는지 봐 주세요.'};
+  if([...body].some(c=>!letters.includes(c))||checkWord(body.slice(0,8))!==body.slice(8))return {why:'코드에 틀린 글자가 있어요. 다시 복사해 주세요.'};
+  let n=0;for(const c of body.slice(0,8))n=n*30+letters.indexOf(c);
+  const sizes=packed(freshSave()).map(a=>a[1]),v=[];
+  for(const size of sizes.reverse()){v.unshift(n%size);n=Math.floor(n/size)}
+  const [test,castle,clear,slot,...up]=v,gold=up.pop(),d={v:1,gold,up,slot,clear,runs:1};
+  if(n||!goodSave(d))return {why:'코드를 읽을 수 없어요. 지금 기록은 그대로예요.'};
+  if(test&&!testing())return {why:'시험 화면에서 만든 코드라서 여기에는 쓸 수 없어요.'};
+  return {d,castle:!!castle};
+}
+let vault=false,asking=false,found=null,seenNow='';
+function vaultSay(text){$('vaultSay').hidden=!text;put('vaultSay',text)}
+function drawVault(){
+  $('board').classList.toggle('vault',vault);$('vault').hidden=!vault;
+  put('shopClose',vault?'돌아가기':'닫기');if(!vault)return;
+  put('shopTitle',found?'기록 바꾸기':'기록 백업');
+  $('vaultCode').value=makeCode();$('keep').hidden=!!found;$('compare').hidden=!found;
+  if(!found)return;
+  const now=readSave();seenNow=JSON.stringify(now);
+  const rows=[['골드',now.gold.toLocaleString(),found.d.gold.toLocaleString()],
+    ...M.goods.map((a,i)=>[a.name,now.up[i]+'단계',found.d.up[i]+'단계']),
+    ['스킬 칸',plain.slots+now.slot+'칸',plain.slots+found.d.slot+'칸'],
+    ['폐허가 된 성',castleOpen?'열림':'잠김',found.castle||castleOpen?'열림':'잠김']];
+  $('sides').replaceChildren(...[['','지금 기록','코드의 기록'],...rows].flatMap((row,i)=>row.map((text,j)=>{
+    const e=document.createElement(i&&j?'span':'b');e.textContent=text;if(i&&row[1]!==row[2]&&j===2)e.className='differ';return e;
+  })));
+}
+function openVault(){if(!shopping)return;vault=true;found=null;$('codeIn').value='';vaultSay('');tell('');drawVault()}
+function lookCode(){
+  const got=readCode($('codeIn').value);
+  if(got.why){vaultSay(got.why);return false}
+  found=got;$('codeIn').blur();vaultSay('바꾸면 지금 기록은 사라져요.');drawVault();return true;
+}
+function applyCode(){
+  if(!vault||!found)return false;
+  const now=readSave();
+  if(JSON.stringify(now)!==seenNow){vaultSay('다른 창에서 기록이 바뀌었어요. 다시 보고 골라 주세요.');drawVault();return false}
+  const key=goldKey(),d={...found.d,clear:found.d.clear|now.clear,runs:Math.max(1,now.runs)};
+  if(held[key])held[key]=copySave(d);
+  else{
+    let old=null;
+    try{
+      old=localStorage.getItem(key);const text=JSON.stringify(d);
+      localStorage.setItem(key,text);if(localStorage.getItem(key)!==text)throw Error('저장 안 됨');
+    }catch{
+      try{if(old===null)localStorage.removeItem(key);else if(localStorage.getItem(key)!==old)localStorage.setItem(key,old)}catch{}
+      found=null;drawVault();vaultSay('저장하지 못했어요. 지금 기록은 그대로예요.');return false;
+    }
+  }
+  // 성은 한번 열리면 다시 잠기지 않는다.
+  if(found.castle&&!castleOpen){if(testing())castleOpen=true;else openCastle()}
+  found=null;$('codeIn').value='';refresh();vaultSay('기록을 바꿨어요!'+(waiting?'':' 다음 판부터 달라져요.'));return true;
+}
+async function copyCode(){
+  const box=$('vaultCode');let ok=false;
+  try{await navigator.clipboard.writeText(box.value);ok=true}catch{
+    try{box.focus();box.select();box.setSelectionRange(0,99);ok=document.execCommand('copy')}catch{}
+  }
+  vaultSay(ok?'복사했어요. 메모나 카톡 "나에게"에 붙여 두세요.':'복사가 안 돼요. 코드를 길게 눌러 복사해 주세요.');
+}
+$('toVault').onclick=openVault;$('copyCode').onclick=copyCode;$('lookCode').onclick=lookCode;$('applyCode').onclick=applyCode;
+$('dropCode').onclick=()=>{found=null;vaultSay('');drawVault()};
+$('codeIn').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();lookCode()}};
+function tell(text){$('shopSay').hidden=!text;put('shopSay',text)}
+// 시작 화면에 서 있는 기사에게는 바로 입히고, 끝난 판에는 다음 판부터 입힌다.
+function refresh(){
+  if(!goodRows.length)return;
+  if(waiting){grow();hp=C.hp;badges();hud();startButtons()}
+  if(shopping){drawShop();drawVault()}else shopButtons();
+}
+function openShop(){
+  if(shopping||moveTo||!(waiting||over&&performance.now()>=retryAt))return false;
+  shopping=true;vault=asking=false;found=null;tell('');drawVault();drawShop();$('shop').hidden=false;$('shopClose').focus({preventScroll:true});return true;
+}
+function closeShop(){
+  if(!shopping)return;
+  if(vault){
+    if(found){found=null;vaultSay('')}else vault=false;
+    drawShop();drawVault();return;
+  }
+  shopping=false;$('shop').hidden=true;$(waiting?'play':'go').focus({preventScroll:true});
+}
+function testGold(n){
+  if(!testing())return false;
+  const d=change(d=>{if(n)d.gold+=n;else Object.assign(d,freshSave())});
+  if(shopping){tell(n?'골드 +'+n:'처음으로 돌렸어요');refresh()}
+  else{shopButtons(d);announce(n?'골드 +'+n+' · 모두 '+d.gold.toLocaleString():'강화를 처음으로 · 다음 판부터')}
+  return true;
+}
+function prepareShop(){
+  const draw=f=>{const c=document.createElement('canvas');c.width=c.height=88;f(c.getContext('2d'));return c};
+  const heart=draw(g=>{
+    g.scale(4,4);g.lineWidth=2;g.strokeStyle='#451d2a';g.fillStyle='#ff5256';
+    const p=new Path2D('M2 5h3V3h4v2h4V3h4v2h3v7l-9 8-9-8Z');g.stroke(p);g.fill(p);g.fillStyle='#fff5ce';g.fill(new Path2D('M5 6h4v2H7v2H5z'));
+  });
+  const potion=draw(g=>{const f=ART.frames.i_potion,z=Math.min(76/f.w,76/f.h);g.drawImage(images[0],f.x,f.y,f.w,f.h,44-f.w*z/2,44-f.h*z/2,f.w*z,f.h*z)});
+  const pics=[heart,draw(g=>g.drawImage(icons.boots,0,0,88,88)),draw(g=>g.drawImage(icons.pull,0,0,88,88)),potion];
+  M.goods.forEach((a,i)=>{
+    const make=(tag,name,text='')=>{const e=document.createElement(tag);e.className=name;e.textContent=text;return e};
+    const el=make('div','good'),info=make('div','info'),text=make('small',''),dots=make('b','dots'),buyer=make('button','buy'),price=make('span','');
+    const list=M.price.map(()=>dots.appendChild(document.createElement('i'))),done=make('span','done','완성');
+    buyer.append(make('span','coin'),price);buyer.onclick=()=>{buyer.blur();buy(i)};
+    info.append(make('strong','',a.name),text,dots);el.append(pics[i],info,buyer,done);$('goods').append(el);
+    goodRows.push({el,text,dots:list,buy:buyer,price,done,seen:-1});
+  });
+  const make=(tag,name,text='')=>{const e=document.createElement(tag);e.className=name;e.textContent=text;return e};
+  const pic=draw(g=>{
+    for(let i=0;i<6;i++){
+      const x=7+i%3*26,y=18+Math.floor(i/3)*28;g.beginPath();g.roundRect(x,y,22,22,5);
+      g.fillStyle=i===5?'#ffd45c':'#2f4560';g.fill();g.lineWidth=2;g.strokeStyle=i===5?'#fff1b8':'#9db4cf';g.stroke();
+    }
+    g.fillStyle='#5a3a10';g.fillRect(68,55,4,14);g.fillRect(63,60,14,4);
+  });
+  const el=make('div','good big'),info=make('div','info'),text=make('small',''),buyer=make('button','buy'),ask=make('div','ask'),yes=make('button','buy','살래요'),no=make('button','','아니요'),done=make('span','done','완성');
+  buyer.append(make('span','coin'),make('span','',M.slot.toLocaleString()));buyer.setAttribute('aria-label','여섯째 스킬 칸 '+M.slot+'골드');
+  buyer.onclick=askSlot;yes.onclick=buySlot;no.onclick=()=>{asking=false;drawShop()};ask.append(yes,no);ask.hidden=true;
+  info.append(make('strong','','여섯째 스킬 칸'),text);el.append(pic,info,buyer,ask,done);$('goods').append(el);
+  slotRow={el,text,buy:buyer,ask,done};
+  shopButtons();
+}
+$('toShop').onclick=$('toGold').onclick=openShop;$('shopClose').onclick=closeShop;
+for(const id of ['goldTest','goldTest2'])$(id).onclick=()=>{testGold(500);$(id).blur()};
+for(const id of ['goldReset','goldReset2'])$(id).onclick=()=>{testGold(0);$(id).blur()};
+window.addEventListener('storage',e=>{if(e.key===null||e.key===goldKey())refresh()});
+window.addEventListener('pageshow',e=>{if(e.persisted)refresh()});
 // 시작 화면: 첫 판의 적과 자리는 이미 놓여 있고, 누를 때까지 시간만 멈춰 둔다.
 let waiting=false;
 function begin(){
-  if(!waiting||!artReady||moveTo)return false;
-  waiting=paused=false;release();
+  if(!waiting||!artReady||moveTo||shopping)return false;
+  waiting=paused=false;release();setStars(starsFor('forest'));if(starRank===2)announce('★★ '+stage.name+' · 적이 더 튼튼해요!');
   $('start').hidden=true;field.classList.remove('waiting');$('play').blur();
   buttons(false);resetMeter();hud();return true;
 }
@@ -432,10 +708,24 @@ function openCastle(){
   try{localStorage.setItem(castleKey,'1')}catch{}
   startButtons();
 }
+// 별 하나가 늘 기본이다. 첫 화면으로 돌아올 때마다 별 하나로 되돌린다.
+let starRank=1,hard=false;
+function beaten(id){return !!(readSave().clear&(id==='forest'?1:2))||id==='forest'&&castleOpen}
+function starsFor(id){return hard&&beaten(id)?2:1}
+function setStars(n){
+  starRank=n;stage=n===2?{...C.stages[stageId],...C.hard[stageId]}:C.stages[stageId];field.classList.toggle('hard',n===2);
+}
+function pickStars(n){if(!waiting||moveTo||shopping)return;hard=n===2;startButtons()}
+$('star1').onclick=()=>{pickStars(1);$('star1').blur()};$('star2').onclick=()=>{pickStars(2);$('star2').blur()};
 function startButtons(){
+  const open=beaten('forest')||beaten('castle');
+  if(!open)hard=false;
+  $('stars').hidden=!open;$('star1').setAttribute('aria-pressed',String(!hard));$('star2').setAttribute('aria-pressed',String(hard));
+  for(const [button,id] of [['play','forest'],['playCastle','castle']])$(button).classList.toggle('hard',starsFor(id)===2);
   $('playCastle').hidden=!castleOpen;
-  put('play',castleOpen?C.stages.forest.name:'시작');put('playCastle',C.stages.castle.name);
-  put('goal',castleOpen?'어디로 갈까요?':'5분을 버티고 슬라임 킹을 물리쳐요!');
+  const mark=id=>starsFor(id)===2?' ★★':hard?' ★':'';
+  put('play',(castleOpen||hard?C.stages.forest.name:'시작')+mark('forest'));put('playCastle',C.stages.castle.name+mark('castle'));
+  put('goal',hard?'적이 더 튼튼하고 아파요 · 골드 '+C.hard.more+'배':castleOpen?'어디로 갈까요?':'5분을 버티고 슬라임 킹을 물리쳐요!');
 }
 // 성 그림 파일은 성에 갈 때만 읽는다. 못 읽으면 다음에 다시 읽어 본다.
 function loadCastle(){
@@ -452,15 +742,15 @@ function loadCastle(){
     buildCastle(...list);
   })().catch(error=>{castleReady=null;throw error});
 }
-function enter(id){
+function enter(id,n=1){
   if(id!==stageId){
     music.reset();stageId=id;stage=C.stages[id];K=C[stage.king];dress();
   }
-  reset();
+  setStars(n);reset();if(n===2)announce('★★ '+stage.name+' · 적이 더 튼튼해요!');
   if(waiting){waiting=false;$('start').hidden=true;field.classList.remove('waiting')}
   resetMeter();
 }
-async function travel(id,button){
+async function travel(id,button,n=1){
   if(moveTo||!artReady)return false;
   if(id==='forest'){enter(id);return true}
   const label=button.textContent;
@@ -472,7 +762,7 @@ async function travel(id,button){
     await new Promise(resolve=>setTimeout(resolve,30));
   }catch(error){ok=false;console.warn(error)}
   moveTo='';button.disabled=false;button.textContent=label;button.blur();
-  if(ok)enter(id);
+  if(ok)enter(id,n);
   else{
     retryAt=performance.now();
     put(waiting?'goal':over?'outcome':'notice','성을 받지 못했어요. 인터넷을 확인하고 다시 눌러 보세요.');
@@ -482,12 +772,14 @@ async function travel(id,button){
 }
 // 스테이지를 고르는 첫 화면으로 돌아간다.
 function home(){
+  hard=false;
   enter('forest');waiting=paused=true;
   field.classList.add('waiting');buttons(true);startButtons();$('start').hidden=false;
 }
-$('playCastle').onclick=()=>{if(waiting)travel('castle',$('playCastle'))};
+$('starTest').onclick=()=>{change(d=>{d.clear=3});castleOpen=true;startButtons();announce('별 둘 판을 열었어요 · 첫 화면에서 골라요');$('starTest').blur()};
+$('playCastle').onclick=()=>{if(waiting&&!shopping)travel('castle',$('playCastle'),starsFor('castle'))};
 $('more').onclick=()=>{
-  if(!over||moveTo||performance.now()<retryAt)return;
+  if(!over||moveTo||shopping||performance.now()<retryAt)return;
   $('more').blur();if(won&&stageId==='forest')reset();else home();
 };
 function drawStart(){
@@ -509,7 +801,7 @@ function drawStart(){
   slime('s_idle',96,412,1.35);slime('s_idle',664,414,1.35,true);
 }
 function resume(){
-  if(waiting||moveTo)return;
+  if(waiting||moveTo||shopping)return;
   if(over){
     if(performance.now()<retryAt)return;
     if(won&&stageId==='forest')travel('castle',$('go'));else reset();
@@ -536,8 +828,9 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){sound.quie
 window.addEventListener('pagehide',()=>{sound.quiet();stop()});
 const controls=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowLeft','ArrowDown','ArrowRight'];
 window.addEventListener('keydown',e=>{
+  if(shopping){if(e.code==='Escape')closeShop();return}
   if(waiting){
-    if(/^(Enter|NumpadEnter|Space)$/.test(e.code)&&e.target!==$('speaker')&&e.target!==$('playCastle')){
+    if(/^(Enter|NumpadEnter|Space)$/.test(e.code)&&(e.target===$('play')||!e.target.closest?.('button'))){
       e.preventDefault();if(!e.repeat)begin();
     }
     return;
@@ -549,7 +842,7 @@ window.addEventListener('keydown',e=>{
     if(!e.repeat&&performance.now()>=unlock&&/^(Digit|Numpad)[123]$/.test(e.code))choose(Number(e.code.slice(-1))-1);
     return;
   }
-  if(over&&e.target!==$('more')&&(e.code==='Enter'||e.code==='Space')){
+  if(over&&e.target!==$('more')&&e.target!==$('toShop')&&(e.code==='Enter'||e.code==='Space')){
     e.preventDefault(); if(!e.repeat)resume(); return;
   }
   if(!paused&&!over&&controls.includes(e.code)){e.preventDefault();keys[e.code]=true}
@@ -569,7 +862,7 @@ field.onpointermove=e=>{
 field.onpointerup=field.onpointercancel=field.onlostpointercapture=e=>{
   if(e.pointerId===finger){finger=null;dx=dy=0}
 };
-field.oncontextmenu=e=>e.preventDefault();
+field.oncontextmenu=e=>{if(!e.target.closest('input'))e.preventDefault()};
 function walk(dt){
   let x=Number(!!(keys.KeyD||keys.ArrowRight))-Number(!!(keys.KeyA||keys.ArrowLeft));
   let y=Number(!!(keys.KeyS||keys.ArrowDown))-Number(!!(keys.KeyW||keys.ArrowUp));
@@ -594,7 +887,7 @@ function spawn(type){
   m.size=(spec||C.slime).size;
   m.hp=(spec?spec.hp:C.slimeHp)+(spec?spec.growth:C.growth)*Math.floor(time/C.minute);
   if(stage.tough!==1&&time>=C.minute&&type!=='king')m.hp=Math.round(m.hp*stage.tough);
-  m.max=m.hp;
+  m.max=m.hp;m.fake=stress;
   m.speed=spec?spec.speed:C.slimeSpeed+jitter(C.spread);
   m.phase=Math.random()*TAU;m.type=type;totals[type]++;
   clearEffects(m);
@@ -1113,7 +1406,7 @@ function strike(m,base,id,x=0,y=0,r=skills[id]-1){
     if(m===king){m.hp=0;return}
     if(shiny.fire&&effectsOn&&(id==='fire'||id==='whirl'&&evolved==='fire'||m.burn>0&&!m.passed))passFire(m);
     if(shiny.ice&&effectsOn&&(id==='ice'||id==='whirl'&&evolved==='ice'||m.slow>0&&!m.chill))bloom(m);
-    sound.play('kill');kills++;stats[m.type]++;clearEffects(m);drop(m);
+    sound.play('kill');kills++;if(!stress&&!m.fake)bagged++;stats[m.type]++;clearEffects(m);drop(m);
     if(m===giant){
       burstFx('golem',m.x,m.y);quake('golem');hold('golem');
       chest.active=true;chest.x=m.x;chest.y=m.y;giant=null}
@@ -1231,7 +1524,7 @@ function collect(dt){
   if(chest.active&&(p.x-chest.x)**2+(p.y-chest.y)**2<=G.open**2){
     chest.active=false;openUntil=time+.4;sound.play('chest');giveUlt();
   }
-  const range=S.pull.range[skills.pull-1]||C.magnet;
+  const range=(S.pull.range[skills.pull-1]||C.magnet)+pullPlus;
   if(skills.pull===C.maxRank&&(pullCD-=dt)<=1e-9){attract();pullCD+=S.pull.interval}
   for(let i=ni+ng-1;i>=0;i--){
     const stone=i<ng,g=stone?gems[i]:items[i-ng],x=p.x-g.x,y=p.y-g.y,d=Math.sqrt(x*x+y*y);
@@ -1577,7 +1870,7 @@ function step(dt){
     if(m.state!=='split'&&m.stage<K.scale.length-1&&m.hp*K.scale.length<=K.hp*(K.scale.length-1-m.stage))splitKing(m);
     if(!m.hp){
       if(m.state==='split')return;
-      kills++;stats.king++;finish=K.win;noticeTime=na=nw=nl=nb=nn=ne=broke=0;calmShiny();
+      kills++;bagged++;stats.king++;finish=K.win;noticeTime=na=nw=nl=nb=nn=ne=broke=0;calmShiny();
       giant=null;chest.active=false;beam.t=beam.fade=swing=0;ncalls=0;
       for(const type in totals)totals[type]=0;
       count=0;m.state='defeat';burstFx('boss',m.x,m.y);hold('boss');
@@ -1784,14 +2077,14 @@ function prepareMagic(){
     });
   }
 }
-for(const id of ['dodge','blocked','fullText','potionText'])art[id]=sprite(98,32,g=>{
-  const text=id==='dodge'?'피했다!':id==='blocked'?'막았다!':'+'+(id==='fullText'?C.fullHeal:C.heal);
+for(const id of ['dodge','blocked','fullText','potionText'])art[id]=sayArt(id,id==='dodge'?'피했다!':id==='blocked'?'막았다!':'+'+(id==='fullText'?C.fullHeal:C.heal));
+function sayArt(id,text){return sprite(98,32,g=>{
   const w=id==='dodge'||id==='blocked'?94:62;
   g.beginPath();g.roundRect(49-w/2,1,w,30,13);g.fillStyle='#081425b8';g.fill();
   g.strokeStyle='#ffeacaab';g.lineWidth=1;g.stroke();
   g.textAlign='center';g.font='900 19px system-ui';g.strokeStyle=ink;g.lineWidth=4;
   g.strokeText(text,49,23);g.fillStyle=id==='dodge'?'#fff798':'#84ff97';g.fillText(text,49,23);
-});
+})}
 
 // 바닥은 반복 전용으로 분리한다. 큰 속성 베기는 원래 크기, 나머지는 2배로 담는다.
 const digits=[],advance=[];
@@ -1927,6 +2220,7 @@ function ribbonArt(name,kind,radius,length,wide,dir){
   ribbons[name]={radius,head,x:.5,y:top/h};
 }
 function prepareShiny(){
+  for(let i=1;i<=M.price.length;i++){const n=plain.heal+i*M.goods[3].step;glowArt['heal'+n]=sayArt('potionText','+'+n)}
   for(let r=0;r<C.maxRank;r++)glowArt['back'+r]=moonArt(pearl,r);
   for(const kind in starLook)glowArt[kind+'Star']=starArt(kind);
   S.spin.count.forEach((n,r)=>ribbonArt('skyTail'+r,'sky',S.spin.range[r],Math.min(1.15,TAU/n*.9),S.spin.size[r]*.42,1));
@@ -2688,7 +2982,7 @@ function draw(){
   ground.setPosition(left-2,top-2).setTilePosition(((left-2)%tileSize)/ground.scaleX,((top-2)%tileSize)/ground.scaleY);
   aura.visible=skills.pull>0;
   if(aura.visible){
-    const d=S.pull.range[skills.pull-1]*2;
+    const d=(S.pull.range[skills.pull-1]+pullPlus)*2;
     aura.setPosition(p.x,p.y).setDisplaySize(d,d).setAlpha(.16+.06*skills.pull);
   }
   if(stones.addMember)stones.memberCount=slimes.memberCount=0;
@@ -2829,8 +3123,10 @@ function draw(){
   for(let i=0;i<nn;i++){
     const n=nums[i],t=n.t/C.pop,y=n.y-17-32*t-12*Math.sin(t*Math.PI);
     const row=labels[i],offset=n.crit?10:0,alpha=Math.min(1,3*(1-t));
+    const more=n.msg==='potionText'&&C.heal!==plain.heal,sheet=more?'glow':'art';
+    if(row[0].texture.key!==sheet)row[0].setTexture(sheet,more?'heal'+C.heal:digits[0]);
     if(n.msg){
-      paint(row[0],n.msg,n.x,y).setAlpha(alpha);
+      paint(row[0],more?'heal'+C.heal:n.msg,n.x,y).setAlpha(alpha);
       for(let k=1;k<row.length;k++)row[k].visible=false;
       continue;
     }
@@ -2912,7 +3208,7 @@ function meter(now,dt){
 function frame(){
   if(!artReady)return;
   music.update();
-  if(over&&$('go').disabled&&performance.now()>=retryAt)$('go').disabled=$('more').disabled=false;
+  if(over&&$('go').disabled&&performance.now()>=retryAt)$('go').disabled=$('more').disabled=$('toShop').disabled=false;
   const now=performance.now(),dt=(now-last)/1000;last=now;
   if(paused||over||choosing)stillUntil=0;
   else{
@@ -2946,7 +3242,7 @@ function buttons(value){
 }
 function accent(id){return S[id].support?'#76f1d5':'#ffbf69'}
 const badgesById={},icons={};
-const empty=pool(C.slots,()=>{
+const empty=pool(C.slots+1,()=>{
   const el=document.createElement('span');el.className='empty';el.title='빈칸';
   el.append(sprite(44,44,()=>{}),document.createElement('b'));return el;
 });
@@ -3038,7 +3334,7 @@ function badges(){
     const b=badgesById[id];b.el.title=skillName(id);b.el.classList.toggle('shine',!!shiny[id]);
     b.dots.forEach((dot,i)=>dot.classList.toggle('on',i<skills[id]));
   }
-  $('badges').replaceChildren(...empty.map((el,i)=>slots[i]?badgesById[slots[i]].el:el));
+  $('badges').replaceChildren(...empty.slice(0,C.slots).map((el,i)=>slots[i]?badgesById[slots[i]].el:el));
 }
 function describe(id,r,mode){
   const a=S[id];
@@ -3062,7 +3358,7 @@ function describe(id,r,mode){
     case 'wave':return '초승달 검기가 적을 꿰뚫어요';
     case 'bolt':return '벼락에 맞은 적이 잠깐 멈춤';
     case 'fly':return '화면 끝에서 튕기며 적을 꿰뚫어요';
-    case 'pull':return '범위 '+(a.range[r-1]||C.magnet)+' → '+a.range[r]+(r===C.maxRank-1?' · 자동 자석':'');
+    case 'pull':return '범위 '+((a.range[r-1]||C.magnet)+pullPlus)+' → '+(a.range[r]+pullPlus)+(r===C.maxRank-1?' · 자동 자석':'');
     case 'ring':return '1초에 체력 '+(r?a.rate[r-1].toFixed(1)+'% → ':'')+a.rate[r].toFixed(1)+'% 회복';
     case 'boots':return '이동 속도 +'+a.speed[r]+'%'+(r===C.maxRank-1?' · 달릴 때 회피':'');
   }
@@ -3355,7 +3651,7 @@ $('up').onclick=()=>{
 };
 $('skip').onclick=()=>{skip(C.skip);$('skip').blur()};
 window.__sv=Object.freeze({
-  start:begin,get waiting(){return waiting},get stage(){return stageId},travel:id=>travel(id,$('castleTest')),home,
+  start:begin,get save(){return readSave()},get paidOut(){return paid},get power(){return {hp:C.hp,speed:C.speed,heal:C.heal,magnet:C.magnet+pullPlus,slots:C.slots}},shop:openShop,closeShop,buy,buySlot,askSlot,testGold,makeCode,readCode,pickStars,get stars(){return starRank},get rule(){return [stage.tough,stage.sting]},get waiting(){return waiting},get stage(){return stageId},travel:id=>travel(id,$('castleTest')),home,
   get sound(){return sound.info()},get music(){return music.info()},
   get renderer(){return game?.renderer?.type===Phaser.WEBGL?'webgl':'canvas'},
   get time(){return time},get hp(){return hp},get kills(){return kills},get xp(){return xp},
@@ -3429,7 +3725,7 @@ async function startGame(){
   badgesById.wave.el.classList.add('shine');$('badges').replaceChildren(badgesById.wave.el);
   $('choice').style.opacity=.01;$('choice').hidden=false;
   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
-  $('choice').style.opacity='';resize();reset();drawStart();startButtons();
+  $('choice').style.opacity='';prepareShop();resize();reset();drawStart();startButtons();
   waiting=paused=true;field.classList.add('waiting');buttons(true);
   game=new Phaser.Game({
     type:Phaser.AUTO,parent:'field',width:W,height:H,input:false,

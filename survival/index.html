@@ -202,8 +202,67 @@ input{width:23px;height:23px;accent-color:#faca63}
 .card strong,.card small{word-break:keep-all;overflow-wrap:break-word}
 @media(max-height:450px){#feelOpen{grid-column:span 3}}
 /* 시험 단추와 FPS: 주소 끝에 #test 를 붙였을 때만 보인다 */
-html:not(.test) #menu,html:not(.test) #tests,html:not(.test) #feel,html:not(.test) #stats{display:none!important}
-*{-webkit-touch-callout:none}#loading{word-break:keep-all}
+html:not(.test) #menu,html:not(.test) #tests,html:not(.test) #feel,html:not(.test) #stats,html:not(.test) .forTest{display:none!important}
+/* 골드와 강화 창 */
+.coin{display:inline-block;width:1.15em;height:1.15em;vertical-align:-.2em;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff6bf,#ffd34d 38%,#d98b1c 78%);border:.09em solid #7a4a10;box-shadow:inset 0 0 0 .12em #ffe58a99;margin-right:.28em}
+#gain{margin:8px auto 4px;padding:7px 10px;border-radius:12px;border:1px solid #ffd45c;background:linear-gradient(#4b3a1499,#1d1a1fcc)}
+#gain strong{display:block;font-size:25px;line-height:1.3;color:#ffe27a}#gain small{display:flex;flex-wrap:wrap;justify-content:center;gap:0 12px;font-size:13px;line-height:1.4;color:#f3e3bd}
+#toShop{margin-top:10px;width:100%;min-height:48px;font-size:17px;border-color:#ffd45c;color:#ffe9a8;background:linear-gradient(#5b4720,#2d2415)}#toShop:disabled{opacity:.55}
+#toShop em{font-style:normal;font-size:12px;margin-left:8px;padding:2px 8px;border-radius:9px;background:#ffd45c;color:#392416;text-shadow:none}
+#toGold{position:absolute;right:max(10px,3%);top:12px;font-size:16px;padding:0 12px}#toGold b{margin-left:8px;color:#ffe296}
+#toGold.can{border-color:#ffe192;box-shadow:inset 0 0 0 2px #132030,0 0 14px #ffbc4099}
+#shop{position:absolute;inset:0;z-index:7;overflow-y:auto;touch-action:pan-y;display:flex;padding:8px 0;background:#06111cd9}
+#board{margin:auto;width:min(94%,390px);padding:14px 12px;border-radius:18px;border:2px solid #bc9050;background:linear-gradient(#243548,#101c2c);box-shadow:inset 0 0 0 2px #132030,0 3px #081521cc;touch-action:pan-y;word-break:keep-all}
+#board *{touch-action:pan-y}
+#board .top{display:flex;justify-content:space-between;align-items:center;margin:0 4px 10px}#board h1{margin:0;font-size:25px}
+.purse{font-size:20px;color:#ffe27a;background:#07162599;border-radius:16px;padding:4px 14px}
+#shopNote,#shopSay{margin:8px 4px;text-align:center;font-size:13px;line-height:1.4;color:#ffe9a8}#shopNote{color:#ffc3a8}
+#goods{display:grid;gap:7px}.good{display:flex;align-items:center;gap:9px;padding:7px 8px;border-radius:11px;background:#0a1828b0;border:1px solid #5b6878}
+.good canvas{flex:none;width:46px;height:46px;border-radius:9px;border:1px solid #bc9050;background:radial-gradient(#41516c,#102132);padding:3px}
+.info{flex:1;min-width:0}.info strong{font-size:16px}.info small{display:block;font-size:13px;color:#c6ecff;margin-top:1px}
+.dots i{display:inline-block;width:9px;height:9px;border-radius:50%;margin:4px 4px 0 0;background:#0009;border:1px solid #8b98a8}.dots i.on{background:#ffd45c;border-color:#ffe9a8}
+.good .buy,.good .done{flex:none;min-width:80px;min-height:46px;font-size:16px;padding:0 8px}
+.buy,#shopClose{background:linear-gradient(#ffda76,#e79e35);color:#392416;text-shadow:0 1px #ffedab;border-color:#ffe192;box-shadow:inset 0 -3px #b2762c,0 3px #071221}
+.buy.far{background:linear-gradient(#33414f,#1d2834);color:#c3ccd6;border-color:#5b6878;text-shadow:none;box-shadow:none}
+.good .done{display:grid;place-items:center;color:#ffe27a;font-size:17px;text-shadow:0 2px #071221}
+.good.full{border:2px solid #ffd45c;padding:6px 7px;background:linear-gradient(110deg,#6a5119,#3b2d12);box-shadow:0 0 10px #ffbc4055,inset 0 0 14px #ffd45c33}.good.full small{color:#ffedbd}
+#board .foot{display:flex;gap:8px;margin-top:10px}#board .foot button{flex:1;min-height:46px;font-size:15px;padding:0 4px}
+@media(orientation:landscape){@container(min-width:540px){#board{width:min(94%,660px)}#goods{grid-template-columns:1fr 1fr}}}
+@media(max-height:600px){#board{padding:6px 10px}#board .top{margin-bottom:4px}#board h1{font-size:19px}.purse{font-size:16px}#goods{gap:4px}.good{padding:3px 7px}.good.full{padding:2px 6px}.good canvas{width:36px;height:36px}.info strong{font-size:15px}.info small{font-size:12px}#board .foot{margin-top:5px}#shopNote,#shopSay{margin:4px}
+#gain{margin:4px auto;padding:3px 10px}#gain strong{font-size:18px}#toShop{margin-top:5px;min-height:44px}#panel:has(#options[hidden]) #go{margin-top:6px;min-height:44px}#more{margin-top:5px;min-height:44px}#panel #result div{margin:4px auto}}
+@container(max-width:360px){.info small{font-size:12px;letter-spacing:-.3px}.good{gap:7px}.good .buy,.good .done{min-width:72px}}
+/* 눕힌 폰: 결과 창의 단추를 나란히 놓는다 */
+@media(max-height:450px){
+ #toGold{right:auto;left:3%;top:auto;bottom:12px;z-index:1;font-size:14px;padding:0 9px}
+ #panel:has(#options[hidden]){display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px 8px;max-width:560px;padding:7px 12px}
+ #panel:has(#options[hidden])>*{grid-column:1/-1;margin:0}#panel:has(#options[hidden])>button{grid-column:span 2;margin:0;padding:0 4px;font-size:15px}
+ #panel:has(#options[hidden]):has(#more[hidden])>button{grid-column:span 3}
+ #panel:has(#options[hidden]) h1{font-size:18px}#panel #result{line-height:1.5;font-size:13px}#panel #result div{grid-template-columns:repeat(3,minmax(0,1fr));margin:3px 0}#panel #result span{padding:1px 4px}
+ #summary{font-size:13px}#gain strong{display:inline;margin-right:10px}#gain small{display:inline-flex}
+ #toShop em{margin-left:5px;padding:2px 6px;font-size:11px}
+}
+@media(max-height:450px){#panel:has(#options[hidden])>#go,#panel:has(#options[hidden])>#more{margin:0;height:44px}}
+.good.big{border-color:#bc9050}.ask{display:flex;gap:5px}.ask button{min-width:54px!important;min-height:46px;padding:0 5px!important;font-size:14px!important}.ask[hidden]{display:none}
+#board.vault #goods,#board.vault #shopNote,#board.vault #shopSay,#board.vault .forTest,#board.vault #toVault{display:none}
+#vault p{margin:10px 4px 6px;font-size:14px;line-height:1.4;text-align:center;color:#d5e3ec}#vault #vaultSay{color:#ffe27a}
+#vault .line{display:flex;gap:7px}#vault .line button{flex:none;min-width:84px;min-height:46px;font-size:15px;padding:0 6px}
+#vault input{flex:1;min-width:0;min-height:46px;box-sizing:border-box;border-radius:10px;border:1px solid #5b6878;background:#07131f;color:#ffe9a8;font:700 16px ui-monospace,Consolas,monospace;padding:0 8px;text-align:center}
+#sides{display:grid;grid-template-columns:auto 1fr 1fr;gap:1px;margin:4px 0 10px;border-radius:10px;overflow:hidden;font-size:14px;text-align:center}#sides>*{padding:6px 5px;background:#0a1828c0}#sides b{color:#d5e3ec}#sides .differ{color:#ffe27a;font-weight:900}
+#compare .line button{flex:1}
+#stars{display:flex;gap:6px}#stars[hidden]{display:none}#stars button{min-height:44px;font-size:15px;padding:0 14px}#stars [aria-pressed=true]{border-color:#ffe192;color:#ffe27a;background:linear-gradient(#5b4720,#2d2415)}
+#start #play.hard,#start #playCastle.hard{background:linear-gradient(#ff8f6b,#b83a3f);color:#fff;border-color:#ffd0a8;text-shadow:0 2px #5a1518;box-shadow:inset 0 -3px #7d2026,0 4px #071221}
+#field.hard #clock::after{content:' ★★';font-size:.62em;color:#ffb45c;vertical-align:.2em}
+@media(max-height:600px){.good.big{grid-column:1/-1}#sides>*{padding:3px 5px}#sides{font-size:13px}#vault p{margin:6px 4px 4px;font-size:13px}#stars button{font-size:13px;padding:0 10px}}
+@media(orientation:landscape){.good.big{grid-column:1/-1}}
+@media(max-height:450px){
+ #board:not(.vault){display:grid;grid-template-columns:1fr auto;gap:0 8px;align-items:center}#board:not(.vault)>*{grid-column:1/-1}#board:not(.vault) .top{grid-area:1/1;margin:0}#board:not(.vault) .last{grid-area:1/2;margin:0}
+ #board:not(.vault) .last button{min-width:86px;min-height:44px;font-size:14px}#board:not(.vault) #goods{margin-top:4px}
+ #sides{grid-template-columns:repeat(2,auto 1fr 1fr)}#sides>:nth-child(-n+3){display:none}#sides>span::before{content:'지금 ';color:#9fb2c4;font-weight:400}#sides>:nth-child(3n)::before{content:'코드 '}
+}
+#board:has(#compare:not([hidden])) .last{display:none}
+@media(max-height:450px){#stars{position:absolute;right:3%;top:22%;flex-direction:column;z-index:1}}
+@media(orientation:portrait) and (max-height:640px){#start:has(#stars:not([hidden])){padding-top:58px;gap:7px}#start:has(#stars:not([hidden])) #startArt{width:58%;height:auto}}
+*{-webkit-touch-callout:none}#shop input{-webkit-touch-callout:default;-webkit-user-select:text;user-select:text}#loading{word-break:keep-all}
 #loading{position:fixed;inset:0;z-index:9;display:grid;place-content:center;justify-items:center;gap:18px;padding:24px;text-align:center;background:#0b1722fc;font-size:18px;line-height:1.6}
 #loading b{font-size:24px;color:#ffe296}
 #loading i{width:min(220px,60vw);height:10px;border-radius:6px;overflow:hidden;background:#080f1d;border:1px solid #bc9050}
@@ -249,7 +308,7 @@ html:not(.test) #menu,html:not(.test) #tests,html:not(.test) #feel,html:not(.tes
   // 두 손가락 확대와 끌어서 새로고침을 막는다. 스킬 카드 목록은 넘길 수 있게 둔다.
   addEventListener('gesturestart',function(e){e.preventDefault()});
   document.addEventListener('touchmove',function(e){
-    if(e.cancelable&&(e.touches.length>1||!e.target.closest('#choice')))e.preventDefault();
+    if(e.cancelable&&(e.touches.length>1||!e.target.closest('#choice,#shop')))e.preventDefault();
   },{passive:false});
 })();
 </script>
@@ -278,15 +337,15 @@ html:not(.test) #menu,html:not(.test) #tests,html:not(.test) #feel,html:not(.tes
 <path class="muted" d="M15 9L21 15M15 15L21 9"/></g></svg></button><button id="menu" aria-expanded="false">시험</button></footer>
 <div id="notice" hidden></div><div id="burstTitle" hidden></div>
 <button id="ultimate" hidden><span id="hint">눌러요!</span><b><canvas id="ultArt" width="64" height="64"></canvas><strong id="ultLeft"></strong><i id="ultName">필살기</i></b></button>
-<div id="tests" class="box" hidden><button id="test" aria-pressed="false">적 300마리</button><button id="up">레벨업</button><button id="skip">시간 +30초</button><button id="fireTest">불꽃 진화</button><button id="iceTest">눈보라 진화</button><button id="rockTest">강한 몬스터</button><button id="ultTest">필살기</button><button id="raidTest">습격</button><button id="bossTest">보스</button><button id="castleTest">성 열기</button><button id="shinyTest">반짝 카드</button><button id="boxTest">보물상자</button><button id="feelOpen">타격감 비교</button></div>
+<div id="tests" class="box" hidden><button id="test" aria-pressed="false">적 300마리</button><button id="up">레벨업</button><button id="skip">시간 +30초</button><button id="fireTest">불꽃 진화</button><button id="iceTest">눈보라 진화</button><button id="rockTest">강한 몬스터</button><button id="ultTest">필살기</button><button id="raidTest">습격</button><button id="bossTest">보스</button><button id="castleTest">성 열기</button><button id="shinyTest">반짝 카드</button><button id="boxTest">보물상자</button><button id="goldTest">골드 +500</button><button id="goldReset">강화 처음으로</button><button id="starTest">별 둘 열기</button><button id="feelOpen">타격감 비교</button></div>
 <div id="feel" class="box" hidden><button data-feel="pitch"><span>소리 높낮이</span><b></b></button><button data-feel="spark"><span>불꽃과 고리</span><b></b></button><button data-feel="shake"><span>흔들림</span><b></b></button><button data-feel="stop"><span>멈추기</span><b></b></button><button id="feelAll">모두 끄기</button><button id="feelClose">닫기</button></div>
 <section id="choice" role="dialog" aria-modal="true" aria-labelledby="levelTitle" hidden>
 <h1 id="levelTitle"></h1><div id="remaining"></div>
 </section>
 <section id="start" aria-labelledby="startTitle" hidden>
 <h1 id="startTitle">판타지 서바이벌</h1><canvas id="startArt" width="760" height="524" aria-hidden="true"></canvas>
-<p id="goal">5분을 버티고 슬라임 킹을 물리쳐요!</p><div id="places"><button id="play">시작</button><button id="playCastle" hidden>폐허가 된 성</button></div>
-<p id="how"><span class="touch">화면을 끌면 움직여요 · 공격은 저절로</span><span class="keys">방향키나 WASD로 움직여요 · 공격은 저절로</span></p>
+<p id="goal">5분을 버티고 슬라임 킹을 물리쳐요!</p><div id="stars" role="group" aria-label="어려움" hidden><button id="star1" aria-pressed="true">★ 보통</button><button id="star2" aria-pressed="false">★★ 어려움</button></div><div id="places"><button id="play">시작</button><button id="playCastle" hidden>폐허가 된 성</button></div>
+<button id="toGold" aria-label="강화"><span class="coin"></span><span id="startGold">0</span><b>강화</b></button><p id="how"><span class="touch">화면을 끌면 움직여요 · 공격은 저절로</span><span class="keys">방향키나 WASD로 움직여요 · 공격은 저절로</span></p>
 </section>
 <div id="veil" hidden><section id="panel" role="dialog" aria-modal="true" aria-labelledby="title">
 <h1 id="title"></h1><div id="options">
@@ -294,13 +353,23 @@ html:not(.test) #menu,html:not(.test) #tests,html:not(.test) #feel,html:not(.tes
 <label>모든 소리<input type="checkbox" id="sound" checked></label>
 <label>배경음<input type="checkbox" id="music" checked></label>
 <label>번쩍임<input type="checkbox" id="flash"></label>
-</div><div id="result"></div><div id="summary"><span id="outcome"></span><div class="track" id="remainingHp"><i></i></div></div><button id="go"></button><button id="more" hidden></button>
+</div><div id="result"></div><div id="summary"><span id="outcome"></span><div class="track" id="remainingHp"><i></i></div></div><div id="gain" hidden><strong><span class="coin"></span><span id="gainSum"></span></strong><small><span id="gainWhy"></span><span id="gainAll"></span></small></div><button id="go"></button><button id="toShop" hidden>강화하기<em id="canBuy" hidden>살 수 있어요</em></button><button id="more" hidden></button>
 </section></div>
+<section id="shop" role="dialog" aria-modal="true" aria-labelledby="shopTitle" hidden><div id="board">
+<div class="top"><h1 id="shopTitle">강화</h1><span class="purse"><span class="coin"></span><span id="purse">0</span></span></div>
+<p id="shopNote" hidden></p><div id="goods"></div><p id="shopSay" role="status" hidden></p>
+<div class="foot forTest"><button id="goldTest2">골드 +500</button><button id="goldReset2">강화 처음으로</button></div>
+<div id="vault" hidden><div id="keep">
+<p>이 코드를 메모나 카톡 "나에게"에 붙여 두세요.</p><div class="line"><input id="vaultCode" readonly aria-label="백업 코드"><button id="copyCode" class="buy">복사</button></div>
+<p>기록을 되살릴 때는 코드를 여기에 넣어요.</p><div class="line"><input id="codeIn" placeholder="FSV-" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="200" aria-label="불러올 코드"><button id="lookCode">불러오기</button></div>
+</div><div id="compare" hidden><div id="sides"></div><div class="line"><button id="dropCode">그만두기</button><button id="applyCode" class="buy">바꾸기</button></div></div><p id="vaultSay" role="status" hidden></p></div>
+<div class="foot last"><button id="toVault">기록 백업</button><button id="shopClose">닫기</button></div>
+</div></section>
 </div></main>
 <!-- 고쳐서 다시 올릴 때는 아래 v= 숫자 네 개를 모두 새 숫자로 바꾼다 -->
-<script src="lib/phaser.min.js?v=2026123017" onerror="loadFail()"></script>
-<script src="art.js?v=2026123017" onerror="loadFail()"></script>
-<script src="game.js?v=2026123017" onerror="loadFail()"></script>
+<script src="lib/phaser.min.js?v=2026123019" onerror="loadFail()"></script>
+<script src="art.js?v=2026123019" onerror="loadFail()"></script>
+<script src="game.js?v=2026123019" onerror="loadFail()"></script>
 <!-- 배경음은 마지막에 받는다. 못 받아도 게임은 된다 -->
-<script src="music.js?v=2026123017"></script>
+<script src="music.js?v=2026123019"></script>
 </body></html>
