@@ -5,7 +5,7 @@ const CFG = {
   width:420, maxWidth:1138, minHeight:640, maxHeight:940, density:2, maxStep:.05,
   hp:100, speed:150, radius:12, invincible:.6, stick:42,
   interval:.8, range:105, arc:160, damage:10, variance:2, crit:.1, multiplier:2, swing:.25,
-  motion:{scale:.426,windup:.1,recover:.16,hold:1,vertical:.77,keep:.35,turn:26,lift:20,idle:.34},
+  motion:{scale:.426,windup:.1,recover:.16,hold:1,vertical:.77,keep:.35,turn:26,lift:20,idle:.34,side:.2},
   slime:{size:13,noDebuff:false}, slimeHp:10, growth:5, minute:60, slimeSpeed:42, spread:10, touch:5,
   rates:[[0,2.8],[60,3],[180,5.4],[300,9]], end:300, initial:6, limit:150, stress:300,
   raid:{at:240,rate:2,limit:280,wave:{every:12,count:24},loadout:{spin:3,fire:2,wave:2,bolt:2,boots:1}},
@@ -54,15 +54,15 @@ const CFG = {
   shiny:{
     pick:4,skills:['spin','wave','fire','bolt','fly','ice','boots','ring'],
     text:{spin:'진주빛 표창 두 개가 반대로 돌아요',wave:'끝까지 간 검기가 되돌아와요',fire:'적이 쓰러지면 불이 옆으로 옮아요',
-      bolt:'구름이 남아 한 번 더 내리쳐요',fly:'튕길 때 빛 칼날 세 개가 흩어져요',ice:'적이 쓰러지면 얼음꽃이 터져요',boots:'바람길이 적을 옆으로 밀어내요',ring:'빛 방패가 한 번 막아 줘요'},
+      bolt:'끝에서 전기가 사방으로 한 번 더 터져요',fly:'튕길 때 빛 칼날 세 개가 흩어져요',ice:'적이 쓰러지면 얼음꽃이 터져요',boots:'바람길이 적을 옆으로 밀어내요',ring:'빛 방패가 한 번 막아 줘요'},
     // count 덤 검의 수, out 본래 검보다 바깥으로 나간 거리, period 한 바퀴 도는 초, radius 검의 반지름, ratio 본래 검 피해에 곱하는 몫, gap 같은 적을 다시 때리기까지
     spin:{count:2,out:46,period:2.4,size:58,radius:30,ratio:.7,gap:.45},
     // speed 되돌아올 때 빠르기 배수, life 되돌아오는 가장 긴 시간, limit 한 번에 떠 있는 검기 수
     wave:{speed:1.25,life:2,limit:24},
     // count 한 마리에서 옮겨붙는 수, range 옮겨붙는 거리, time 불씨가 날아가는 초, limit 한 번에 날아가는 불씨 수
     fire:{count:2,range:95,time:.32,limit:24},
-    // wait 구름이 남아 있다가 치기까지, radius 덤 벼락이 맞는 둘레, ratio 본래 벼락 피해에 곱하는 몫, limit 한 번에 뜨는 구름 수
-    bolt:{wait:.7,radius:46,ratio:.7,limit:8},
+    // wait 마지막 적이 맞고 나서 터지기까지, radius 터지는 둘레, ratio 처음 피해에 곱하는 몫, show 터지는 빛이 보이는 초, limit 한 번에 터지는 수
+    bolt:{wait:.136,radius:78,ratio:.6,show:.5,limit:9},
     // count 한 번 튕길 때 칼날 수, spread 벌어지는 각도(라디안), speed 빠르기, life 날아가는 초, touch 칼날의 반지름, ratio 본래 검 피해에 곱하는 몫, limit 한 번에 떠 있는 칼날 수
     fly:{count:3,spread:.6,speed:430,life:.55,touch:10,ratio:.4,limit:30},
     // radius 얼음꽃이 느리게 하는 둘레, life 꽃이 보이는 초, limit 한 번에 피는 꽃 수
@@ -75,6 +75,9 @@ const CFG = {
   // 멀리 뜨는 보물상자: at 뜨는 때(첫째는 크리스탈과 물약, 둘째는 반짝이 꼭 있는 카드 고르기), stay 남아 있는 시간, fade 사라지기 전 옅어지는 시간,
   // far 기사와의 거리, open 열리는 거리, safe 연 뒤 다치지 않는 시간, gems 크리스탈 개수, share 레벨업에 필요한 크리스탈의 몫
   treasure:{at:[70,135],stay:35,fade:3,far:700,open:32,safe:1,gems:12,share:1},
+  // 폭탄: 한 판에 꼭 한 번. at 이 사이의 한 때가 지나고 처음 쓰러진 적 자리에 떨어진다, near 기사와 가장 가까운 거리, open 밟히는 거리,
+  // ward 보스가 튕겨 내는 빛이 보이는 초(보스는 피해를 입지 않는다), show 터지는 그림이 보이는 초, smoke 연기 수(평소, 느린 기기)
+  bomb:{at:[120,210],near:150,open:28,ward:.75,show:.95,smoke:[16,7]},
   // 타격감: 보이고 들리는 것만 바꾼다. 피해, 넉백, 쿨타임, 게임이 쓰는 무작위는 건드리지 않는다.
   feel:{
     on:{pitch:true,spark:true,shake:true,stop:true},   // 처음 상태
@@ -86,8 +89,8 @@ const CFG = {
       golem:{ring:[.4,2.1,.42],motes:12,speed:190,life:.5},
       boss:{ring:[.5,3,.55],motes:18,speed:230,life:.7}
     },
-    shake:{normal:[4.5,.2],hurt:[4,.18],golem:[5,.28],boss:[6,.4]},  // [처음 픽셀, 잦아드는 초]
-    stop:{ult:.07,golem:.08,boss:.1}                    // 멈추는 초: 필살기가 보스에게 맞을 때, 골렘 처치, 보스 마무리
+    shake:{normal:[4.5,.2],hurt:[4,.18],golem:[5,.28],boss:[6,.4],bomb:[10,.6]},  // [처음 픽셀, 잦아드는 초]
+    stop:{ult:.07,golem:.08,boss:.1,bomb:.09}                    // 멈추는 초: 필살기가 보스에게 맞을 때, 골렘 처치, 보스 마무리
   },
   audio:{
     volume:2.2,rate:24000,limit:12,fade:.012,attack:.009,combo:.48,steps:7,pitch:1.045,
@@ -107,7 +110,8 @@ const CFG = {
       chest:[.33,.2,.13,2,523,586,.05,1.5],win:[.68,.4,.18,5,523,698,.02,1.5],
       lose:[.58,.4,.16,5,440,294,.01,.75],
       fly:[.15,.28,.055,1,360,980,.5],bounce:[.06,.45,.022,0,1250,1700,.12],
-      jar:[.2,.1,.09,1,760,170,.62]
+      jar:[.2,.1,.09,1,760,170,.62],
+      bomb:[.9,.5,.24,5,128,34,.5],drop:[.3,.3,.12,2,880,420,.05,.75]
     }
   },
   skills:{
@@ -117,7 +121,8 @@ const CFG = {
     fire:{hurry:.75,name:'화염 베기',range:[116,130,145],damage:[11,12,13],effect:{burn:[2,3,4],life:[2,2.5,3],tick:.5}},
     ice:{hurry:.75,name:'빙결 베기',range:[116,130,145],damage:[10,12,13],effect:{speed:[.70,.58,.46],life:[1.2,1.6,2]}},
     wave:{hurry:.5,name:'검기',count:[1,3,5],spread:14,interval:1.5,aim:320,speed:360,range:400,damage:[7,8,9],radius:[22,27,32],effect:{}},
-    bolt:{hurry:.6,name:'번개 검',count:[1,2,3],interval:[1.8,1.6,1.4],damage:[14,16,18],range:90,hops:[0,1,2],ratio:.7,life:.24,effect:{stun:[.35,.5,.65],guard:1.5}},
+    // 번개 검: count 줄기 수, first 첫 적까지 거리, range 옆 적으로 옮겨 가는 거리, share 옮겨 갈 때마다 남는 피해의 몫(길이가 한 줄기에 맞는 수), step 한 번 옮겨 가는 초, life 남은 빛이 보이는 초
+    bolt:{hurry:.6,name:'번개 검',count:[1,2,3],interval:[1.8,1.6,1.4],damage:[14,16,18],first:200,range:105,share:[1,.9,.8,.7,.6],step:.085,life:.42,effect:{stun:[.35,.5,.65],guard:1.5}},
     // 날아다니는 검: 무작위로 나가 화면 끝에서 튕긴다. life 튕겨 다니는 시간, interval 쉬는 시간, boost 더 자주 고를 때마다 피해가 커지는 몫,
     // touch 검의 반지름, edge 화면 끝에서 안쪽 여백, turn 튕길 때 방향이 흔들리는 폭, apart 이보다 붙으면(12도) 다시 뽑는 기준, slant 가로·세로로만 다니지 않게 하는 가장 작은 기울기
     fly:{hurry:.5,name:'날아다니는 검',count:[2,4,6],interval:4,life:10,damage:[13,15,18],boost:1.15,speed:700,touch:14,edge:10,turn:.35,slant:.35,apart:.978,
@@ -159,7 +164,7 @@ let king,raid,nextWave,finish,retryAt;
 let evolved,evolvedAt,picks,busyTime,breath,golemSpawned,giant,noticeTime,rumble,owned,charge,ultRank=1;
 const chest={x:0,y:0,active:false};
 const beam={wind:0,t:0,fade:0,width:U.width,big:false,hits:new Int32Array(capacity)};
-const mobs=pool(capacity,(_,slot)=>({slot,x:0,y:0,hp:0,speed:0,id:0,max:0,kx:0,ky:0,k:0,lit:0,phase:0,type:"slime",state:"walk",timer:0,reload:0,ax:0,ay:0,spin:0,outer:0,passed:false,chill:false,gust:0,stun:0,guard:0,burn:0,tick:0,burnHit:0,slow:0,rate:1,push:0,marked:false}));
+const mobs=pool(capacity,(_,slot)=>({slot,x:0,y:0,hp:0,speed:0,id:0,max:0,kx:0,ky:0,k:0,lit:0,phase:0,type:"slime",state:"walk",timer:0,reload:0,ax:0,ay:0,spin:0,outer:0,passed:false,chill:false,gust:0,stun:0,guard:0,burn:0,tick:0,burnHit:0,slow:0,rate:1,push:0,zapped:0}));
 const gems=pool(C.gems+2,()=>({x:0,y:0,v:0,age:0,vx:0,vy:0,speed:0}));
 const bits=pool(C.debris,()=>({x:0,y:0,vx:0,vy:0,t:0}));
 const nums=pool(C.numbers,()=>({x:0,y:0,id:0,v:0,t:0,crit:false}));
@@ -186,17 +191,53 @@ function interval(id,r=skills[id]-1,n=rushed[id]){
 }
 let bladeSkill='slash',swingFrame='slash';
 const waves=pool(C.shiny.wave.limit,()=>({...point(),back:0,hits:new Int32Array(capacity)}));
-const boltCap=Math.max(...S.bolt.count)*(1+Math.max(...S.bolt.hops)),bolts=pool(boltCap+C.shiny.bolt.limit,()=>({...point(),length:0}));
+const boltCap=Math.max(...S.bolt.count)*S.bolt.share.length*2,bolts=pool(boltCap,()=>({...point(),endX:0,endY:0,hop:0,long:0,seed:0,done:false}));
+// 번개 줄기: 지금 자리에서 to 로 가는 중이고, t 가 다 되면 닿는다. shot 은 몇 번째 쏜 것인지(같은 적을 두 번 맞히지 않는다).
+const strands=pool(Math.max(...S.bolt.count)*3,()=>({x:0,y:0,t:0,rank:0,hop:0,shot:0,to:null,id:0,link:null}));
+let nstrand=0,nsurge=0,zapShot=0;
 const flyers=pool(Math.max(...S.fly.count),()=>({...point(),stage:'home',vx:0,vy:0,burst:false,fromX:0,fromY:0,sparkX:0,sparkY:0,spark:0,ids:new Int32Array(capacity),last:new Float64Array(capacity)}));
-const orbit=pool(Math.max(...S.spin.count,V.count),point),targets=new Array(capacity);
+const orbit=pool(Math.max(...S.spin.count,V.count),point);
 // 반짝: 고른 스킬은 shiny에, 지금 빛나는 카드는 glow에 적는다. 게임의 무작위 순서를 건드리지 않게 따로 뽑는다.
 const Y=C.shiny,shiny={},glow=[],outer=pool(Y.spin.count,point);
 const hops=pool(Y.fire.limit,()=>({x0:0,y0:0,x:0,y:0,t:0,slot:0,id:0,life:0,hit:0}));
-const clouds=pool(Y.bolt.limit,()=>({x:0,y:0,t:0,rank:0})),blades=pool(Y.fly.limit,()=>({x:0,y:0,vx:0,vy:0,t:0,angle:0,hit:0}));
+const surges=pool(Y.bolt.limit,()=>({x:0,y:0,t:0,rank:0,done:false,turn:0})),blades=pool(Y.fly.limit,()=>({x:0,y:0,vx:0,vy:0,t:0,angle:0,hit:0}));
 const blooms=pool(Y.ice.limit,()=>({x:0,y:0,t:0})),gusts=pool(Y.boots.limit,()=>({x:0,y:0,t:0,angle:0}));
+// 폭탄이 떨어질 때는 따로 둔 무작위로 정한다. 떨어지기 전에는 판의 흐름이 조금도 달라지지 않는다.
+const B=C.bomb,bomb={x:0,y:0,at:0,active:false,used:false},blast={t:B.show,x:0,y:0,turn:0,boss:null};
+let bombSeed=Date.now()%2147483599+1;
+function planBomb(){
+  for(let i=0;i<4;i++)bombSeed=bombSeed*48271%2147483647;
+  bomb.at=B.at[0]+(B.at[1]-B.at[0])*bombSeed/2147483647;bomb.active=bomb.used=false;blast.t=B.show;blast.boss=null;
+}
+function dropBomb(m){
+  // 바로 곁에서 쓰러졌으면 같은 쪽으로 밀어 놓아 모르고 밟지 않게 한다.
+  const x=m.x-p.x,y=m.y-p.y,d=Math.hypot(x,y),f=d?Math.max(1,B.near/d):0;
+  bomb.x=p.x+(f?x*f:B.near);bomb.y=p.y+y*f;bomb.active=bomb.used=true;
+  sound.play('drop');announce('폭탄이 떨어졌어요! 밟으면 터져요');
+}
+function explode(){
+  bomb.active=false;blast.t=0;blast.boss=null;blast.x=bomb.x;blast.y=bomb.y;blast.turn=wobble(Math.PI);
+  sound.play('bomb');quake('bomb');hold('bomb');na=0;
+  let n=0;
+  for(let i=count-1;i>=0;i--){
+    const m=mobs[i];
+    if(m.hp<=0||m.state==='flee'||Math.abs(m.x-p.x)>W/2+m.size||Math.abs(m.y-p.y)>H/2+m.size)continue;
+    if(m===king){blast.boss=m;continue}
+    m.hp=0;n++;fell(m,'bomb');
+  }
+  clean();quake('bomb');
+  if(blast.boss&&feel.spark){
+    const q=blast.boss,y=q.y-q.size*.35,a=Math.atan2(blast.y-y,blast.x-q.x),d=q.size*1.45;
+    for(let i=0;i<9;i++){const b=a+(i-4)*.24;addFx('fxStar',q.x+Math.cos(b)*d,y+Math.sin(b)*d,[.9,.2,.45],Math.cos(b)*170,Math.sin(b)*170)}
+  }
+  if($('flash').checked&&feel.spark)for(let i=0;i<14;i++){
+    const a=TAU*i/14+wobble(.2),v=260+wobble(90);addFx('fxAmber',blast.x,blast.y,[1.5,.2,.55],Math.cos(a)*v,Math.sin(a)*v,!lowFx);
+  }
+  announce(blast.boss?'펑! 보스에게는 통하지 않아요':n?'펑! 적 '+n+'마리를 물리쳤어요!':'펑!');
+}
 const T=C.treasure,treasure={x:0,y:0,t:0,kind:0,active:false,open:0};
-let ncloud=0,nblade=0,nbloom=0,ngust=0,ran=0,shield=0,broke=0,treasures=0,lucky=false,testPage=0,testBox=0;
-function calmShiny(){nhop=ncloud=nblade=nbloom=ngust=0;treasure.active=false;treasure.open=0}
+let nblade=0,nbloom=0,ngust=0,ran=0,shield=0,broke=0,treasures=0,lucky=false,testPage=0,testBox=0;
+function calmShiny(){nhop=nstrand=nsurge=nblade=nbloom=ngust=0;treasure.active=false;treasure.open=0}
 let gift=false,nhop=0,outerAngle=0,glowSeed=Date.now()%2147483646+1;
 function pickOne(list){glowSeed=glowSeed*16807%2147483647;return list[Math.floor(glowSeed/2147483647*list.length)]}
 const item=()=>({x:0,y:0,speed:0,type:''}), items=pool(C.itemPool,item);
@@ -336,7 +377,7 @@ function burstFx(kind,x,y){
   }
 }
 function moveFx(dt){
-  tremor.t=Math.max(0,tremor.t-dt);
+  tremor.t=Math.max(0,tremor.t-dt);blast.t=Math.min(B.show,blast.t+dt);
   for(let i=nfx-1;i>=0;i--)if((fxs[i].t+=dt)>=fxs[i].life)remove(fxs,i,--nfx);
 }
 function quake(kind){
@@ -356,7 +397,7 @@ function release(){
 }
 let openUntil=0;
 function reset(){
-  grow();paid=false;bagged=0;
+  grow();paid=false;bagged=0;planBomb();
   sound.quiet();music.reset();
   openUntil=finish=nextWave=retryAt=0;king=null;raid=false;ncalls=0;setRank(1);
   totals.king=stats.king=0;
@@ -383,7 +424,7 @@ function reset(){
   release();
   time=kills=xp=count=ng=nb=nn=cooldown=immune=hit=shine=spawnDebt=swing=stride=serial=0;
   angle=p.x=p.y=slow=fast=0; hp=C.hp; need=C.need; facing=1;
-  walkDistance=cutUntil=0;cutFace=1;look=1;bladeRot=C.motion.idle;gripX=20;gripY=-20;cutSet='c';knightTime=0;
+  walkDistance=cutUntil=going=0;cutFace=body=1;look=1;bladeRot=C.motion.idle;gripX=20;gripY=-20;cutSet='c';knightTime=0;
   over=paused=stress=lowFx=moving=false;
   $('test').setAttribute('aria-pressed','false');
   $('veil').hidden=true; $('pause').disabled=$('test').disabled=false;
@@ -870,8 +911,9 @@ function walk(dt){
   const speed=C.speed*(1+(S.boots.speed[skills.boots-1]||0)/100)*dt/Math.max(1,Math.sqrt(x*x+y*y));
   moving=!!(x||y);
   p.x+=x*speed;p.y+=y*speed;
-  // 보는 쪽과 반대로 걸으면 발도 거꾸로 디딘다.
-  walkDistance+=Math.hypot(x,y)*speed*(x&&cutUntil>time&&Math.sign(x)!==cutFace?-1:1);
+  walkDistance+=Math.hypot(x,y)*speed;
+  // 옆으로 가는 동안 몸이 볼 쪽. 거의 똑바로 위나 아래로 갈 때는 0이다.
+  going=Math.abs(x)>C.motion.side*Math.hypot(x,y)?Math.sign(x):0;
   if(x)facing=Math.sign(x);
   if(moving){
     stride+=dt*14;heading=Math.atan2(y,x);
@@ -893,7 +935,7 @@ function spawn(type){
   clearEffects(m);
   m.shotUntil=m.heavyUntil=0;m.stepping=false;
   m.id=++serial;m.lit=m.spin=m.outer=m.gust=m.timer=m.reload=m.ax=m.ay=0;
-  m.state='walk';m.marked=false;
+  m.state='walk';m.zapped=0;
 }
 function replenish(){
   const wolves=Math.round(C.stress*C.wolf.test),archers=Math.round(C.stress*C.archer.test);
@@ -1311,16 +1353,17 @@ function bloom(m){
 function moveShiny(dt){
   shield=Math.max(0,shield-dt);broke=Math.max(0,broke-dt);
   for(let i=nbloom-1;i>=0;i--)if((blooms[i].t+=dt)>=Y.ice.life)remove(blooms,i,--nbloom);
-  for(let i=ncloud-1;i>=0;i--){
-    const q=clouds[i];if((q.t-=dt)>1e-9)continue;
-    // 덤 벼락은 구름 바로 아래만 치고 적을 멈추지 않는다.
-    if(nl<bolts.length){const z=bolts[nl++];z.x=q.x;z.y=q.y-58;z.angle=Math.PI/2;z.length=62;z.t=S.bolt.life;z.rank=q.rank}
-    sound.play('bolt');
-    for(let j=0;j<count;j++){
-      const m=mobs[j];
-      if(hittable(m)&&(m.x-q.x)**2+(m.y-q.y)**2<=(Y.bolt.radius+m.size)**2)strike(m,S.bolt.damage[q.rank]*Y.bolt.ratio,'bolt',0,0,-1);
+  for(let i=nsurge-1;i>=0;i--){
+    const q=surges[i];q.t+=dt;
+    if(!q.done&&q.t>=Y.bolt.wait-1e-9){
+      // 덤은 둘레의 적을 한 번 더 치고, 멈추게 하지는 않는다.
+      q.done=true;sound.play('bolt');
+      for(let j=0;j<count;j++){
+        const m=mobs[j];
+        if(hittable(m)&&(m.x-q.x)**2+(m.y-q.y)**2<=(Y.bolt.radius+m.size)**2)strike(m,S.bolt.damage[q.rank]*Y.bolt.ratio,'bolt',0,0,-1);
+      }
     }
-    remove(clouds,i,--ncloud);
+    if(q.t>=Y.bolt.wait+Y.bolt.show)remove(surges,i,--nsurge);
   }
   for(let i=nblade-1;i>=0;i--){
     const q=blades[i];q.x+=q.vx*dt;q.y+=q.vy*dt;q.t-=dt;
@@ -1390,6 +1433,20 @@ function moveHops(dt){
     remove(hops,i,--nhop);
   }
 }
+// 적 하나가 쓰러졌을 때: 세고, 크리스탈과 상자를 떨어뜨린다.
+function fell(m,id,crit=false){
+  if(id!=='bomb'&&shiny.fire&&effectsOn&&(id==='fire'||id==='whirl'&&evolved==='fire'||m.burn>0&&!m.passed))passFire(m);
+  if(id!=='bomb'&&shiny.ice&&effectsOn&&(id==='ice'||id==='whirl'&&evolved==='ice'||m.slow>0&&!m.chill))bloom(m);
+  sound.play('kill');kills++;if(!stress&&!m.fake)bagged++;stats[m.type]++;clearEffects(m);drop(m);
+  if(m===giant){
+    burstFx('golem',m.x,m.y);quake('golem');hold('golem');
+    chest.active=true;chest.x=m.x;chest.y=m.y;giant=null}
+  else{
+    if(crit||id==='ult')burstFx('strong',m.x,m.y-4);
+    burstFx('kill',m.x,m.y-4);loot(m);
+  }
+  if(!bomb.used&&!bomb.active&&time>=bomb.at&&!king&&!stress&&id!=='bomb'&&m.type!=='golem')dropBomb(m);
+}
 function strike(m,base,id,x=0,y=0,r=skills[id]-1){
   if(m.hp<=0||m.state==='flee'||m.state==='leap'&&id!=='ult')return;
   if(m===king&&id==='ult')base=ultRank>1?U.cross.boss:K.ult;
@@ -1404,17 +1461,7 @@ function strike(m,base,id,x=0,y=0,r=skills[id]-1){
   }else number(m,v,crit);
   if(m.hp<=0){
     if(m===king){m.hp=0;return}
-    if(shiny.fire&&effectsOn&&(id==='fire'||id==='whirl'&&evolved==='fire'||m.burn>0&&!m.passed))passFire(m);
-    if(shiny.ice&&effectsOn&&(id==='ice'||id==='whirl'&&evolved==='ice'||m.slow>0&&!m.chill))bloom(m);
-    sound.play('kill');kills++;if(!stress&&!m.fake)bagged++;stats[m.type]++;clearEffects(m);drop(m);
-    if(m===giant){
-      burstFx('golem',m.x,m.y);quake('golem');hold('golem');
-      chest.active=true;chest.x=m.x;chest.y=m.y;giant=null}
-    else{
-      if(crit||id==='ult')burstFx('strong',m.x,m.y-4);
-      burstFx('kill',m.x,m.y-4);loot(m);
-    }
-    return;
+    fell(m,id,crit);return;
   }
   if(dot)return;
   sound.play('hit');m.lit=C.white;
@@ -1521,6 +1568,7 @@ function breakJars(dt){
   });
 }
 function collect(dt){
+  if(bomb.active&&(p.x-bomb.x)**2+(p.y-bomb.y)**2<=B.open**2)explode();
   if(chest.active&&(p.x-chest.x)**2+(p.y-chest.y)**2<=G.open**2){
     chest.active=false;openUntil=time+.4;sound.play('chest');giveUlt();
   }
@@ -1557,42 +1605,56 @@ function castWave(rank){
     q.angle=dir+(i-(lines-1)/2)*a.spread*Math.PI/180;
   }
 }
-function lightning(from,m,r){
-  const q=bolts[nl++],x=from?from.x:m.x,y=from?from.y:p.y-H/2;
-  q.x=x;q.y=y;q.angle=Math.atan2(m.y-y,m.x-x);q.length=Math.hypot(m.x-x,m.y-y);
-  q.t=S.bolt.life;q.rank=r;m.marked=true;
-  strike(m,S.bolt.damage[r]*(from?S.bolt.ratio:1),'bolt',0,0,r);
+// 줄기 하나를 m 쪽으로 뻗는다. 첫 가닥(hop 0)은 그리는 순간의 검 끝에서 시작한다.
+function aimZap(s,m){
+  m.zapped=s.shot;s.to=m;s.id=m.id;s.t+=S.bolt.step;
+  if(nl===bolts.length)remove(bolts,0,--nl);
+  const q=s.link=bolts[nl++];
+  q.x=s.x;q.y=s.y;q.endX=m.x;q.endY=m.y;q.hop=s.hop;q.t=0;q.done=false;q.long=S.bolt.life*(s.hop?1:1.5);q.seed=(s.shot*7+nl*3+s.hop)%64;
 }
-function castBolt(r){
-  const a=S.bolt;
-  let n=0;
+// 줄기가 있는 자리에서 가장 가까운, 아직 이번 번개를 맞지 않은 적
+function zapTarget(s){
+  let best=Infinity,to=null;
   for(let i=0;i<count;i++){
-    const m=mobs[i];m.marked=false;
-    if(hittable(m)&&inside(m))targets[n++]=m;
+    const m=mobs[i],d=(s.x-m.x)**2+(s.y-m.y)**2;
+    if(d<best&&m.zapped!==s.shot&&d<=(S.bolt.range+m.size)**2&&hittable(m)){best=d;to=m}
   }
-  // 먼저 본벼락 대상을 모두 예약한 뒤, 같은 격자에서 이웃을 찾는다.
-  const size=Math.min(n,a.count[power('bolt')]);
-  if(size)sound.play('bolt');
-  for(let i=0;i<size;i++){
-    const k=i+Math.floor(Math.random()*(n-i));
-    remove(targets,i,k);lightning(null,targets[i],r);
-    if(shiny.bolt&&ncloud<clouds.length){const q=clouds[ncloud++];q.x=targets[i].x;q.y=targets[i].y;q.t=Y.bolt.wait;q.rank=r}
-  }
-  const reach=Math.ceil((a.range+(king?K.size:0))/C.spacing)+1;
-  for(let i=0;i<size;i++){
-    let from=targets[i];
-    for(let h=0;h<a.hops[r];h++){
-      let best=Infinity,to=null;
-      const gx=Math.floor(from.x/C.spacing),gy=Math.floor(from.y/C.spacing);
-      for(let y=gy-reach;y<=gy+reach;y++)for(let x=gx-reach;x<=gx+reach;x++){
-        for(let j=head[(x&63)+((y&63)<<6)];j>=0;j=next[j]){
-          const m=mobs[j],d=(from.x-m.x)**2+(from.y-m.y)**2;
-          if(!m.marked&&hittable(m)&&d<=(a.range+m.size)**2&&d<=best){best=d;to=m}
-        }
-      }
-      if(!to)break;
-      lightning(from,to,r);from=to;
+  return to;
+}
+// 가까운 적부터 줄기를 하나씩 보낸다. 되도록 첫 적과 같은 쪽에서, 서로 벌어지게 고른다. 닿는 적이 없으면 쏘지 않는다.
+function castZap(r){
+  const a=S.bolt,lines=a.count[power('bolt')],aims=[],apart=(x,y)=>{const d=Math.abs(x-y)%TAU;return Math.min(d,TAU-d)};
+  zapShot++;
+  for(let i=0;i<lines&&nstrand<strands.length;i++){
+    let best=Infinity,to=null;
+    for(let j=0;j<count;j++){
+      const m=mobs[j],x=m.x-p.x,y=m.y-p.y,d=x*x+y*y;
+      if(m.zapped===zapShot||d>(a.first+m.size)**2||!hittable(m)||!inside(m))continue;
+      const b=Math.atan2(y,x),back=aims.length&&apart(b,aims[0])>1.75,close=aims.some(v=>apart(b,v)<.65);
+      const score=d+(back?2e6:close?1e6:0);
+      if(score<best){best=score;to=m}
     }
+    if(!to)break;
+    aims.push(Math.atan2(to.y-p.y,to.x-p.x));
+    const s=strands[nstrand++];s.x=p.x;s.y=p.y;s.t=0;s.rank=r;s.hop=0;s.shot=zapShot;aimZap(s,to);
+  }
+  if(aims.length)sound.play('bolt');
+  return aims.length>0;
+}
+function moveZaps(dt){
+  const a=S.bolt;
+  for(let i=nl-1;i>=0;i--)if((bolts[i].t+=dt)>=a.step+bolts[i].long)remove(bolts,i,--nl);
+  for(let i=nstrand-1;i>=0;i--){
+    const s=strands[i],m=s.to,q=s.link,there=m.id===s.id&&hittable(m);
+    if(there){q.endX=m.x;q.endY=m.y}
+    if((s.t-=dt)>1e-9)continue;
+    s.x=q.endX;s.y=q.endY;q.done=true;
+    // 가는 사이에 쓰러진 적은 세지 않고 그 자리에서 이어 간다.
+    if(there){strike(m,a.damage[s.rank]*a.share[s.hop],'bolt',0,0,s.rank);s.hop++}
+    const to=s.hop<a.share.length?zapTarget(s):null;
+    if(to){aimZap(s,to);continue}
+    if(shiny.bolt&&s.hop&&nsurge<surges.length){const e=surges[nsurge++];e.x=s.x;e.y=s.y;e.t=0;e.rank=s.rank;e.done=false;e.turn=wobble(Math.PI)}
+    s.to=s.link=null;remove(strands,i,--nstrand);
   }
 }
 // 곧게 날다가 보이는 화면 끝에서 튕긴다. 기사가 움직이거나 화면을 돌려도 늘 화면 안에 있다.
@@ -1681,7 +1743,7 @@ function magic(dt){
   const a=evolved?V:S.spin,v=S.wave;
   if(evolved)breath+=dt;
   const blades=evolved?V.count:a.count[s],reach=orbitRadius(),hitSize=evolved?V.radius:a.radius[s],might=evolved?V.damage:a.damage[s];
-  for(let j=nl-1;j>=0;j--)if((bolts[j].t-=dt)<=1e-9)remove(bolts,j,--nl);
+  moveZaps(dt);
   if(s>=0){
     orbitAngle+=TAU*dt/a.period;
     for(let j=0;j<blades;j++){
@@ -1750,7 +1812,7 @@ function magic(dt){
     if(shiny.wave&&!q.back){q.back=Y.wave.life;q.t=1;q.hits.fill(0)}
     else remove(waves,j,--nw);
   }
-  if(b>=0&&(boltCD-=dt)<=1e-9){castBolt(b);boltCD=interval('bolt')}
+  if(b>=0&&(boltCD-=dt)<=1e-9)boltCD=castZap(b)?interval('bolt'):0;
 }
 function orbitRadius(){
   if(!evolved)return S.spin.range[Math.max(skills.spin-1,0)];
@@ -2148,14 +2210,49 @@ function prepareWhirls(){
 // 반짝 덤의 그림: 모두 진주빛으로 맞춘다.
 // 큰 그림 묶음이 꽉 차서 반짝 그림은 작은 장(glow)에 따로 담는다.
 const pearl=['#7a3cff','#c79bff','#ffe9ff'],glowArt={};
+// 번개 가닥 그림. 짧은 것 넷과 긴 것 셋을 그려 두고 늘이고 돌려서 쓴다.
+const zapSky=['#1b5cff','#57d0ff','#f2fdff'],zapPink=['#a63cff','#ffb8f2','#fffbe2'];
+function zigzag(g,x0,y0,x1,y1,rand,cols,wide,bend=15){
+  const d=Math.hypot(x1-x0,y1-y0),n=Math.max(4,Math.round(d/11)),nx=(y0-y1)/d,ny=(x1-x0)/d,P=[[x0,y0]];
+  for(let i=1;i<=n;i++){const u=i/n,w=i===n?0:(rand()-.5)*bend*(i%2?1:-1)*(.6+rand()*.6);P.push([x0+(x1-x0)*u+nx*w,y0+(y1-y0)*u+ny*w])}
+  g.lineCap=g.lineJoin='round';
+  for(const [w,c,k] of [[4.6,cols[0],.4],[2.3,cols[1],.85],[1,cols[2],1]]){g.globalAlpha=k;g.strokeStyle=c;g.lineWidth=w*wide;g.beginPath();for(const q of P)g.lineTo(...q);g.stroke()}
+  g.globalAlpha=1;return P;
+}
+function zapArt(){
+  let seed=4177;const rand=()=>(seed=seed*16807%2147483647)/2147483647;
+  const strip=(name,w)=>glowArt[name]=sprite(w,36,g=>{
+    const P=zigzag(g,3,18,w-3,18,rand,zapSky,1.25);
+    for(let i=2;i<P.length-1;i+=3){
+      const s=rand()<.5?-1:1,[x,y]=P[i],l=7+rand()*6;g.globalAlpha=.75;g.strokeStyle=zapSky[1];g.lineWidth=1.1;
+      g.beginPath();g.moveTo(x,y);g.lineTo(x+l*.6,y+s*l*.35);g.lineTo(x+l,y+s*l*.85);g.stroke();
+    }
+    g.globalAlpha=1;
+  });
+  for(let i=0;i<4;i++)strip('zapShort'+i,76);
+  for(let i=0;i<3;i++)strip('zapLong'+i,170);
+  glowArt.zapHit=sprite(52,52,g=>{
+    const l=g.createRadialGradient(26,26,1,26,26,25);l.addColorStop(0,'#f2fdffd8');l.addColorStop(.3,'#57d0ff90');l.addColorStop(1,'#57d0ff00');oval(g,l,26,26,25,25);
+    for(let i=0;i<5;i++){const a=i*TAU/5+rand()*.7,d=17+rand()*7;zigzag(g,26,26,26+Math.cos(a)*d,26+Math.sin(a)*d,rand,zapSky,.6,9)}
+  });
+  glowArt.zapHead=sprite(26,26,g=>{const l=g.createRadialGradient(13,13,1,13,13,13);l.addColorStop(0,'#fff');l.addColorStop(.35,'#dff8ffd0');l.addColorStop(1,'#57d0ff00');oval(g,l,13,13,13,13)});
+  glowArt.zapBurst=sprite(128,128,g=>{
+    const l=g.createRadialGradient(64,64,2,64,64,62);l.addColorStop(0,'#fff6ffb0');l.addColorStop(.35,'#ffb8f258');l.addColorStop(1,'#a63cff00');oval(g,l,64,64,62,62);
+    for(let i=0;i<8;i++){const a=i*TAU/8+(rand()-.5)*.3;zigzag(g,64,64,64+Math.cos(a)*60,64+Math.sin(a)*60,rand,zapPink,1,15)}
+    g.strokeStyle='#fffbe2c0';g.lineWidth=1.6;g.beginPath();g.arc(64,64,61,0,TAU);g.stroke();
+  });
+}
 function buildGlow(textures){
-  const sheet=document.createElement('canvas'),spots=[];sheet.width=sheet.height=1024;
-  const g=sheet.getContext('2d');let x=2,y=2,tall=0;
-  for(const [name,c] of Object.entries(glowArt).sort((a,b)=>b[1].height-a[1].height)){
-    if(x+c.width+2>sheet.width){x=2;y+=tall+4;tall=0}
-    if(y+c.height>sheet.height)throw Error('반짝 그림 공간 부족');
-    g.drawImage(c,x,y);spots.push([name,0,x,y,c.width,c.height]);x+=c.width+4;tall=Math.max(tall,c.height);
+  const sheet=document.createElement('canvas'),spots=[],list=Object.entries(glowArt).sort((a,b)=>b[1].height-a[1].height);
+  // 자리를 먼저 잡고, 필요한 높이만큼만 장을 만든다.
+  let x=2,y=2,tall=0;
+  for(const [name,c] of list){
+    if(x+c.width+2>1024){x=2;y+=tall+4;tall=0}
+    spots.push([name,0,x,y,c.width,c.height]);x+=c.width+4;tall=Math.max(tall,c.height);
   }
+  sheet.width=1024;sheet.height=Math.max(1024,Math.ceil((y+tall+2)/64)*64);
+  if(sheet.height>2048)throw Error('반짝 그림 공간 부족');
+  const g=sheet.getContext('2d');list.forEach(([,c],i)=>g.drawImage(c,spots[i][2],spots[i][3]));
   const atlas=textures.addCanvas('glow',sheet);for(const f of spots)atlas.add(...f);
   return spots;
 }
@@ -2226,11 +2323,7 @@ function prepareShiny(){
   S.spin.count.forEach((n,r)=>ribbonArt('skyTail'+r,'sky',S.spin.range[r],Math.min(1.15,TAU/n*.9),S.spin.size[r]*.42,1));
   for(const kind of C.pair)ribbonArt(kind+'Tail',kind,V.range,TAU/V.count*.9,V.size*.42,1);
   ribbonArt('pearlTail','pearl',S.spin.range[2]+Y.spin.out,1.7,26,-1);
-  glowArt.cloud=sprite(56,30,g=>{
-    for(const [col,d] of [['#6b4bc0',0],['#c9b0ff',1.5],['#f4eaff',4]])
-      for(const [x,y,n] of [[14,19,10],[27,13,12],[41,18,11]])oval(g,col,x,y-d*.5,n-d,n-d*1.1);
-    rect(g,'#c9b0ff',12,22,32,3);
-  });
+  zapArt();
   glowArt.pearlBlade=sprite(30,12,g=>{poly(g,pearl[0],0,6,18,0,30,6,18,12);poly(g,pearl[1],4,6,18,2,28,6,18,10);poly(g,'white',10,6,19,4,27,6,19,8)});
   glowArt.bloom=sprite(96,96,g=>{
     g.translate(48,48);
@@ -2253,6 +2346,35 @@ function prepareShiny(){
     g.lineWidth=2;g.strokeStyle='#e4fff0';g.beginPath();g.arc(40,40,37,0,TAU);g.stroke();
     g.lineWidth=4;g.lineCap='round';g.strokeStyle='#ffffffd0';g.beginPath();g.arc(40,40,31,3.6,4.5);g.stroke();
   });
+  glowArt.bomb=sprite(44,50,g=>{
+    oval(g,'#120d1c',21,31,18,18);
+    const f=g.createRadialGradient(15,24,2,21,31,17);f.addColorStop(0,'#8b93b8');f.addColorStop(.35,'#454c70');f.addColorStop(1,'#1b1d33');oval(g,f,21,31,16,16);
+    g.save();g.beginPath();g.arc(21,31,16,0,TAU);g.clip();g.lineWidth=6;g.strokeStyle='#ff5a35';g.beginPath();g.ellipse(21,26,19,11,0,.35,Math.PI-.35);g.stroke();
+    g.lineWidth=1.6;g.strokeStyle='#ffc26b';g.beginPath();g.ellipse(21,23.5,19,11,0,.35,Math.PI-.35);g.stroke();g.restore();
+    oval(g,'#ffffffd8',14,23,4,2.6);
+    g.save();g.translate(27,15);g.rotate(.5);rect(g,'#120d1c',-7,-5,14,9);rect(g,'#f0b434',-5.5,-3.5,11,6);rect(g,'#fff0b0',-5.5,-3.5,11,2);g.restore();
+    g.lineCap='round';for(const [w,col] of [[5,'#120d1c'],[2.6,'#e9d3a0']]){g.lineWidth=w;g.strokeStyle=col;g.beginPath();g.moveTo(29,11);g.quadraticCurveTo(32,3,39,7);g.stroke()}
+  });
+  glowArt.fuse=sprite(26,26,g=>{
+    g.translate(13,13);for(const [n,col] of [[12.5,'#ff8a1c'],[8.5,'#ffe066'],[4.5,'#fff']]){g.fillStyle=col;g.beginPath();for(let i=0;i<16;i++){const a=TAU*i/16,l=i%2?n*.42:n;g.lineTo(Math.cos(a)*l,Math.sin(a)*l)}g.closePath();g.fill()}
+  });
+  glowArt.heat=sprite(96,96,g=>{const l=g.createRadialGradient(48,48,2,48,48,47);l.addColorStop(0,'#fffbe0');l.addColorStop(.25,'#ffe27acc');l.addColorStop(.6,'#ff8a2c66');l.addColorStop(1,'#ff5a1c00');oval(g,l,48,48,47,47)});
+  glowArt.boomRing=sprite(150,150,g=>{
+    const l=g.createRadialGradient(75,75,44,75,75,74);l.addColorStop(0,'#ff9a2c00');l.addColorStop(.62,'#ff9a2c70');l.addColorStop(.84,'#ffe9a0');l.addColorStop(.92,'#fff');l.addColorStop(1,'#ffcf6a00');oval(g,l,75,75,74,74);
+  });
+  glowArt.smoke=sprite(64,64,g=>{
+    for(const [x,y,n,col] of [[23,38,19,'#b79f8c'],[42,38,18,'#b79f8c'],[32,24,19,'#ead9c4'],[18,26,13,'#f3e6d4'],[45,25,13,'#ead9c4'],[28,20,11,'#fffaf0']]){
+      const l=g.createRadialGradient(x-n*.2,y-n*.25,n*.15,x,y,n);l.addColorStop(0,col);l.addColorStop(.55,col+'c8');l.addColorStop(1,col+'00');oval(g,l,x,y,n,n);
+    }
+  });
+  // 보스가 폭발을 튕겨 내는 빛 방패: 오른쪽이 폭발이 온 쪽이다.
+  glowArt.ward=sprite(150,150,g=>{
+    const l=g.createRadialGradient(75,75,40,75,75,73);l.addColorStop(0,'#6fd8ff00');l.addColorStop(.7,'#6fd8ff50');l.addColorStop(.93,'#c8f4ffd0');l.addColorStop(1,'#ffffff00');
+    g.beginPath();g.moveTo(75,75);g.arc(75,75,74,-1.15,1.15);g.closePath();g.fillStyle=l;g.fill();
+    g.lineCap='round';for(const [w,col] of [[6,'#2c8fe8'],[3,'#bff1ff'],[1.2,'#fff']]){g.lineWidth=w;g.strokeStyle=col;g.beginPath();g.arc(75,75,68,-1.1,1.1);g.stroke()}
+    g.lineWidth=1.4;g.strokeStyle='#dff8ffb0';for(let i=-2;i<=2;i++)for(const n of [50,61]){const a=i*.4+(n===50?.2:0);if(Math.abs(a)>1)continue;g.beginPath();for(let j=0;j<=6;j++){const b=TAU*j/6;g.lineTo(75+Math.cos(a)*n+Math.cos(b)*6.5,75+Math.sin(a)*n+Math.sin(b)*6.5)}g.stroke()}
+  });
+  glowArt.bombGuide=sprite(36,32,g=>{poly(g,'#4a100c',1,1,35,16,1,31,8,16);poly(g,'#ff5a35',6,6,30,16,6,26,12,16);poly(g,'#ffd08a',6,6,30,16,12,16)});
   // 푸른 상자: 골렘 상자의 금빛을 푸른빛으로 돌린다.
   for(const [name,from] of [['blueChest','i_chest'],['blueOpen','i_open']]){
     const f=ART.frames[from],c=glowArt[name]=document.createElement('canvas');c.width=f.w;c.height=f.h;
@@ -2655,7 +2777,7 @@ function drawJars(){
   }
 }
 let flySwords,flyTails,flySparks;
-let backs,cloudImages,bladeImages,bloomImages,gustImages,bubble,blueBox,blueGuide,blueMark,tails,hopImages,fxImages,stars,sparks,burnLabels,lootIcons,aura,wind,spins,moons,zaps,lines,alerts,shots;
+let backs,zapStars,zapHeads,surgeImages,tipGlow,bladeImages,bloomImages,gustImages,bubble,blueBox,blueGuide,blueMark,bombHeat,bombImage,bombFuse,bombGuide,bombMark,boomLight,wardImage,boomRings,smokes,tails,hopImages,fxImages,stars,sparks,burnLabels,lootIcons,aura,wind,spins,moons,zaps,lines,alerts,shots;
 let kingGuide,kingRing,kingFill,remnant;
 let vortex,halo,glint,moon,wideMoon,wake,box,guide,bar,health,warning,fill;
 let ground,stones,slimes,arc,chips,foot,hero,blade,labels,ring,knob;
@@ -2682,18 +2804,18 @@ function create(){
   slimes=pairs(capacity,'shade','s_idle');
   tails=pool(orbit.length+outer.length,()=>lit('skyTail0').setBlendMode(Phaser.BlendModes.ADD));
   spins=pool(orbit.length+outer.length,()=>lit('skyStar'));
-  cloudImages=pool(clouds.length,()=>lit('cloud'));bladeImages=pool(blades.length,()=>lit('pearlBlade'));
+  bladeImages=pool(blades.length,()=>lit('pearlBlade'));
   flyTails=pool(flyers.length,()=>img('flyTail').setOrigin(1,.5));
   flySwords=pool(flyers.length,()=>img('flySword'));
   flySparks=pool(flyers.length,()=>img('flySpark'));
   moons=pool(waves.length,()=>img('wave0'));backs=pool(waves.length,()=>lit('back0'));
-  zaps=pool(bolts.length,()=>img('bolt0').setOrigin(0,.5));
   wind=img('wind');
   arc=img('slash');
   chips=pool(C.debris,(_,i)=>img(i%2?'lime':'mint').setOrigin(0));
   stars=pool(boltCap,()=>img('star'));
   sparks=pool(capacity,()=>img('spark'));
   hopImages=pool(hops.length*3,()=>img('spark'));
+  smokes=pool(B.smoke[0],()=>lit('smoke'));boomLight=lit('heat');wardImage=lit('ward');boomRings=pool(2,()=>lit('boomRing'));
   fxImages=pool(fxs.length,()=>img('fxStar'));
   halo=img('fireVortex');glint=img('glint');
   wake=img('slashWake').setOrigin(1,.5);moon=img('slashMoon').setOrigin(1,.5);
@@ -2706,7 +2828,11 @@ function create(){
   foot=img('foot');bladeBack=img('k_sword').setOrigin(.5,.76);lower=img(legs[0]);hero=img('k_idle1');
   blade=img('k_sword').setOrigin(.5,.76);hand=img('k_hc1');
   warm=img('fireLight').setBlendMode(Phaser.BlendModes.ADD);
-  bubble=lit('bubble');box=img('i_chest');blueBox=lit('blueChest');blueGuide=lit('blueGuide');blueMark=lit('blueChest');
+  // 번개는 검과 몸 위에 그린다.
+  const bright=name=>lit(name).setBlendMode(Phaser.BlendModes.ADD);
+  zaps=pool(bolts.length,()=>bright('zapShort0').setOrigin(0,.5));zapStars=pool(bolts.length,()=>bright('zapHit'));
+  zapHeads=pool(strands.length,()=>bright('zapHead'));surgeImages=pool(surges.length,()=>bright('zapBurst'));tipGlow=bright('zapHit');
+  bubble=lit('bubble');bombHeat=lit('heat');bombImage=lit('bomb');bombFuse=lit('fuse');box=img('i_chest');blueBox=lit('blueChest');blueGuide=lit('blueGuide');blueMark=lit('blueChest');bombGuide=lit('bombGuide');bombMark=lit('bomb');
   burnLabels=pool(embers.length,()=>img(burnKeys[0]));
   labels=pool(C.numbers,()=>pool(6,()=>img(digits[0])));
   kingGuide=img('guide');kingRing=img('warning');kingFill=img('fill');
@@ -2811,8 +2937,6 @@ function drawMagic(flash){
     paint(moon,home?'back'+q.rank:frameKeys.wave[q.rank],q.x,q.y).setRotation(q.angle).setScale(.5).setAlpha(.92);
   }
   for(let i=nw;i<waves.length;i++)moons[i].visible=backs[i].visible=false;
-  for(let i=0;i<ncloud;i++){const q=clouds[i];show(cloudImages[i],q.x,q.y-62+Math.sin(time*6+i)*1.5).setScale(.5).setAlpha(Math.min(.95,(Y.bolt.wait-q.t)*8+.2))}
-  hideTail(cloudImages,ncloud);
   for(let i=0;i<nblade;i++){const q=blades[i];show(bladeImages[i],q.x,q.y).setScale(1).setRotation(q.angle).setAlpha(Math.min(1,q.t*6))}
   hideTail(bladeImages,nblade);
   for(let i=0;i<nbloom;i++){
@@ -2828,18 +2952,46 @@ function drawMagic(flash){
     const u=broke>0?1-broke/Y.ring.show:0;
     show(bubble,p.x,p.y-10).setDisplaySize(74+u*56,74+u*56).setAlpha(broke>0?.9*(1-u):.8);
   }
-  for(let i=0;i<nl;i++){
-    const q=bolts[i];
-    paint(zaps[i],frameKeys.bolt[q.rank],q.x,q.y).setRotation(q.angle)
-      .setDisplaySize(q.length,18+q.rank*5).setAlpha((flash&&!lowFx ? .92 : .42)*Math.min(1,q.t/S.bolt.life*2));
-  }
-  hideTail(zaps,nl);
   wind.visible=moving&&skills.boots>0;
   if(wind.visible){
     const d=20+skills.boots*4+Math.sin(stride)*5;
     wind.setPosition(p.x-Math.cos(heading)*d,p.y+15-Math.sin(heading)*d)
       .setRotation(heading).setScale(.26+.1*skills.boots).setAlpha(.35+.18*skills.boots);
   }
+}
+function drawBomb(){
+  const on=bomb.active&&!finish,far=on&&!inside(bomb);
+  bombHeat.visible=bombImage.visible=bombFuse.visible=on;bombGuide.visible=bombMark.visible=far;
+  if(on){
+    const beat=.5+.5*Math.sin(time*6),y=bomb.y-9+Math.sin(time*4)*2;
+    show(bombHeat,bomb.x,bomb.y+6).setDisplaySize(86+14*beat,46+8*beat).setAlpha(.45+.25*beat);
+    show(bombImage,bomb.x,y).setScale(.5+.02*beat);
+    show(bombFuse,bomb.x+17,y-18).setScale(.38+.16*beat).setRotation(time*5);
+  }
+  if(far){
+    // 상자 화살표와 겹치지 않게 한 칸 안쪽에 놓는다.
+    const x=bomb.x-p.x,y=bomb.y-p.y,f=Math.min((W/2-58)/Math.abs(x),(H/2-(y<0?198:125))/Math.abs(y)),a=Math.atan2(y,x),z=1+.12*Math.sin(time*6);
+    show(bombGuide,p.x+x*f,p.y+y*f).setRotation(a).setScale(.65*z);
+    show(bombMark,p.x+x*f-Math.cos(a)*29,p.y+y*f-Math.sin(a)*29).setScale(.36);
+  }
+  const t=blast.t,live=t<B.show,flash=$('flash').checked,span=Math.hypot(W,H),n=live?B.smoke[lowFx?1:0]:0;
+  boomLight.visible=live&&t<.3;
+  if(boomLight.visible){const u=t/.3;show(boomLight,blast.x,blast.y).setDisplaySize(span*(.5+.9*u),span*(.5+.9*u)).setAlpha((flash?.9:.25)*(1-u))}
+  boomRings.forEach((e,i)=>{
+    const u=(t-i*.11)/.5;e.visible=live&&u>0&&u<1;
+    if(e.visible){const d=40+span*1.25*(1-(1-u)**2);show(e,blast.x,blast.y).setDisplaySize(d,d).setAlpha((flash?.9:.45)*(1-u))}
+  });
+  const q=blast.boss,w=(t-.06)/B.ward;
+  wardImage.visible=!!q&&q===king&&live&&w>0&&w<1;
+  if(wardImage.visible){
+    const y=q.y-q.size*.35,a=Math.atan2(blast.y-y,blast.x-q.x),d=q.size*3.1*(1+.14*Math.max(0,1-w*5));
+    show(wardImage,q.x,y).setDisplaySize(d,d).setRotation(a).setAlpha((flash?1:.7)*Math.min(1,(1-w)*2.2));
+  }
+  for(let i=0;i<n;i++){
+    const u=clamp((t-.04)/(B.show-.04),0,1),o=1-(1-u)**3,a=blast.turn+i*2.4,d=span*.34*Math.sqrt((i+.5)/n)*o;
+    show(smokes[i],blast.x+Math.cos(a)*d,blast.y+Math.sin(a)*d*.9-26*u).setScale((.5+i%3*.14)*(.6+1.5*o)).setRotation(a+u*.6).setAlpha(.72*(1-u)**1.3);
+  }
+  hideTail(smokes,n);
 }
 function danger(){
   bar.visible=health.visible=!!giant&&inside(giant);
@@ -2871,6 +3023,7 @@ function danger(){
   blueBox.visible=treasure.active||treasure.open>0;
   if(blueBox.visible)paint(blueBox,treasure.active?'blueChest':'blueOpen',treasure.x,treasure.y-5+Math.sin(time*4)*2)
     .setScale(.42).setAlpha(treasure.active?Math.min(1,treasure.t/T.fade):Math.min(1,treasure.open*10));
+  drawBomb();
   kingGuide.visible=!!king&&!finish&&!inside(king);
   if(kingGuide.visible){
     const x=king.x-p.x,y=king.y-p.y;
@@ -2901,11 +3054,15 @@ function danger(){
   hideTail(shots,na);
 }
 const grips={};
-let lower,hand,bladeBack,floorLight,warm,walkDistance,cutFace,cutUntil=0,cutSet='c',artReady=false;
-let look=1,bladeRot=0,knightTime=0,gripX=0,gripY=0;
+let lower,hand,bladeBack,floorLight,warm,walkDistance,cutFace,going=0,body=1,cutUntil=0,cutSet='c',artReady=false;
+let look=1,bladeRot=0,knightTime=0,gripX=0,gripY=0,tipX=0,tipY=0;
 // 베기 자세: c 옆, u 머리 위, d 발 아래. 검은 휘두르는 쪽을 따라 한 방향으로 돈다.
 const swings={c:['c3','c4','c5','c6'],u:['u1','u2','u3','u4'],d:['d1','d2','d3','d4']};
 const windups={c:['c7','c2'],u:['c7','u1'],d:['c7','d1']};
+// 가는 쪽의 뒤를 벨 때: 몸은 그대로 두고 팔만 뒤로 넘긴다.
+const backSwings={c:['c2','u1','u1','d4'],low:['u1','u1','d4','d4'],u:['u4','u3','u2','u1'],d:['d4','d3','d2','d1']};
+const backSet=()=>cutSet==='c'&&Math.sin(angle)>.3?'low':cutSet;
+const backWindups={c:['c7','c3'],u:['c7','u4'],d:['c7','d4']};
 function aimKnight(a){
   const x=Math.cos(a),y=Math.sin(a),M=C.motion;
   cutSet=Math.abs(y)<M.vertical?'c':y<0?'u':'d';
@@ -2922,21 +3079,46 @@ function nearestAngle(){
   }
   return target&&Math.atan2(target.y-p.y,target.x-p.x);
 }
+// 번개: 첫 가닥은 지금 그린 검 끝을 따라다닌다. 뻗는 동안은 머리가 앞서 가고, 닿은 뒤에는 옅어진다.
+function drawZaps(flash){
+  const a=S.bolt,line=flash?1:.62,soft=flash?1:.35,tick=Math.floor(time*13);
+  let ns=0,nh=0,near=0;
+  for(let i=0;i<nl;i++){
+    const q=bolts[i],first=!q.hop,x=first?tipX:q.x,y=first?tipY:q.y-4,u=q.done?1:clamp(q.t/a.step,.12,1),old=q.done?clamp((q.t-a.step)/q.long,0,1):0;
+    const ex=q.endX-x,ey=q.endY-4-y,d=Math.hypot(ex,ey)*u,b=Math.atan2(ey,ex),k=(q.seed+tick)%12,wide=(first?1.3:1)*(1-q.hop*.07)*(1-.4*old);
+    if(first)near=Math.max(near,1-old);
+    paint(zaps[i],d>115?'zapLong'+k%3:'zapShort'+k%4,x,y).setRotation(b).setDisplaySize(Math.max(6,d),36*wide).setFlipY(!!(k&4)).setAlpha(line*(1-old)**1.3);
+    if(!q.done)show(zapHeads[nh++%zapHeads.length],x+Math.cos(b)*d,y+Math.sin(b)*d).setScale(.5).setAlpha(.9*soft);
+    else if(old<.5&&(!lowFx||i%2))show(zapStars[ns++],q.endX,q.endY-4).setScale(.5).setRotation(q.seed+tick*1.7).setAlpha((1-old*2)*(flash?.9:.5));
+  }
+  hideTail(zaps,nl);hideTail(zapStars,ns);hideTail(zapHeads,Math.min(nh,zapHeads.length));
+  // 쏘기 직전에는 검 끝에 전기가 모인다. 닿는 적이 없어 들고 있을 때도 그대로 보인다.
+  const ready=skills.bolt&&!over&&!finish?clamp(1-boltCD/.28,0,1):0,glow=Math.max(near,ready);
+  tipGlow.visible=glow>.02&&!over&&!finish;
+  if(tipGlow.visible)show(tipGlow,tipX,tipY).setScale(.28+.27*glow).setRotation(tick*1.9).setAlpha(glow*(flash?.95:.5));
+  for(let i=0;i<nsurge;i++){
+    const q=surges[i],v=(q.t-Y.bolt.wait)/Y.bolt.show;
+    surgeImages[i].visible=v>0&&v<1;
+    if(v>0&&v<1){const o=1-(1-Math.min(1,v*2.2))**2,d=Y.bolt.radius*2*(.15+.85*o);show(surgeImages[i],q.x,q.y-4).setDisplaySize(d,d).setRotation(q.turn+(tick%2)*.4).setAlpha((1-v)**1.2*(flash?1:.5))}
+  }
+  hideTail(surgeImages,nsurge);
+}
 function drawKnight(progress){
   const M=C.motion,k=M.scale,dt=clamp(time-knightTime,0,.05);knightTime=time;
   const cut=swing>0,age=C.swing-swing,after=age-C.swing;
   const hurt=hit>C.softBorder-.18,charging=beam.wind>0;
-  let pose='',next=null;
+  // 옆으로 걷는 동안 몸은 늘 가는 쪽을 본다. 서 있거나 위아래로만 갈 때는 벤 쪽을 본다.
+  const turnBody=()=>{if(moving&&going)body=going;else if(cutUntil>time)body=cutFace;return body!==cutFace};
+  let pose='',next=null,back=turnBody();
   if(charging)pose='c3';
-  else if(cut)pose=swings[cutSet][age<.045?0:age<.1?1:age<.165?2:3];
+  else if(cut)pose=(back?backSwings:swings)[back?backSet():cutSet][age<.045?0:age<.1?1:age<.165?2:3];
   else if(!over&&cooldown<M.windup&&(next=nearestAngle())!==null){
     // 다음 베기 직전에 몸을 먼저 틀고 검을 뒤로 뺀다. 그림만 바뀌고 판정은 그대로다.
-    aimKnight(next);cutUntil=Math.max(cutUntil,time+M.windup);
-    pose=windups[cutSet][cooldown>M.windup*.5?0:1];
+    aimKnight(next);cutUntil=Math.max(cutUntil,time+M.windup);back=turnBody();
+    pose=(back?backWindups:windups)[cutSet][cooldown>M.windup*.5?0:1];
   }else if(cutUntil>time&&after<M.recover)
-    pose=after<.05?swings[cutSet][3]:'c7';
-  const face=cutUntil>time?cutFace:facing;
-  look+=clamp(face-look,-M.turn*dt,M.turn*dt);
+    pose=after<.05?(back?backSwings:swings)[back?backSet():cutSet][3]:'c7';
+  look+=clamp(body-look,-M.turn*dt,M.turn*dt);
   const f=look<0?-1:1,turn=f*Math.max(.5,Math.abs(look));
   const split=pose&&moving&&!hurt,step=((Math.floor(walkDistance*8/72+1e-9)%8)+8)%8;
   const name=hurt?'k_hurt':pose?(split?'k_t':'k_')+pose:moving?walks[step]:
@@ -2967,6 +3149,7 @@ function drawKnight(progress){
   const behind=!hurt&&(pose==='c2'||pose==='u1'||pose==='u2'),sword=behind?bladeBack:blade;
   (behind?blade:bladeBack).visible=false;
   show(sword,fx,fy).setScale(k).setRotation(bladeRot);
+  tipX=fx+Math.sin(bladeRot)*144*k;tipY=fy-Math.cos(bladeRot)*144*k;
   hand.visible=!behind;
   if(!behind)paint(hand,pose&&!hurt?'k_h'+pose:grips[name],
     fx+(pose&&!hurt?handShift(pose)*k*turn:0),fy+(pose&&!hurt?handRise(pose)*k:0)).setScale(k*Math.abs(turn),k).setFlipX(f<0);
@@ -3114,7 +3297,7 @@ function draw(){
   hideTail(fxImages,nfx);
   danger();
   show(foot,p.x,p.y+15);
-  drawKnight(progress);
+  drawKnight(progress);drawZaps(flash);
   for(let i=0;i<ne;i++){
     const n=embers[i],t=n.t/C.pop;
     paint(burnLabels[i],burnKeys[S.fire.effect.burn.indexOf(n.v)],n.x+12,n.y-18-30*t).setAlpha(Math.min(1,3*(1-t)));
@@ -3346,8 +3529,8 @@ function describe(id,r,mode){
     return show(before,d)+'초마다 → '+show(after,d)+'초마다';
   }
   if(mode==='power'){
-    const k=power(id),list=a.count||a.range,unit=id==='wave'?'줄':id==='bolt'?'개':id==='fly'?'자루':'';
-    return (id==='wave'?'검기 ':id==='bolt'?'벼락 ':id==='fly'?'검 ':'범위 ')+list[k]+unit+' → '+list[k+1]+unit;
+    const k=power(id),list=a.count||a.range,unit=id==='wave'?'줄':id==='bolt'?'줄기':id==='fly'?'자루':'';
+    return (id==='wave'?'검기 ':id==='bolt'?'번개 ':id==='fly'?'검 ':'범위 ')+list[k]+unit+' → '+list[k+1]+unit;
   }
   switch(id){
     case 'spin':
@@ -3356,7 +3539,7 @@ function describe(id,r,mode){
     case 'fire':return '베기가 불타요 · 맞은 적에게 불이 붙음';
     case 'ice':return '베기가 얼어요 · 맞은 적이 느려짐';
     case 'wave':return '초승달 검기가 적을 꿰뚫어요';
-    case 'bolt':return '벼락에 맞은 적이 잠깐 멈춤';
+    case 'bolt':return '검에서 나간 번개가 '+a.share.length+'마리까지 번져요 · 맞으면 잠깐 멈춤';
     case 'fly':return '화면 끝에서 튕기며 적을 꿰뚫어요';
     case 'pull':return '범위 '+((a.range[r-1]||C.magnet)+pullPlus)+' → '+(a.range[r]+pullPlus)+(r===C.maxRank-1?' · 자동 자석':'');
     case 'ring':return '1초에 체력 '+(r?a.rate[r-1].toFixed(1)+'% → ':'')+a.rate[r].toFixed(1)+'% 회복';
@@ -3637,6 +3820,12 @@ $('fireTest').onclick=()=>evolve('fire');
 $('iceTest').onclick=()=>evolve('ice');
 $('rockTest').onclick=golem;
 $('ultTest').onclick=giveUlt;
+function bombTest(){
+  if(blocked())return false;
+  dropBomb({x:p.x+B.near,y:p.y});bomb.used=false;
+  $('tests').hidden=true;$('menu').setAttribute('aria-expanded','false');return true;
+}
+$('bombTest').onclick=()=>{bombTest();$('bombTest').blur()};
 $('boxTest').onclick=()=>{treasureTest();$('boxTest').blur()};
 $('shinyTest').onclick=()=>{shinyTest();$('shinyTest').blur()};
 $('castleTest').onclick=()=>{openCastle();travel('castle',$('castleTest'))};
@@ -3663,7 +3852,7 @@ window.__sv=Object.freeze({
   get evolved(){return evolved},get evolvedAt(){return evolvedAt&&{...evolvedAt}},get busy(){return busyTime>0},
   get gauge(){return charge/U.cap},get ultOwned(){return owned},get ultRank(){return ultRank},ult,giveUlt,golem,evolve,
   get stats(){return {...stats}},
-  get shiny(){return Object.keys(shiny)},get glow(){return offer.map((key,i)=>!!glow[i])},shinyTest,treasureTest,get extra(){return {clouds:ncloud,blades:nblade,blooms:nbloom,gusts:ngust,shield,treasures,chill:mobs.slice(0,count).filter(m=>m.chill&&m.slow>0).length,waves:nw,back:waves.slice(0,nw).filter(q=>q.back).length,hops:nhop,passed:mobs.slice(0,count).filter(m=>m.passed&&m.burn>0).length}},
+  get shiny(){return Object.keys(shiny)},get glow(){return offer.map((key,i)=>!!glow[i])},shinyTest,treasureTest,bombTest,get bombAt(){return bomb.at},get extra(){return {surges:nsurge,strands:nstrand,zaps:nl,shots:zapShot,tip:[tipX,tipY],blades:nblade,blooms:nbloom,gusts:ngust,shield,treasures,chill:mobs.slice(0,count).filter(m=>m.chill&&m.slow>0).length,waves:nw,back:waves.slice(0,nw).filter(q=>q.back).length,hops:nhop,passed:mobs.slice(0,count).filter(m=>m.passed&&m.burn>0).length}},
   get feel(){return {...feel}},setFeel,get fx(){return {n:nfx,cap:fxCap(),list:fxs.slice(0,nfx).map(q=>q.name),tremor:{...tremor},still:Math.max(0,stillUntil-performance.now())}},
   effects(value){
     if(typeof value==='boolean'){
@@ -3682,7 +3871,7 @@ window.__sv=Object.freeze({
   peek(){
     const copy=(a,n)=>a.slice(0,n).map(q=>({...q}));
     return {raid,king:king&&{...king,remaining:finish||king.timer,landing:{x:king.ax,y:king.ay}},calls:calls.slice(0,ncalls).map(q=>({...q})),golem:giant&&{...giant},slam:giant?.state==='slam'?{x:giant.ax,y:giant.ay,r:G.radius,remaining:giant.timer}:null,
-      chest:chest.active?{...chest}:null,treasure:treasure.active?{...treasure}:null,jars:stage.jars?(()=>{const a=[];eachJar(W/2,H/2,(x,y)=>a.push({x,y}));return a})():[],volley:{...volley},flyers:flyers.map(({x,y,stage,angle})=>({x,y,stage,angle})),ult:{wind:beam.wind,flight:beam.t,angle:beam.a,width:beam.width},
+      bomb:bomb.active?{...bomb}:null,chest:chest.active?{...chest}:null,treasure:treasure.active?{...treasure}:null,jars:stage.jars?(()=>{const a=[];eachJar(W/2,H/2,(x,y)=>a.push({x,y}));return a})():[],volley:{...volley},flyers:flyers.map(({x,y,stage,angle})=>({x,y,stage,angle})),ult:{wind:beam.wind,flight:beam.t,angle:beam.a,width:beam.width},
       enemies:copy(mobs,count),arrows:copy(arrows,na),crystals:copy(gems,ng),items:copy(items,ni)};
   },
   hurt(n){hurt(n);if(!hp)stop(true);hud()},
