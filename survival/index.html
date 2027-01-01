@@ -284,6 +284,27 @@ html:not(.test) #menu,html:not(.test) #tests,html:not(.test) #feel,html:not(.tes
 @media(pointer:coarse){#how .touch{display:inline}#how .keys{display:none}}
 .waiting footer{z-index:5}
 @media(max-height:450px){#start{gap:6px;padding:4px 5% 40px}#startArt{width:44dvh}#goal{font-size:max(10.5px,4.4cqw);padding:4px 10px}#play{min-height:46px}}
+#bag{position:absolute;z-index:2;display:flex;gap:12px;align-items:center;pointer-events:none;right:4%;width:80px;bottom:208px;flex-direction:column}
+#bag .pot{pointer-events:auto;position:relative;width:56px;height:56px;min-width:0;min-height:0;padding:0;border-radius:50%;border:3px solid #ffe192;background:radial-gradient(circle at 38% 34%,#5f86a8,#16324c);box-shadow:0 4px #04101b,0 0 10px #0008}
+#bag .pot:active{transform:translateY(3px)}#bag.wait .pot{opacity:.55}
+#bag .pot canvas{width:42px;height:42px;display:block;margin:2px auto 0}
+#bag .rock{display:grid;justify-items:center;align-content:center;width:52px;height:52px;border-radius:9px;border:1px solid #d8b671;background:#0b1b2bb8;opacity:.95}
+#bag .rock canvas{width:35px;height:35px;margin-top:-1px}#bag .rock small{font:800 11px/12px system-ui;color:#ffe9a8;text-shadow:0 1px 2px #000}
+#bag .rock.lit{border-color:#fff3b8;box-shadow:0 0 18px #ffd45c}
+#bag .none{width:46px;height:46px;border-radius:10px;border:1.5px dashed #d5e3ec8c}
+#bag kbd{position:absolute;left:-7px;top:-7px;min-width:20px;height:20px;border-radius:5px;background:#eaf0ff;color:#14202f;font:800 13px/20px system-ui;text-shadow:none;text-align:center}
+@media(pointer:coarse){#bag kbd{display:none}}
+@media(max-height:600px){#bag{gap:9px;flex-direction:row;width:auto;right:calc(4% + 98px);bottom:82px}#bag .pot{width:50px;height:50px}#bag .pot canvas{width:36px;height:36px}#bag .rock{width:46px;height:46px}#bag .rock canvas{width:29px;height:29px}}
+#hp.gain{background:linear-gradient(#a8ffc8,#2fbf78)}
+#tabs{display:flex;gap:6px}#tabs button{min-height:42px;padding:0 15px;font-size:17px}#tabs .on{background:linear-gradient(#5b4720,#2d2415);border-color:#ffe192;color:#ffe27a}
+.test #tabs::after{content:'시험';align-self:center;font-size:12px;color:#c3ccd6}
+#mine{display:flex;align-items:center;gap:10px;margin:2px 0 9px;padding:8px 10px;border-radius:11px;border:1px solid #bc9050;background:#0a1828b0}
+#mine strong{flex:1;font-size:16px}#mine strong span{display:block;font-size:13px;font-weight:400;color:#c6ecff}
+#mine i{display:grid;place-items:center;width:54px;height:54px;border-radius:10px;border:1px solid #d8b671;background:#0b1b2b}#mine i.none{border:1.5px dashed #d5e3ec8c}#mine canvas{width:42px;height:42px}
+#things{display:grid;gap:7px}#things .info small{line-height:1.35}#things .far .coin{filter:grayscale(.6)}
+#board.item #goods,#board.item>.forTest,#board.item #toVault,#board:not(.item) #mine,#board:not(.item) #things,#board.vault #tabs,#board:not(.vault) #shopTitle{display:none}
+#things .stuck{background:#1d2834;color:#c3ccd6;border:1px dashed #7c8a99;box-shadow:none;text-shadow:none;font-size:15px}
+@media(max-height:600px){#mine{margin:0 0 5px;padding:4px 8px}#mine i{width:46px;height:46px}#mine canvas{width:36px;height:36px}#things{gap:4px}}
 </style>
 <script>
 // 시험 모드 표시와, 그림을 다 받기 전에 보여 줄 화면
@@ -337,6 +358,7 @@ html:not(.test) #menu,html:not(.test) #tests,html:not(.test) #feel,html:not(.tes
 <path class="muted" d="M15 9L21 15M15 15L21 9"/></g></svg></button><button id="menu" aria-expanded="false">시험</button></footer>
 <div id="notice" hidden></div><div id="burstTitle" hidden></div>
 <button id="ultimate" hidden><span id="hint">눌러요!</span><b><canvas id="ultArt" width="64" height="64"></canvas><strong id="ultLeft"></strong><i id="ultName">필살기</i></b></button>
+<div id="bag" hidden></div>
 <div id="tests" class="box" hidden><button id="test" aria-pressed="false">적 300마리</button><button id="up">레벨업</button><button id="skip">시간 +30초</button><button id="fireTest">불꽃 진화</button><button id="iceTest">눈보라 진화</button><button id="rockTest">강한 몬스터</button><button id="ultTest">필살기</button><button id="raidTest">습격</button><button id="bossTest">보스</button><button id="castleTest">성 열기</button><button id="shinyTest">반짝 카드</button><button id="boxTest">보물상자</button><button id="bombTest">폭탄</button><button id="goldTest">골드 +500</button><button id="goldReset">강화 처음으로</button><button id="starTest">별 둘 열기</button><button id="feelOpen">타격감 비교</button></div>
 <div id="feel" class="box" hidden><button data-feel="pitch"><span>소리 높낮이</span><b></b></button><button data-feel="spark"><span>불꽃과 고리</span><b></b></button><button data-feel="shake"><span>흔들림</span><b></b></button><button data-feel="stop"><span>멈추기</span><b></b></button><button id="feelAll">모두 끄기</button><button id="feelClose">닫기</button></div>
 <section id="choice" role="dialog" aria-modal="true" aria-labelledby="levelTitle" hidden>
@@ -345,7 +367,7 @@ html:not(.test) #menu,html:not(.test) #tests,html:not(.test) #feel,html:not(.tes
 <section id="start" aria-labelledby="startTitle" hidden>
 <h1 id="startTitle">판타지 서바이벌</h1><canvas id="startArt" width="760" height="524" aria-hidden="true"></canvas>
 <p id="goal">5분을 버티고 슬라임 킹을 물리쳐요!</p><div id="stars" role="group" aria-label="어려움" hidden><button id="star1" aria-pressed="true">★ 보통</button><button id="star2" aria-pressed="false">★★ 어려움</button></div><div id="places"><button id="play">시작</button><button id="playCastle" hidden>폐허가 된 성</button></div>
-<button id="toGold" aria-label="강화"><span class="coin"></span><span id="startGold">0</span><b>강화</b></button><p id="how"><span class="touch">화면을 끌면 움직여요 · 공격은 저절로</span><span class="keys">방향키나 WASD로 움직여요 · 공격은 저절로</span></p>
+<button id="toGold" aria-label="상점"><span class="coin"></span><span id="startGold">0</span><b>상점</b></button><p id="how"><span class="touch">화면을 끌면 움직여요 · 공격은 저절로</span><span class="keys">방향키나 WASD로 움직여요 · 공격은 저절로</span></p>
 </section>
 <div id="veil" hidden><section id="panel" role="dialog" aria-modal="true" aria-labelledby="title">
 <h1 id="title"></h1><div id="options">
@@ -353,11 +375,11 @@ html:not(.test) #menu,html:not(.test) #tests,html:not(.test) #feel,html:not(.tes
 <label>모든 소리<input type="checkbox" id="sound" checked></label>
 <label>배경음<input type="checkbox" id="music" checked></label>
 <label>번쩍임<input type="checkbox" id="flash"></label>
-</div><div id="result"></div><div id="summary"><span id="outcome"></span><div class="track" id="remainingHp"><i></i></div></div><div id="gain" hidden><strong><span class="coin"></span><span id="gainSum"></span></strong><small><span id="gainWhy"></span><span id="gainAll"></span></small></div><button id="go"></button><button id="toShop" hidden>강화하기<em id="canBuy" hidden>살 수 있어요</em></button><button id="more" hidden></button>
+</div><div id="result"></div><div id="summary"><span id="outcome"></span><div class="track" id="remainingHp"><i></i></div></div><div id="gain" hidden><strong><span class="coin"></span><span id="gainSum"></span></strong><small><span id="gainWhy"></span><span id="gainAll"></span></small></div><button id="go"></button><button id="toShop" hidden>상점<em id="canBuy" hidden>살 수 있어요</em></button><button id="more" hidden></button>
 </section></div>
 <section id="shop" role="dialog" aria-modal="true" aria-labelledby="shopTitle" hidden><div id="board">
-<div class="top"><h1 id="shopTitle">강화</h1><span class="purse"><span class="coin"></span><span id="purse">0</span></span></div>
-<p id="shopNote" hidden></p><div id="goods"></div><p id="shopSay" role="status" hidden></p>
+<div class="top"><h1 id="shopTitle">강화</h1><div id="tabs" role="group" aria-label="상점"><button id="tabUp" class="on" aria-pressed="true">강화</button><button id="tabItem" aria-pressed="false">아이템</button></div><span class="purse"><span class="coin"></span><span id="purse">0</span></span></div>
+<p id="shopNote" hidden></p><div id="goods"></div><div id="mine"><strong>내 아이템 칸<span id="mineNote"></span></strong></div><div id="things"></div><p id="shopSay" role="status" hidden></p>
 <div class="foot forTest"><button id="goldTest2">골드 +500</button><button id="goldReset2">강화 처음으로</button></div>
 <div id="vault" hidden><div id="keep">
 <p>이 코드를 메모나 카톡 "나에게"에 붙여 두세요.</p><div class="line"><input id="vaultCode" readonly aria-label="백업 코드"><button id="copyCode" class="buy">복사</button></div>
@@ -367,9 +389,9 @@ html:not(.test) #menu,html:not(.test) #tests,html:not(.test) #feel,html:not(.tes
 </div></section>
 </div></main>
 <!-- 고쳐서 다시 올릴 때는 아래 v= 숫자 네 개를 모두 새 숫자로 바꾼다 -->
-<script src="lib/phaser.min.js?v=2027010104" onerror="loadFail()"></script>
-<script src="art.js?v=2027010104" onerror="loadFail()"></script>
-<script src="game.js?v=2027010104" onerror="loadFail()"></script>
+<script src="lib/phaser.min.js?v=2027010106" onerror="loadFail()"></script>
+<script src="art.js?v=2027010106" onerror="loadFail()"></script>
+<script src="game.js?v=2027010106" onerror="loadFail()"></script>
 <!-- 배경음은 마지막에 받는다. 못 받아도 게임은 된다 -->
-<script src="music.js?v=2027010104"></script>
+<script src="music.js?v=2027010106"></script>
 </body></html>
