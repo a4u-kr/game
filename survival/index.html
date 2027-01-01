@@ -250,7 +250,7 @@ html:not(.test) #menu,html:not(.test) #tests,html:not(.test) #feel,html:not(.tes
 #sides{display:grid;grid-template-columns:auto 1fr 1fr;gap:1px;margin:4px 0 10px;border-radius:10px;overflow:hidden;font-size:14px;text-align:center}#sides>*{padding:6px 5px;background:#0a1828c0}#sides b{color:#d5e3ec}#sides .differ{color:#ffe27a;font-weight:900}
 #compare .line button{flex:1}
 #stars{display:flex;gap:6px}#stars[hidden]{display:none}#stars button{min-height:44px;font-size:15px;padding:0 14px}#stars [aria-pressed=true]{border-color:#ffe192;color:#ffe27a;background:linear-gradient(#5b4720,#2d2415)}
-#start #play.hard,#start #playCastle.hard{background:linear-gradient(#ff8f6b,#b83a3f);color:#fff;border-color:#ffd0a8;text-shadow:0 2px #5a1518;box-shadow:inset 0 -3px #7d2026,0 4px #071221}
+#start #play.hard,#start #playCastle.hard,#start #playDesert.hard{background:linear-gradient(#ff8f6b,#b83a3f);color:#fff;border-color:#ffd0a8;text-shadow:0 2px #5a1518;box-shadow:inset 0 -3px #7d2026,0 4px #071221}
 #field.hard #clock::after{content:' ★★';font-size:.62em;color:#ffb45c;vertical-align:.2em}
 @media(max-height:600px){.good.big{grid-column:1/-1}#sides>*{padding:3px 5px}#sides{font-size:13px}#vault p{margin:6px 4px 4px;font-size:13px}#stars button{font-size:13px;padding:0 10px}}
 @media(orientation:landscape){.good.big{grid-column:1/-1}}
@@ -271,6 +271,10 @@ html:not(.test) #menu,html:not(.test) #tests,html:not(.test) #feel,html:not(.tes
 #loading button{font-size:18px;min-height:50px;padding:0 28px}
 #loading.failed i{display:none}
 #start{position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(6px,2.4dvh,20px);padding:4% 5%;text-align:center;word-break:keep-all;background-size:auto,260px}
+/* 자리가 모자라면 가운데 그림만 남는 만큼 줄어든다. 글과 단추는 잘리지 않는다 */
+#start>*{flex-shrink:0}#start #startArt{flex-shrink:1;min-height:0;object-fit:contain}
+@media(orientation:portrait) and (max-height:760px),(orientation:portrait) and (min-width:700px) and (max-height:920px){#start:has(#toGold:not([hidden])){padding-top:58px}}
+@media(orientation:landscape) and (min-height:451px){#start{padding-top:min(4%,2dvh)!important;padding-bottom:min(4%,2dvh)!important}}
 #start h1{margin:0;font-size:clamp(24px,11.5cqw,50px);line-height:1.15;font-weight:1000;text-shadow:0 3px #3b2210,0 0 18px #000}
 #startArt{width:min(92%,62dvh);max-width:380px;height:auto}
 #goal{margin:0;font-size:clamp(13px,4.6cqw,20px);line-height:1.5;background:rgba(8,20,37,.78);border:1px solid #ffeaca99;border-radius:22px;padding:6px 16px;color:#ffedac}
@@ -278,6 +282,11 @@ html:not(.test) #menu,html:not(.test) #tests,html:not(.test) #feel,html:not(.tes
 #places{display:contents}
 @media(max-height:450px){#places:has(#playCastle:not([hidden])){display:flex;justify-content:center;gap:12px;width:100%}#places:has(#playCastle:not([hidden])) button{flex:0 1 230px;font-size:20px;min-height:46px}}
 #playCastle{width:min(76%,290px);min-height:clamp(46px,8.5dvh,64px);font-size:clamp(18px,6cqw,26px);background:linear-gradient(#8fa9c4,#4d6786);border-color:#cfe0f2;color:#fff;text-shadow:0 2px #1c2c40;box-shadow:inset 0 -3px #33485f,0 4px #071221}
+#playDesert{min-height:clamp(46px,8.5dvh,64px);background:linear-gradient(#e9a35a,#a65a34);border-color:#ffdcae;color:#fff;text-shadow:0 2px #5a2a14;box-shadow:inset 0 -3px #7c3d20,0 4px #071221}
+#places:has(#playDesert:not([hidden])){display:grid;grid-template-columns:1fr 1fr;gap:10px;width:min(92%,360px)}#places:has(#playDesert:not([hidden])) #play{grid-column:1/-1;justify-self:center}
+#places:has(#playDesert:not([hidden])) :is(#playCastle,#playDesert){width:100%;padding:0 4px;font-size:clamp(15px,4.6cqw,20px)}
+@media(orientation:portrait) and (max-height:760px){#start:has(#playDesert:not([hidden])){padding-top:58px;padding-bottom:60px;gap:8px}#start:has(#playDesert:not([hidden])) #how{display:none}#start:has(#playDesert:not([hidden])) #startArt{width:58%;height:auto}}
+@media(max-height:450px){#places:has(#playDesert:not([hidden])){display:flex;width:100%}#places:has(#playDesert:not([hidden])) button{flex:0 1 200px;font-size:18px;min-height:46px}}
 #more{margin-top:10px;width:100%;font-size:16px;min-height:46px}#more:disabled{opacity:.55}
 #how{margin:0;font-size:clamp(11px,3.7cqw,16px);line-height:1.5;color:#e4f2ee;text-shadow:0 1px 3px #000,0 0 4px #000}
 #how .touch{display:none}
@@ -359,14 +368,14 @@ html:not(.test) #menu,html:not(.test) #tests,html:not(.test) #feel,html:not(.tes
 <div id="notice" hidden></div><div id="burstTitle" hidden></div>
 <button id="ultimate" hidden><span id="hint">눌러요!</span><b><canvas id="ultArt" width="64" height="64"></canvas><strong id="ultLeft"></strong><i id="ultName">필살기</i></b></button>
 <div id="bag" hidden></div>
-<div id="tests" class="box" hidden><button id="test" aria-pressed="false">적 300마리</button><button id="up">레벨업</button><button id="skip">시간 +30초</button><button id="fireTest">불꽃 진화</button><button id="iceTest">눈보라 진화</button><button id="rockTest">강한 몬스터</button><button id="ultTest">필살기</button><button id="raidTest">습격</button><button id="bossTest">보스</button><button id="castleTest">성 열기</button><button id="shinyTest">반짝 카드</button><button id="boxTest">보물상자</button><button id="bombTest">폭탄</button><button id="goldTest">골드 +500</button><button id="goldReset">강화 처음으로</button><button id="starTest">별 둘 열기</button><button id="feelOpen">타격감 비교</button></div>
+<div id="tests" class="box" hidden><button id="test" aria-pressed="false">적 300마리</button><button id="up">레벨업</button><button id="skip">시간 +30초</button><button id="fireTest">불꽃 진화</button><button id="iceTest">눈보라 진화</button><button id="rockTest">강한 몬스터</button><button id="ultTest">필살기</button><button id="raidTest">습격</button><button id="bossTest">보스</button><button id="castleTest">성 열기</button><button id="desertTest">사막 가기</button><button id="shinyTest">반짝 카드</button><button id="boxTest">보물상자</button><button id="bombTest">폭탄</button><button id="goldTest">골드 +500</button><button id="goldReset">강화 처음으로</button><button id="starTest">별 둘 열기</button><button id="feelOpen">타격감 비교</button></div>
 <div id="feel" class="box" hidden><button data-feel="pitch"><span>소리 높낮이</span><b></b></button><button data-feel="spark"><span>불꽃과 고리</span><b></b></button><button data-feel="shake"><span>흔들림</span><b></b></button><button data-feel="stop"><span>멈추기</span><b></b></button><button id="feelAll">모두 끄기</button><button id="feelClose">닫기</button></div>
 <section id="choice" role="dialog" aria-modal="true" aria-labelledby="levelTitle" hidden>
 <h1 id="levelTitle"></h1><div id="remaining"></div>
 </section>
 <section id="start" aria-labelledby="startTitle" hidden>
 <h1 id="startTitle">판타지 서바이벌</h1><canvas id="startArt" width="760" height="524" aria-hidden="true"></canvas>
-<p id="goal">5분을 버티고 슬라임 킹을 물리쳐요!</p><div id="stars" role="group" aria-label="어려움" hidden><button id="star1" aria-pressed="true">★ 보통</button><button id="star2" aria-pressed="false">★★ 어려움</button></div><div id="places"><button id="play">시작</button><button id="playCastle" hidden>폐허가 된 성</button></div>
+<p id="goal">5분을 버티고 슬라임 킹을 물리쳐요!</p><div id="stars" role="group" aria-label="어려움" hidden><button id="star1" aria-pressed="true">★ 보통</button><button id="star2" aria-pressed="false">★★ 어려움</button></div><div id="places"><button id="play">시작</button><button id="playCastle" hidden>폐허가 된 성</button><button id="playDesert" hidden>해 질 녘 사막</button></div>
 <button id="toGold" aria-label="상점"><span class="coin"></span><span id="startGold">0</span><b>상점</b></button><p id="how"><span class="touch">화면을 끌면 움직여요 · 공격은 저절로</span><span class="keys">방향키나 WASD로 움직여요 · 공격은 저절로</span></p>
 </section>
 <div id="veil" hidden><section id="panel" role="dialog" aria-modal="true" aria-labelledby="title">
@@ -389,9 +398,9 @@ html:not(.test) #menu,html:not(.test) #tests,html:not(.test) #feel,html:not(.tes
 </div></section>
 </div></main>
 <!-- 고쳐서 다시 올릴 때는 아래 v= 숫자 네 개를 모두 새 숫자로 바꾼다 -->
-<script src="lib/phaser.min.js?v=2027010109" onerror="loadFail()"></script>
-<script src="art.js?v=2027010109" onerror="loadFail()"></script>
-<script src="game.js?v=2027010109" onerror="loadFail()"></script>
+<script src="lib/phaser.min.js?v=2027010112" onerror="loadFail()"></script>
+<script src="art.js?v=2027010112" onerror="loadFail()"></script>
+<script src="game.js?v=2027010112" onerror="loadFail()"></script>
 <!-- 배경음은 마지막에 받는다. 못 받아도 게임은 된다 -->
-<script src="music.js?v=2027010109"></script>
+<script src="music.js?v=2027010112"></script>
 </body></html>

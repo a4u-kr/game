@@ -46,7 +46,12 @@ const CFG = {
   stages:{
     forest:{name:'숲',tough:1,sting:1,ult:false,cross:false,king:'king',boss:'슬라임 킹',jars:null},
     castle:{name:'폐허가 된 성',tough:1.8,sting:1.2,ult:true,cross:true,king:'captain',boss:'해골 기사단장',
-      jars:{cell:330,chance:.5,reach:60,gems:3,potion:.08,regrow:60,clear:120,shards:9,time:.5}}
+      jars:{cell:330,chance:.5,reach:60,gems:3,potion:.08,regrow:60,clear:120,shards:9,time:.5}},
+    // sinks 모래 늪: rx·ry 느려지는 자리의 반지름, knight·foe 기사와 적이 느려지는 정도 / decos 보기만 하는 바위와 기둥
+    desert:{name:'해 질 녘 사막',tough:2,sting:1.2,ult:true,cross:true,king:'pharaoh',boss:'파라오',
+      jars:{cell:330,chance:.5,reach:60,gems:3,potion:.08,regrow:60,clear:120,shards:9,time:.5},
+      sinks:{cell:560,chance:.42,rx:76,ry:38,knight:.6,foe:.6,clear:230},
+      decos:{cell:300,chance:.55,clear:110,kinds:[['o_rock',.28],['o_flat',.48],['o_pillar',.62],['o_fallen',.75],['o_lion',.82],['o_bush',1]]}}
   },
   // 배경음(music.js): 필살기·진화 때와 고르기·멈춤 때의 크기, 한 화면에 곡을 만드는 시간(1/1000초: 기다릴 때, 하는 중)
   music:{burst:.35,rest:.4,idle:8,busy:3},
@@ -143,10 +148,27 @@ const CFG = {
   tip:7, shakePixels:3, simpleDebris:140
 };
 // 별 둘 판: 이긴 스테이지에서만 고른다. 보스 체력은 그대로, 골드는 more배
-CFG.hard={more:1.5,forest:{tough:1.8,sting:1.3},castle:{tough:2.4,sting:1.4}};
+CFG.hard={more:1.5,forest:{tough:1.8,sting:1.3},castle:{tough:2.4,sting:1.4},desert:{tough:2.3,sting:1.25}};
+// 3스테이지 적. 적지 않은 것은 숲의 숫자 그대로다.
+// 미라: wrap 붕대 던지기. near·range 던지는 거리, wait 팔을 뒤로 뻗는 초, every 한 마리가 다시 던질 때까지, gap 미라 모두 합쳐 다음 붕대까지(처음, 끝), slow·time 기사가 느려지는 정도와 초, rise 모래에서 일어나는 초
+// 전갈: 꼬리를 들고(wait) 붉은 길로 찌른다. 코브라: dive 쏜 뒤 모래로 숨어 자리를 옮긴다. rest 쏘고 쉬는 초, down·up 숨고 나오는 초, speed 모래 속 빠르기, near·far 새 자리의 거리, turn 새 자리의 방향 폭, most 가장 오래 숨는 초
+CFG.desert={...CFG,slimeHp:13,growth:6,slimeSpeed:36,touch:6,
+  wrap:{near:75,range:185,wait:.75,every:9,gap:[4,1.8],speed:230,life:.95,damage:4,slow:.55,time:1.3,rise:.8},
+  wolf:{...CFG.wolf,hp:24,growth:8,speed:66,touch:9,range:135,wait:.65,dash:340,duration:.42,rest:1},
+  archer:{...CFG.archer,hp:20,growth:5,speed:40,aim:.75,interval:2.2,arrow:185,damage:8,life:3,
+    dive:{rest:.9,down:.35,up:.5,speed:190,near:135,far:195,turn:1.1,most:2.5}},
+  golem:{...CFG.golem,hp:850,speed:46,touch:11,range:150,wait:.95,radius:95,damage:18,interval:3}
+};
+// 3스테이지 보스. 모든 공격은 붉은 표시(wait)가 먼저 나온다.
+// beam 지팡이 빛줄기: length·width 길이와 폭, show 빛이 보이는 초, fan 체력이 반이 되면 세 갈래로 벌어지는 각도(라디안)
+// call 미라 부르기: count 마리 수, ring 기사 둘레의 거리 / quake 가까이 있으면 지팡이로 땅을 친다: near 이 안에 있으면 고름
+CFG.pharaoh={...CFG.captain,sand:true,hp:8000,speed:44,
+  beam:{wait:1.1,length:760,width:46,damage:27,show:.45,fan:.5,rest:1.1},
+  quake:{wait:.95,near:120,radius:128,damage:25,show:.3,rest:.9},
+  call:{wait:1.5,count:6,ring:150}};
 // 골드 강화. slot 여섯째 스킬 칸 값, per 이만큼 잡을 때마다 1골드, boss 보스를 이긴 덤, first 맨 첫 판의 가장 적은 골드, price 단계마다 값, step 한 단계에 커지는 크기
 CFG.gold={
-  slot:1500,  per:10,boss:{king:60,captain:100},first:30,cap:4999999,price:[30,60,120,200,300],
+  slot:1500,  per:10,boss:{king:60,captain:100,pharaoh:150},first:30,cap:4999999,price:[30,60,120,200,300],
   goods:[
     {id:'body',name:'튼튼한 몸',step:4},{id:'walk',name:'빠른 걸음',step:2},
     {id:'hand',name:'넓은 손',step:6},{id:'potion',name:'든든한 물약',step:2}
@@ -168,7 +190,9 @@ let W=C.width,H,game,camera,stickX,stickY,stickScale,time,hp,kills,xp,need,count
     cooldown,immune,hit,shine,spawnDebt,angle,swing,facing,stride,moving,serial,
     finger=null,ox,oy,dx=0,dy=0,fps=0,slow=0,fast=0,last=0;
 const pool=(n,make)=>Array.from({length:n},make);
-const capacity=C.stress+2,R=C.raid,G=C.golem,U=C.ult,V=C.whirl;
+const capacity=C.stress+2,R=C.raid,U=C.ult,V=C.whirl;
+// 지금 스테이지의 적 숫자
+let foe=C,G=C.golem;
 let K=C.king;
 let king,raid,nextWave,finish,retryAt;
 let evolved,evolvedAt,picks,busyTime,breath,golemSpawned,giant,noticeTime,rumble,owned,charge,ultRank=1;
@@ -444,13 +468,15 @@ function reset(){
   while(count<C.initial)spawn("slime");
   if(stage.ult){owned=true;charge=U.cap}
   broken.clear();nshard=0;if(stage.jars)jarSeed=Math.floor(Math.random()*2**31);
+  wrapAt=boundUntil=sinks.length=0;sinkTold=false;
   buttons(false);resetMeter(); hud();
 }
+function nextStage(){return won?{forest:'castle',castle:'desert'}[stageId]||'':''}
 function stop(dead=false,victory=false){
   if(choosing||over||(paused&&!dead))return;
   release(); won=victory;over=dead; paused=!dead;
   sound.quiet();if(dead)sound.play(won?'win':'lose');
-  $('title').textContent=(dead&&starRank===2?'★★ ':'')+(won?stage.boss+(K.knight?'을 이겼어요!':'을 물리쳤어요!'):dead?'조금만 더!':'잠시 멈춤');
+  $('title').textContent=(dead&&starRank===2?'★★ ':'')+(won?stage.boss+(K.sand?'를 이겼어요!':K.knight?'을 이겼어요!':'을 물리쳤어요!'):dead?'조금만 더!':'잠시 멈춤');
   $('options').hidden=dead;
   const result=$('result');
   result.textContent=dead?'버틴 시간 '+clock()+' · 처치 '+kills+' · Lv '+level:'';
@@ -458,11 +484,12 @@ function stop(dead=false,victory=false){
   if(dead){
     retryAt=performance.now()+C.retry*1000;
     $('go').disabled=$('more').disabled=$('toShop').disabled=true;
-    if(won&&stageId==='forest'){openCastle();loadCastle().catch(()=>{})}
+    if(won&&stageId==='forest')openCastle();
+    if(nextStage())loadStage(nextStage()).catch(()=>{})
     const seconds=won?Math.floor(time-K.at):Math.ceil(Math.max(0,K.at-time));
     const duration=Math.floor(seconds/C.minute)+'분 '+String(seconds%C.minute).padStart(2,'0')+'초';
     const percent=king?Math.ceil(100*king.hp/K.hp):0;
-    put('outcome',won?K.knight?'싸운 시간 '+duration+' · 다음 이야기는 준비 중이에요!':stage.boss+'과 싸운 시간 '+duration:king?stage.boss+' 체력 '+percent+'% 남음':stage.boss+'까지 '+duration);
+    put('outcome',won?K.knight?'싸운 시간 '+duration+(K.sand?' · 다음 이야기는 준비 중이에요!':''):stage.boss+'과 싸운 시간 '+duration:king?stage.boss+' 체력 '+percent+'% 남음':stage.boss+'까지 '+duration);
     $('remainingHp').hidden=!king||won;
     $('remainingHp').firstElementChild.style.transform='scaleX('+percent/100+')';
     busyTime=beam.wind=beam.t=beam.fade=noticeTime=rumble=stillUntil=0;
@@ -475,9 +502,9 @@ function stop(dead=false,victory=false){
   }
   if(dead)earn();
   $('gain').hidden=$('toShop').hidden=!dead;
-  const next=won&&stageId==='forest';
-  $('go').textContent=next?'다음: '+C.stages.castle.name:dead?'바로 다시'+(starRank===2?' ★★':''):'계속하기';
-  $('more').hidden=!dead||!castleOpen;$('more').textContent=next?'숲 한 판 더'+(starRank===2?' ★★':''):'스테이지 고르기';
+  const next=nextStage();
+  $('go').textContent=next?'다음: '+C.stages[next].name:dead?'바로 다시'+(starRank===2?' ★★':''):'계속하기';
+  $('more').hidden=!dead||!castleOpen;$('more').textContent=next?(stageId==='forest'?'숲':'성')+' 한 판 더'+(starRank===2?' ★★':''):'스테이지 고르기';
   buttons(true);
   $('veil').hidden=false; $('go').focus({preventScroll:true}); hud();
 }
@@ -489,11 +516,12 @@ function testing(){return tried||=document.documentElement.classList.contains('t
 testing();window.addEventListener('hashchange',()=>{testing();refresh()});
 function goldKey(){return 'a4u.survival.gold'+(testing()?'.test':'')}
 function whole(n,max){return Number.isInteger(n)&&n>=0&&n<=max}
-function freshSave(){return {v:1,gold:0,up:M.goods.map(()=>0),slot:0,clear:0,runs:0,items:[0,0]}}
+function freshSave(){return {v:1,gold:0,up:M.goods.map(()=>0),slot:0,clear:0,desert:0,runs:0,items:[0,0]}}
 function goodSave(d){
   return !!d&&d.v===1&&whole(d.gold,M.cap)&&Array.isArray(d.up)&&d.up.length===M.goods.length&&d.up.every(n=>whole(n,M.price.length))&&
     whole(d.slot,1)&&whole(d.clear,3)&&whole(d.runs,Number.MAX_SAFE_INTEGER);
 }
+// 사막을 이긴 표시(desert)는 따로 적는다. 전 기록에는 이 줄이 없어서 0으로 시작한다. 사막은 성을 이긴 기록(clear의 2)이 있으면 열린다.
 // 아이템 칸: 0 빈칸, 1 회복 물약, 2 부활석. 전 기록에는 이 줄이 없어서 빈칸으로 시작한다.
 function goodItems(a){return Array.isArray(a)&&a.length===2&&a.every(n=>whole(n,2))}
 function readSave(){
@@ -502,7 +530,7 @@ function readSave(){
   if(held[key])return copySave(held[key]);
   try{raw=localStorage.getItem(key)}catch{keepHere(key,freshSave());return freshSave()}
   if(raw===null)return freshSave();
-  try{const d=JSON.parse(raw);if(goodSave(d)){if(!goodItems(d.items))d.items=[0,0];return d}}catch{}
+  try{const d=JSON.parse(raw);if(goodSave(d)){if(!goodItems(d.items))d.items=[0,0];if(!whole(d.desert,1))d.desert=0;return d}}catch{}
   // 깨진 기록은 지우지 않고 다른 이름으로 남겨 둔 뒤 새로 시작한다.
   saveNote='기록이 깨져 있어 새로 시작했어요. 깨진 기록은 따로 남겨 두었어요.';
   try{
@@ -575,7 +603,7 @@ function earn(){
   let got=Math.floor((hunt+bonus)*(starRank===2?C.hard.more:1)),gift=false;
   const d=change(d=>{
     if(!d.runs&&got<M.first){got=M.first;gift=true}
-    d.runs++;d.gold+=got;if(won)d.clear|=stageId==='forest'?1:2;
+    d.runs++;d.gold+=got;if(won){if(stageId==='desert')d.desert=1;else d.clear|=stageId==='forest'?1:2}
   });
   put('gainSum','+'+got.toLocaleString()+' 골드');
   put('gainWhy',gift?'첫 판 선물이에요!':'처치 '+bagged+'마리 → '+hunt+(bonus?' · 보스 → '+bonus:'')+(starRank===2?' · ★★ '+C.hard.more+'배':''));
@@ -686,7 +714,7 @@ function packed(d){return [[testing()?1:0,2],[castleOpen?1:0,2],[d.clear,4],[d.s
 function makeCode(d=readSave()){
   let n=0;for(const [v,size] of packed(d))n=n*size+v;
   const word=(n,size)=>{let s='';for(let i=0;i<size;i++){s=letters[n%30]+s;n=Math.floor(n/30)}return s};
-  let text=word(n,8)+word(d.items[0]*16+d.items[1],4);
+  let text=word(n,8)+word(d.items[0]*16+d.items[1]+256*d.desert,4);
   text+=checkWord(text);return codeName+'-'+text.match(/.{4}/g).join('-');
 }
 function readCode(raw){
@@ -701,8 +729,8 @@ function readCode(raw){
   let k=0;for(const c of body.slice(8,-4))k=k*30+letters.indexOf(c);
   const sizes=packed(freshSave()).map(a=>a[1]),v=[];
   for(const size of sizes.reverse()){v.unshift(n%size);n=Math.floor(n/size)}
-  const [test,castle,clear,slot,...up]=v,gold=up.pop(),d={v:1,gold,up,slot,clear,runs:1,items:[Math.floor(k/16)%16,k%16]};
-  if(k>255||d.items.some(n=>n>2))return {why:'더 새로운 게임에서 만든 코드예요. 게임을 새로 열고 다시 해 보세요.'};
+  const [test,castle,clear,slot,...up]=v,gold=up.pop(),d={v:1,gold,up,slot,clear,desert:Math.floor(k/256)%2,runs:1,items:[Math.floor(k/16)%16,k%16]};
+  if(k>511||d.items.some(n=>n>2))return {why:'더 새로운 게임에서 만든 코드예요. 게임을 새로 열고 다시 해 보세요.'};
   if(n||!goodSave(d))return {why:'코드를 읽을 수 없어요. 지금 기록은 그대로예요.'};
   if(test&&!testing())return {why:'시험 화면에서 만든 코드라서 여기에는 쓸 수 없어요.'};
   return {d,castle:!!castle};
@@ -721,6 +749,7 @@ function drawVault(){
     ['스킬 칸',plain.slots+now.slot+'칸',plain.slots+found.d.slot+'칸'],
     ['아이템 칸',itemNames(now.items),itemNames(found.d.items)],
     ['폐허가 된 성',castleOpen?'열림':'잠김',found.castle||castleOpen?'열림':'잠김']];
+  if((now.clear|found.d.clear)&2)rows.push([C.stages.desert.name,now.clear&2?'열림':'잠김','열림']);
   $('sides').replaceChildren(...[['','지금 기록','코드의 기록'],...rows].flatMap((row,i)=>row.map((text,j)=>{
     const e=document.createElement(i&&j?'span':'b');e.textContent=text;if(i&&row[1]!==row[2]&&j===2)e.className='differ';return e;
   })));
@@ -736,7 +765,7 @@ function applyCode(){
   if(!vault||!found)return false;
   const now=readSave();
   if(JSON.stringify(now)!==seenNow){vaultSay('다른 창에서 기록이 바뀌었어요. 다시 보고 골라 주세요.');drawVault();return false}
-  const key=goldKey(),d={...found.d,clear:found.d.clear|now.clear,runs:Math.max(1,now.runs)};
+  const key=goldKey(),d={...found.d,clear:found.d.clear|now.clear,desert:found.d.desert|now.desert,runs:Math.max(1,now.runs)};
   if(held[key])held[key]=copySave(d);
   else{
     let old=null;
@@ -835,7 +864,7 @@ function begin(){
 $('play').onclick=begin;
 // 기기에 남기는 것은 "성이 열렸다" 하나뿐이다. 저장이 막힌 창에서는 창을 닫을 때까지만 기억한다.
 const castleKey='a4u.survival.castle';
-let castleOpen=false,castleReady=null,moveTo='';
+let castleOpen=false,moveTo='';
 try{castleOpen=localStorage.getItem(castleKey)==='1'}catch{}
 function openCastle(){
   castleOpen=true;
@@ -844,7 +873,8 @@ function openCastle(){
 }
 // 별 하나가 늘 기본이다. 첫 화면으로 돌아올 때마다 별 하나로 되돌린다.
 let starRank=1,hard=false;
-function beaten(id){return !!(readSave().clear&(id==='forest'?1:2))||id==='forest'&&castleOpen}
+function beaten(id){const d=readSave();return id==='desert'?!!d.desert:!!(d.clear&(id==='forest'?1:2))||id==='forest'&&castleOpen}
+function desertOpen(){return castleOpen&&beaten('castle')}
 function starsFor(id){return hard&&beaten(id)?2:1}
 function setStars(n){
   starRank=n;stage=n===2?{...C.stages[stageId],...C.hard[stageId]}:C.stages[stageId];field.classList.toggle('hard',n===2);
@@ -852,33 +882,35 @@ function setStars(n){
 function pickStars(n){if(!waiting||moveTo||shopping)return;hard=n===2;startButtons()}
 $('star1').onclick=()=>{pickStars(1);$('star1').blur()};$('star2').onclick=()=>{pickStars(2);$('star2').blur()};
 function startButtons(){
-  const open=beaten('forest')||beaten('castle');
+  const open=beaten('forest')||beaten('castle')||beaten('desert');
   if(!open)hard=false;
   $('stars').hidden=!open;$('star1').setAttribute('aria-pressed',String(!hard));$('star2').setAttribute('aria-pressed',String(hard));
-  for(const [button,id] of [['play','forest'],['playCastle','castle']])$(button).classList.toggle('hard',starsFor(id)===2);
-  $('playCastle').hidden=!castleOpen;
+  for(const [button,id] of [['play','forest'],['playCastle','castle'],['playDesert','desert']])$(button).classList.toggle('hard',starsFor(id)===2);
+  $('playCastle').hidden=!castleOpen;$('playDesert').hidden=!desertOpen();
   const mark=id=>starsFor(id)===2?' ★★':hard?' ★':'';
-  put('play',(castleOpen||hard?C.stages.forest.name:'시작')+mark('forest'));put('playCastle',C.stages.castle.name+mark('castle'));
+  put('play',(castleOpen||hard?C.stages.forest.name:'시작')+mark('forest'));put('playCastle',C.stages.castle.name+mark('castle'));put('playDesert',C.stages.desert.name+mark('desert'));
   put('goal',hard?'적이 더 튼튼하고 아파요 · 골드 '+C.hard.more+'배':castleOpen?'어디로 갈까요?':'5분을 버티고 슬라임 킹을 물리쳐요!');
 }
-// 성 그림 파일은 성에 갈 때만 읽는다. 못 읽으면 다음에 다시 읽어 본다.
-function loadCastle(){
-  return castleReady||=(async()=>{
-    if(!window.CASTLE_ART)await new Promise((resolve,reject)=>{
-      const el=document.createElement('script'),fail=()=>{el.remove();reject(Error('성 그림을 받지 못했어요'))};
+// 성과 사막의 그림 파일은 그곳에 갈 때만 읽는다. 못 읽으면 다음에 다시 읽어 본다.
+const ready={};
+function loadStage(id){
+  return ready[id]||=(async()=>{
+    const key=id.toUpperCase()+'_ART';
+    if(!window[key])await new Promise((resolve,reject)=>{
+      const el=document.createElement('script'),fail=()=>{el.remove();reject(Error(id+' 그림을 받지 못했어요'))};
       const timer=setTimeout(fail,20000);
       el.onload=()=>{clearTimeout(timer);resolve()};el.onerror=()=>{clearTimeout(timer);fail()};
-      el.src='castle.js'+version;document.head.appendChild(el);
+      el.src=id+'.js'+version;document.head.appendChild(el);
     });
     const list=[new Image(),new Image()];
-    list[0].src=CASTLE_ART.sheet;list[1].src=CASTLE_ART.ground;
+    list[0].src=window[key].sheet;list[1].src=window[key].ground;
     await Promise.all(list.map(image=>image.decode()));
-    buildCastle(...list);
-  })().catch(error=>{castleReady=null;throw error});
+    (id==='desert'?buildDesert:buildCastle)(...list);
+  })().catch(error=>{ready[id]=null;throw error});
 }
 function enter(id,n=1){
   if(id!==stageId){
-    music.reset();stageId=id;stage=C.stages[id];K=C[stage.king];dress();
+    music.reset();stageId=id;stage=C.stages[id];K=C[stage.king];foe=C[id]||C;G=foe.golem;dress();
   }
   setStars(n);reset();if(n===2)announce('★★ '+stage.name+' · 적이 더 튼튼해요!');
   if(waiting){waiting=false;$('start').hidden=true;field.classList.remove('waiting')}
@@ -888,10 +920,10 @@ async function travel(id,button,n=1){
   if(moveTo||!artReady)return false;
   if(id==='forest'){enter(id);return true}
   const label=button.textContent;
-  moveTo=id;retryAt=Infinity;button.disabled=true;button.textContent='성으로 가는 중…';
+  moveTo=id;retryAt=Infinity;button.disabled=true;button.textContent=(id==='desert'?'사막':'성')+'으로 가는 중…';
   let ok=true;
   try{
-    await loadCastle();
+    await loadStage(id);
     // 누른 표시가 화면에 먼저 보이게 한 번 쉰다.
     await new Promise(resolve=>setTimeout(resolve,30));
   }catch(error){ok=false;console.warn(error)}
@@ -899,7 +931,7 @@ async function travel(id,button,n=1){
   if(ok)enter(id,n);
   else{
     retryAt=performance.now();
-    put(waiting?'goal':over?'outcome':'notice','성을 받지 못했어요. 인터넷을 확인하고 다시 눌러 보세요.');
+    put(waiting?'goal':over?'outcome':'notice',(id==='desert'?'사막':'성')+'을 받지 못했어요. 인터넷을 확인하고 다시 눌러 보세요.');
     if(!waiting&&!over)noticeTime=C.notice*2;
   }
   return ok;
@@ -910,11 +942,12 @@ function home(){
   enter('forest');waiting=paused=true;
   field.classList.add('waiting');buttons(true);startButtons();$('start').hidden=false;
 }
-$('starTest').onclick=()=>{change(d=>{d.clear=3});castleOpen=true;startButtons();announce('별 둘 판을 열었어요 · 첫 화면에서 골라요');$('starTest').blur()};
+$('starTest').onclick=()=>{change(d=>{d.clear=3;d.desert=1});castleOpen=true;startButtons();announce('별 둘 판을 열었어요 · 첫 화면에서 골라요');$('starTest').blur()};
+$('playDesert').onclick=()=>{if(waiting&&!shopping)travel('desert',$('playDesert'),starsFor('desert'))};
 $('playCastle').onclick=()=>{if(waiting&&!shopping)travel('castle',$('playCastle'),starsFor('castle'))};
 $('more').onclick=()=>{
   if(!over||moveTo||shopping||performance.now()<retryAt)return;
-  $('more').blur();if(won&&stageId==='forest')reset();else home();
+  $('more').blur();if(nextStage())reset();else home();
 };
 function drawStart(){
   $('start').style.backgroundImage='linear-gradient(#0a1a2066,#0a1a2099 55%,#071122e6),url('+ART.ground+')';
@@ -938,7 +971,7 @@ function resume(){
   if(waiting||moveTo||shopping)return;
   if(over){
     if(performance.now()<retryAt)return;
-    if(won&&stageId==='forest')travel('castle',$('go'));else reset();
+    if(nextStage())travel(nextStage(),$('go'));else reset();
   }
   else if(paused){
     paused=false; $('veil').hidden=true;
@@ -1004,7 +1037,7 @@ function walk(dt){
   let x=Number(!!(keys.KeyD||keys.ArrowRight))-Number(!!(keys.KeyA||keys.ArrowLeft));
   let y=Number(!!(keys.KeyS||keys.ArrowDown))-Number(!!(keys.KeyW||keys.ArrowUp));
   if(finger!==null){x=dx/C.stick;y=dy/C.stick}
-  const speed=C.speed*(1+(S.boots.speed[skills.boots-1]||0)/100)*dt/Math.max(1,Math.sqrt(x*x+y*y));
+  const speed=C.speed*(1+(S.boots.speed[skills.boots-1]||0)/100)*(stage.sinks?drag():1)*dt/Math.max(1,Math.sqrt(x*x+y*y));
   moving=!!(x||y);
   p.x+=x*speed;p.y+=y*speed;
   walkDistance+=Math.hypot(x,y)*speed;
@@ -1021,12 +1054,12 @@ function spawn(type){
   const x=Math.cos(a),y=Math.sin(a);
   const d=Math.min((W/2+C.margin)/Math.abs(x),(H/2+C.margin)/Math.abs(y));
   m.x=p.x+x*d;m.y=p.y+y*d;
-  const spec=type==='slime'?null:type==='king'?K:C[type];
+  const spec=type==='slime'?null:type==='king'?K:foe[type];
   m.size=(spec||C.slime).size;
-  m.hp=(spec?spec.hp:C.slimeHp)+(spec?spec.growth:C.growth)*Math.floor(time/C.minute);
+  m.hp=(spec?spec.hp:foe.slimeHp)+(spec?spec.growth:foe.growth)*Math.floor(time/C.minute);
   if(stage.tough!==1&&time>=C.minute&&type!=='king')m.hp=Math.round(m.hp*stage.tough);
   m.max=m.hp;m.fake=stress;
-  m.speed=spec?spec.speed:C.slimeSpeed+jitter(C.spread);
+  m.speed=spec?spec.speed:foe.slimeSpeed+jitter(C.spread);
   m.phase=Math.random()*TAU;m.type=type;totals[type]++;
   clearEffects(m);
   m.shotUntil=m.heavyUntil=0;m.stepping=false;
@@ -1089,7 +1122,7 @@ function encounters(){
     king.stage=0;king.jumps=0;sound.play('king');
     if(K.knight){
       king.state='enter';king.timer=K.enter;king.ax=p.x;king.ay=p.y-K.entry;
-      announce('해골 기사단장이 나타났어요!');
+      announce(K.sand?'파라오가 나타났어요!':'해골 기사단장이 나타났어요!');
     }else{leap(king,true);announce('거대 슬라임 킹이 나타났어요!')}
     return;
   }
@@ -1200,7 +1233,54 @@ function moveCaptain(m,dt){
     ncalls=0;sound.play('kill');next('walk',K.idle);
   }
 }
+// 파라오: 걷다가 빛줄기, 땅 치기, 미라 부르기 가운데 하나를 고른다. 표시가 나온 뒤에는 방향을 바꾸지 않는다.
+function movePharaoh(m,dt){
+  m.timer-=dt;
+  if(m.hp*2<=K.hp&&!m.stage){
+    m.stage=1;place(m,'potion');potions++;sound.play('golem');announce('파라오의 빛이 세 갈래가 돼요!');
+  }
+  if(m.state==='enter'){
+    const f=Math.min(1,dt/Math.max(dt,m.timer+dt));
+    m.x+=(m.ax-m.x)*f;m.y+=(m.ay-m.y)*f;
+  }else if(m.state==='walk'){
+    const d=Math.hypot(p.x-m.x,p.y-m.y),f=d>m.size+C.radius+16?Math.min(1,K.speed*dt/d):0;
+    m.x+=(p.x-m.x)*f;m.y+=(p.y-m.y)*f;
+  }
+  if(m.timer>1e-9)return;
+  const next=(state,wait)=>{m.state=state;m.timer=m.wait=wait};
+  if(m.state==='enter'||m.state==='rest')next('walk',K.idle);
+  else if(m.state==='walk'){
+    // 차례(jumps): 빛줄기, 땅 치기, 부르기. 멀면 땅 치기 대신, 적이 많으면 부르기 대신 빛줄기를 쏜다.
+    const d=face(m),turnNow=m.jumps++%3;
+    if(turnNow===2&&regulars()+K.call.count<=K.limit){
+      next('call',K.call.wait);ncalls=K.call.count;sound.play('raid');
+      const turn=Math.random()*TAU;
+      for(let i=0;i<ncalls;i++){
+        const a=turn+TAU*i/ncalls;calls[i].x=p.x+Math.cos(a)*K.call.ring;calls[i].y=p.y+Math.sin(a)*K.call.ring;
+      }
+    }else if(turnNow&&d<=K.quake.near){next('quake',K.quake.wait);sound.play('charge')}
+    else{
+      const a=Math.atan2(m.ay,m.ax);m.rays=m.stage?[a-K.beam.fan,a,a+K.beam.fan]:[a];
+      next('charge',K.beam.wait);sound.play('charge');
+    }
+  }else if(m.state==='charge'){
+    const B=K.beam,x=p.x-m.x,y=p.y-m.y;
+    next('beam',B.show);sound.play('burst');shakeOnce();
+    if(m.rays.some(a=>{const c=Math.cos(a),s=Math.sin(a),f=x*c+y*s;return f>-C.radius&&f<B.length&&Math.abs(y*c-x*s)<=B.width/2+C.radius*.5}))hurt(B.damage,true);
+  }else if(m.state==='beam')next('rest',K.beam.rest);
+  else if(m.state==='quake'){
+    next('thud',K.quake.show);sound.play('slam');shakeOnce();
+    if((p.x-m.x)**2+(p.y-m.y)**2<=K.quake.radius**2)hurt(K.quake.damage,true);
+  }else if(m.state==='thud')next('rest',K.quake.rest);
+  else if(m.state==='call'){
+    for(let i=0;i<ncalls&&regulars()<K.limit&&count<C.stress+1;i++){
+      spawn('slime');const o=mobs[count-1];o.x=calls[i].x;o.y=calls[i].y;o.state='rise';o.timer=foe.wrap.rise;
+    }
+    ncalls=0;sound.play('kill');next('walk',K.idle);
+  }
+}
 function moveKing(m,dt){
+  if(K.sand){movePharaoh(m,dt);return}
   if(K.knight){moveCaptain(m,dt);return}
   m.timer-=dt;
   if(m.state==='leap'){
@@ -1234,12 +1314,13 @@ function hurt(n,attack=false){
   hp=Math.max(0,hp-n);immune=C.invincible;hit=C.softBorder;quake('hurt');if(hp)sound.play('hurt');
 }
 function moveEnemy(m,x,y,d,dt){
-  const w=C.wolf,a=C.archer;
+  const w=foe.wolf,a=foe.archer;
   if(m.stun>0){
     displace(m,dt);return;
   }
   const rate=m.slow>0?m.rate:1;
   let speed=m.speed*rate;
+  if(sinks.length&&sunk(m.x,m.y))speed*=stage.sinks.foe;
   if(m.state!=='dash')m.timer-=dt*(m.state==='ready'||m.state==='aim'?rate:1);
   m.reload-=dt;
   if(m.type==='golem'){
@@ -1254,7 +1335,18 @@ function moveEnemy(m,x,y,d,dt){
     if(d<=G.range&&m.reload<=1e-9){
       m.state='slam';m.ax=p.x;m.ay=p.y;m.timer=G.wait;m.reload=G.interval;return;
     }
-  }else if(m.type==='wolf'){
+  }else if(m.type==='slime'&&foe.wrap){
+    const q=foe.wrap;
+    if(m.state==='rise'){if(m.timer>1e-9)return;m.state='walk'}
+    else if(m.state==='aim'){
+      speed=0;
+      if(m.timer<=1e-9){shoot(m,q,'wrap');m.state='walk';m.reload=q.every}
+    }else if(m.reload<=1e-9&&wrapAt<=time&&d>q.near&&d<q.range&&!m.k){
+      m.state='aim';m.timer=q.wait;m.ax=x/d;m.ay=y/d;speed=0;
+      wrapAt=time+q.gap[0]+(q.gap[1]-q.gap[0])*Math.min(1,time/C.end);
+    }
+  }else if(m.type==='archer'&&foe.archer.dive){moveCobra(m,x,y,d,dt,rate);return}
+  else if(m.type==='wolf'){
     if(m.state==='ready'){
       if(m.timer>1e-9)return;
       m.state='dash';m.timer=w.duration;
@@ -1275,7 +1367,7 @@ function moveEnemy(m,x,y,d,dt){
     else if(m.state==='aim'){
       if(m.timer<=1e-9){
         if(na<a.cap){
-          const q=arrows[na++];q.x=m.x;q.y=m.y;q.vx=m.ax*a.arrow;q.vy=m.ay*a.arrow;q.t=a.life;m.shotUntil=time+.2;
+          const q=arrows[na++];q.kind='';q.x=m.x;q.y=m.y;q.vx=m.ax*a.arrow;q.vy=m.ay*a.arrow;q.t=a.life;m.shotUntil=time+.2;
         }
         m.state='walk';m.reload=a.interval-a.aim;
       }else speed=0;
@@ -1291,6 +1383,70 @@ function moveEnemy(m,x,y,d,dt){
     const f=Math.min(1,dt*speed/d);m.x+=x*f;m.y+=y*f;
   }
 }
+// 사막의 날아오는 것: 붕대(wrap)와 독 방울(venom)
+let wrapAt=0,boundUntil=0;
+function shoot(m,a,kind){
+  if(na>=foe.archer.cap)return;
+  const q=arrows[na++],v=a.arrow||a.speed;q.kind=kind;q.x=m.x+m.ax*14;q.y=m.y+m.ay*14;q.vx=m.ax*v;q.vy=m.ay*v;q.t=a.life;m.shotUntil=time+.28;
+}
+function shotHit(q){
+  if(!q.kind){hurt(C.archer.damage,true);return}
+  const before=hp;hurt(q.kind==='wrap'?foe.wrap.damage:foe.archer.damage,true);
+  if(q.kind==='wrap'&&hp<before)boundUntil=time+foe.wrap.time;
+}
+// 코브라: 걷지 않는다. 모래 속으로 숨어 새 자리로 가고(볼록한 모래가 보인다), 나와서 독을 쏜다.
+function moveCobra(m,x,y,d,dt,rate){
+  const a=foe.archer,q=a.dive;
+  const go=()=>{
+    const b=Math.atan2(-y,-x)+jitter(q.turn),r=q.near+Math.random()*(q.far-q.near);
+    m.state='under';m.timer=q.most;m.ax=p.x+Math.cos(b)*r;m.ay=p.y+Math.sin(b)*r;
+  };
+  if(m.k>0)displace(m,dt);
+  if(m.state==='under'){
+    const u=m.ax-m.x,v=m.ay-m.y,l=Math.hypot(u,v),f=Math.min(1,q.speed*rate*dt/(l||1));
+    m.x+=u*f;m.y+=v*f;
+    if(l<6||m.timer<=1e-9){m.state='rise';m.timer=q.up}
+    return;
+  }
+  if(m.state==='walk'){
+    if(!inside(m)||d>a.far*1.35)go();
+    else if(m.reload<=1e-9){m.ax=d?x/d:1;m.ay=d?y/d:0;m.state='aim';m.timer=a.aim}
+    return;
+  }
+  if(m.timer>1e-9)return;
+  if(m.state==='aim'){shoot(m,a,'venom');m.reload=a.interval-a.aim;m.state='rest';m.timer=q.rest}
+  else if(m.state==='rest'){m.state='sink';m.timer=q.down}
+  else if(m.state==='sink')go();
+  else m.state='walk';
+}
+// 모래 늪과 바위·기둥도 땅의 칸마다 정해진 자리에 있다.
+const sinks=[];
+function spot(gx,gy,seed,cell,chance){
+  let a=Math.imul(gx,374761393)^Math.imul(gy,668265263)^seed;
+  const rand=()=>{a=Math.imul(a^a>>>15,1274126177)+1013904223|0;return ((a^a>>>14)>>>0)/2**32};
+  rand();if(rand()>chance)return null;
+  return {x:(gx+.15+.7*rand())*cell,y:(gy+.15+.7*rand())*cell,pick:rand()};
+}
+function findSpots(list,q,seed,w,h){
+  list.length=0;const n=q.cell;
+  for(let gy=Math.floor((p.y-h)/n);gy<=Math.floor((p.y+h)/n);gy++)for(let gx=Math.floor((p.x-w)/n);gx<=Math.floor((p.x+w)/n);gx++){
+    const o=spot(gx,gy,seed,n,q.chance);
+    if(o&&Math.abs(o.x-p.x)<=w&&Math.abs(o.y-p.y)<=h&&o.x*o.x+o.y*o.y>=q.clear**2)list.push(o);
+  }
+}
+function sunk(x,y){
+  const q=stage.sinks;
+  for(const o of sinks)if(((x-o.x)/q.rx)**2+((y+12-o.y)/q.ry)**2<1)return true;
+  return false;
+}
+// 기사가 느려지는 몫: 붕대와 모래 늪은 겹치지 않고 더 느린 쪽만
+function drag(){
+  let f=1;
+  if(time<boundUntil)f=foe.wrap.slow;
+  if(sinks.length&&sunk(p.x,p.y)){f=Math.min(f,stage.sinks.knight);if(!sinkTold){sinkTold=true;announce('모래 늪이에요! 발이 느려져요')}}
+  return f;
+}
+let sinkTold=false;
 function displace(m,dt){
   if(m.k>0){
     const f=Math.min(m.k,dt)/C.knock;
@@ -1387,7 +1543,7 @@ function number(m,v,crit){
   }
   n.x=m.x;n.y=m.y;n.t=0;n.v+=v;n.crit||=crit;
 }
-function hittable(m){return m.hp>0&&m.state!=='flee'&&m.state!=='leap'}
+function hittable(m){return m.hp>0&&m.state!=='flee'&&m.state!=='leap'&&m.state!=='under'}
 function attack(){
   const id=bladeSkill,r=skills[id]-1;
   const range=id==='slash'?C.range:S[id].range[power(id)],base=id==='slash'?C.damage:S[id].damage[r];
@@ -2133,6 +2289,7 @@ function step(dt){
   for(let i=nb-1;i>=0;i--)if((bits[i].t+=dt)>=C.burst)remove(bits,i,--nb);
   for(let i=nn-1;i>=0;i--)if((nums[i].t+=dt)>=C.pop)remove(nums,i,--nn);
   for(let i=ne-1;i>=0;i--)if((embers[i].t+=dt)>=C.pop)remove(embers,i,--ne);
+  if(stage.sinks)findSpots(sinks,stage.sinks,jarSeed^0x51f15e,W/2+120,H/2+120);
   walk(dt);if(stage.jars)breakJars(dt);collect(dt);moveTreasure(dt);populate(dt);chase(dt);
   for(let i=0;i<count;i++)updateEffects(mobs[i],dt);
   moveHops(dt);moveShiny(dt);
@@ -2160,13 +2317,13 @@ function step(dt){
   else if(immune<=1e-9)for(let i=0;i<count;i++){
     const m=mobs[i],x=m.x-p.x,y=m.y-p.y;
     if(hittable(m)&&m.type!=='archer'&&x*x+y*y<=(C.radius+m.size)**2){
-      hurt(m===king?m.state==='dash'?K.charge.damage:K.touch:C[m.type].touch||C.touch,true);break;
+      hurt(m===king?m.state==='dash'?K.charge.damage:K.touch:foe[m.type].touch||foe.touch,true);break;
     }
   }
   for(let i=na-1;i>=0;i--){
     const q=arrows[i];q.x+=q.vx*dt;q.y+=q.vy*dt;
     const contact=(q.x-p.x)**2+(q.y-p.y)**2<=(C.radius+C.archer.radius)**2;
-    if(contact)hurt(C.archer.damage,true);
+    if(contact)shotHit(q);
     if(contact||(q.t-=dt)<=1e-9)remove(arrows,i,--na);
   }
   if(!hp){if(!fallen())stop(true)}
@@ -2865,7 +3022,7 @@ function buildAtlas(textures){
   return frames;
 }
 // 성의 그림 묶음: 병사와 항아리는 castle.js 그림, 늑대·궁수·골렘은 숲 그림의 빛깔을 바꾼 것이다.
-const looks={},castle={};
+const looks={},castle={},desert={};
 function hsv(r,g,b){
   const v=Math.max(r,g,b),d=v-Math.min(r,g,b);
   const h=d?v===r?((g-b)/d+6)%6:v===g?(b-r)/d+2:(r-g)/d+4:0;
@@ -2977,28 +3134,264 @@ function buildCastle(sheet,floor){
   castle.beacons=pool(calls.length,()=>low(scene.add.image(0,0,'castle','beacon').setOrigin(.5,.9),kingRing));
   castle.captain=low(scene.add.image(0,0,'castle','c_bow'),hero);
   castle.motes=pool(26,()=>low(scene.add.image(0,0,'castle','mote'),hero));
-  castle.wake=low(scene.add.image(0,0,'art','slashWake').setOrigin(1,.5),moon);
-  castle.moon=low(scene.add.image(0,0,'art','slashMoon').setOrigin(1,.5),wideMoon);
-  castle.wideMoon=low(scene.add.image(0,0,'beams','slashMoon').setOrigin(1,.5),wideMoon);
+  castle.wake||=low(scene.add.image(0,0,'art','slashWake').setOrigin(1,.5),moon);
+  castle.moon||=low(scene.add.image(0,0,'art','slashMoon').setOrigin(1,.5),wideMoon);
+  castle.wideMoon||=low(scene.add.image(0,0,'beams','slashMoon').setOrigin(1,.5),wideMoon);
   castle.shards=pool(shards.length*n,(_,i)=>img('shard'+i%n));
   castle.layer=slimes.addMember?scene.add.spriteGPULayer('castle',2*capacity):pool(capacity,()=>({shadow:img('shade'),body:img('s_walk1')}));
   if(castle.layer.addMember){kids.moveBelow(castle.layer,slimes);castle.layer.visible=false}
+  castle.extra=[castle.captain,castle.trail,...castle.half,...castle.paths,...castle.spots,...castle.beacons,...castle.motes];
   castle.ground=scene.add.tileSprite(0,0,Math.ceil((C.maxWidth+4)/scale),Math.ceil((C.maxHeight+4)/scale),'castleGround').setScale(scale).setOrigin(0).setVisible(false);
   kids.sendToBack(castle.ground);
 }
+// 3스테이지 그림. 칸마다 발바닥 줄(foot)이 정해져 있다.
+const sandFoot={r:[142,152,.36],m:[158,166,.4],n:[190,200,.38],x:[242,250,.52],p:[292,304,.45]};
+function buildDesert(sheet,floor){
+  if(desert.layer)return;
+  const list=[],F=window.DESERT_ART.frames,found=looks.desert={};
+  const add=(name,c)=>list.push({name,c});
+  const cut=(g,f,w=f.w/2,h=f.h/2)=>g.drawImage(sheet,f.x,f.y,f.w,f.h,0,0,w,h);
+  for(const [name,f] of Object.entries(F)){
+    if(name==='jar')continue;
+    const w=f.w/2,h=f.h/2,kind=name[0];
+    if(kind==='o'){add(name,sprite(w,h,g=>cut(g,f)));continue}
+    if(kind==='p'){
+      add(name,sprite(w,h,g=>cut(g,f)));if(/kneel|bow|stand|sand/.test(name))continue;
+      add(name+'Lit',sprite(w/2,h/2,g=>{cut(g,f,w/2,h/2);g.globalCompositeOperation='source-atop';rect(g,'#ffffff66',0,0,w/2,h/2)}));
+      continue;
+    }
+    const keys=found[name]=[name];add(name,sprite(w,h,g=>cut(g,f)));
+    for(const color of kind==='x'?['#ffffff54']:['#64dcffcc','#ff80184d','#ffffffed']){
+      if(color==='#ffffffed'&&!name.endsWith('_hurt'))continue;
+      const key=name+keys.length;keys.push(key);
+      add(key,sprite(w,h,g=>{cut(g,f);g.globalCompositeOperation='source-atop';rect(g,color,0,0,w,h)}));
+    }
+  }
+  add('shade',sprite(30,10,g=>oval(g,'#2a142a8c',15,5,15,5)));
+  // 붉은 표시: 해 질 녘 모래 위에서도 보이게 밝은 줄과 어두운 줄을 겹친다
+  add('ray',sprite(64,32,g=>{
+    rect(g,'#3a061499',0,0,64,32);rect(g,'#ff2038a8',0,2,64,28);
+    for(const y of [0,30])rect(g,'#2a0410',0,y,64,2);for(const y of [2,29])rect(g,'#ffc9a8',0,y,64,1.4);
+  }));
+  add('rayFill',sprite(64,32,g=>{rect(g,'#ff4a3ac0',0,3,64,26);rect(g,'#ffd0a0a0',0,14,64,4)}));
+  add('light',sprite(64,40,g=>{
+    const l=g.createLinearGradient(0,0,0,40);
+    for(const [a,c] of [[0,'#ffb02000'],[.2,'#ffae2890'],[.36,'#ffe17af0'],[.5,'#fffef0'],[.64,'#ffe17af0'],[.8,'#ffae2890'],[1,'#ffb02000']])l.addColorStop(a,c);
+    rect(g,l,0,0,64,40);
+  }));
+  add('sun',sprite(72,72,g=>{
+    const l=g.createRadialGradient(36,36,3,36,36,35);l.addColorStop(0,'#fffef2');l.addColorStop(.3,'#ffe48af0');l.addColorStop(.6,'#ffb43a70');l.addColorStop(1,'#ff9a1a00');rect(g,l,0,0,72,72);
+    g.translate(36,36);for(let i=0;i<8;i++){g.rotate(TAU/8);poly(g,'#fff3b8c0',-2,-10,2,-10,0,-32)}
+  }));
+  add('circle',sprite(128,128,g=>{
+    g.beginPath();g.arc(64,64,61,0,TAU);g.fillStyle='#d4142e5c';g.fill();
+    g.lineWidth=5;g.strokeStyle='#2a0410d0';g.stroke();g.lineWidth=2.4;g.strokeStyle='#ff6a52';g.stroke();g.lineWidth=1;g.strokeStyle='#ffe0bc';g.stroke();
+  }));
+  add('disc',sprite(128,128,g=>{g.beginPath();g.arc(64,64,62,0,TAU);g.fillStyle='#ff3a2e5c';g.fill()}));
+  add('puff',sprite(128,128,g=>{
+    g.lineWidth=11;g.strokeStyle='#f3cf8a80';g.beginPath();g.arc(64,64,54,0,TAU);g.stroke();g.lineWidth=4;g.strokeStyle='#fff1c8e0';g.stroke();
+  }));
+  add('mound',sprite(44,26,g=>{
+    oval(g,'#5a341a80',22,20,21,6);g.beginPath();g.moveTo(3,20);g.quadraticCurveTo(12,3,22,4);g.quadraticCurveTo(33,3,41,20);g.closePath();
+    const l=g.createLinearGradient(0,3,0,22);l.addColorStop(0,'#f2c878');l.addColorStop(1,'#a8733a');g.fillStyle=l;g.fill();g.lineWidth=1.2;g.strokeStyle='#4a2a16';g.stroke();
+    g.strokeStyle='#6e4422';g.beginPath();g.moveTo(14,9);g.lineTo(19,14);g.lineTo(17,18);g.moveTo(26,7);g.lineTo(27,13);g.lineTo(33,16);g.stroke();
+  }));
+  add('wrapBall',sprite(46,20,g=>{
+    g.lineCap='round';g.lineJoin='round';
+    const tail=()=>{g.beginPath();g.moveTo(3,12);g.quadraticCurveTo(10,4,17,10);g.quadraticCurveTo(24,15,31,10)};
+    tail();g.lineWidth=7;g.strokeStyle='#2c1a18';g.stroke();tail();g.lineWidth=4.4;g.strokeStyle='#efe3c4';g.stroke();
+    oval(g,'#2c1a18',36,10,9,8);oval(g,'#f7efd6',36,10,7.4,6.4);g.lineWidth=1.1;g.strokeStyle='#a58f6a';
+    for(const k of [-3,1,5]){g.beginPath();g.moveTo(31+k,5);g.quadraticCurveTo(37+k,10,33+k,15);g.stroke()}
+  }));
+  add('venom',sprite(34,20,g=>{
+    poly(g,'#12351c',2,10,16,2,26,2,33,10,26,18,16,18);poly(g,'#4fd04a',6,10,17,4,25,4,31,10,25,16,17,16);oval(g,'#b9ff7a',24,8,5,3.4);oval(g,'#f4ffd8',26,7,2,1.4);
+  }));
+  add('bind',sprite(44,24,g=>{
+    for(const [y,w,t] of [[5,10,.12],[10,11.5,-.14],[15,12,.1]]){
+      g.beginPath();g.ellipse(22,y,w,3.4,t,-.15,Math.PI+.15);g.lineWidth=4.6;g.strokeStyle='#2c1a18';g.stroke();g.lineWidth=2.9;g.strokeStyle='#f4ead0';g.stroke();
+    }
+  }));
+  add('mote',sprite(20,20,g=>{const l=g.createRadialGradient(10,10,1,10,10,10);l.addColorStop(0,'#fffdf0');l.addColorStop(.35,'#ffd27ac0');l.addColorStop(1,'#ffb03a00');rect(g,l,0,0,20,20)}));
+  const J=F.jar,jar=g=>g.drawImage(sheet,J.x,J.y,J.w,J.h,0,0,64,64);
+  add('jar',sprite(64,64,g=>{oval(g,'#2a142a80',32,58,22,5);jar(g)}));
+  const n=C.stages.desert.jars.shards;
+  for(let i=0;i<n;i++)add('shard'+i,sprite(32,32,g=>{
+    const a=TAU*i/n,b=TAU*(i+1)/n,m=(a+b)/2,cx=16-14*Math.cos(m),cy=16-14*Math.sin(m);
+    g.beginPath();g.moveTo(cx,cy);g.lineTo(cx+34*Math.cos(a),cy+34*Math.sin(a));g.lineTo(cx+34*Math.cos(b),cy+34*Math.sin(b));g.closePath();g.clip();
+    g.translate(cx-32,cy-34);jar(g);
+  }));
+  const page=document.createElement('canvas');page.width=2048;
+  let x=2,y=2,row=0;
+  list.sort((a,b)=>b.c.height-a.c.height);
+  for(const q of list){
+    if(x+q.c.width+2>2048){x=2;y+=row+4;row=0}
+    q.x=x;q.y=y;x+=q.c.width+4;row=Math.max(row,q.c.height);
+  }
+  page.height=y+row+2;
+  if(page.height>4096)throw Error('사막 그림 공간 부족 '+page.height);
+  const g=page.getContext('2d');for(const {c,x,y} of list)g.drawImage(c,x,y);
+  const scene=game.scene.scenes[0],atlas=scene.textures.addCanvas('desert',page);
+  for(const {name,c,x,y} of list)atlas.add(name,0,x,y,c.width,c.height);
+  scene.textures.addImage('desertGround',floor);
+  desert.high=page.height;
+  const kids=scene.children,scale=tileSize/floor.width,under=slimes.addMember?slimes:slimes[0].shadow;
+  const img=name=>{const q=scene.add.image(0,0,'desert',name).setScale(.5).setVisible(false);kids.moveBelow(q,under);return q};
+  const low=(q,below)=>{q.setVisible(false);kids.moveBelow(q,below);return q};
+  const mark=(name,x=.5,y=.5)=>low(scene.add.image(0,0,'desert',name).setOrigin(x,y),kingRing);
+  desert.sinks=pool(12,()=>img('o_sink'));
+  desert.jars=pool(24,()=>img('jar'));
+  desert.shards=pool(shards.length*n,(_,i)=>img('shard'+i%n));
+  desert.rays=pool(3,()=>[mark('ray',0),mark('rayFill',0)]);
+  desert.circle=mark('circle');desert.disc=mark('disc');
+  desert.spots=pool(calls.length,()=>mark('circle'));
+  desert.mounds=pool(calls.length,()=>mark('mound',.5,.85));
+  desert.puff=mark('puff');
+  const over=(name,x=.5,y=.5)=>low(scene.add.image(0,0,'desert',name).setOrigin(x,y),guide);
+  desert.lights=pool(3,()=>over('light',0).setBlendMode(Phaser.BlendModes.ADD));
+  desert.sun=over('sun').setBlendMode(Phaser.BlendModes.ADD);
+  desert.shots=pool(arrows.length,()=>over('venom').setScale(.5));
+  const top=name=>{const q=scene.add.image(0,0,'desert',name).setScale(.5).setVisible(false);kids.moveAbove(q,hand);return q};
+  desert.bind=top('bind');desert.front=pool(3,()=>top('o_pillar'));
+  desert.boss=low(scene.add.image(0,0,'desert','p_stand'),hero);
+  desert.motes=pool(30,()=>low(scene.add.image(0,0,'desert','mote'),hero));
+  castle.wake||=low(scene.add.image(0,0,'art','slashWake').setOrigin(1,.5),moon);
+  castle.moon||=low(scene.add.image(0,0,'art','slashMoon').setOrigin(1,.5),wideMoon);
+  castle.wideMoon||=low(scene.add.image(0,0,'beams','slashMoon').setOrigin(1,.5),wideMoon);
+  desert.seen=[];
+  desert.extra=[...desert.sinks,...desert.rays.flat(),desert.circle,desert.disc,...desert.spots,...desert.mounds,desert.puff,...desert.lights,desert.sun,...desert.shots,desert.bind,...desert.front,desert.boss,...desert.motes];
+  desert.layer=slimes.addMember?scene.add.spriteGPULayer('desert',2*capacity+80):pool(capacity+40,()=>({shadow:img('shade'),body:img('m_walk1')}));
+  if(desert.layer.addMember){kids.moveBelow(desert.layer,slimes);desert.layer.visible=false}
+  desert.ground=scene.add.tileSprite(0,0,Math.ceil((C.maxWidth+4)/scale),Math.ceil((C.maxHeight+4)/scale),'desertGround').setScale(scale).setOrigin(0).setVisible(false);
+  kids.sendToBack(desert.ground);
+}
+const decoAt=[];
+function drawDeco(m,i){
+  // 그림자 칸은 비워 둔 채 아주 작게 둔다
+  pairImage(slimes,i,false,'shade',m.x,m.base-1,m.wide/58,.8);
+  pairImage(slimes,i,true,m.deco,m.x,m.base+3-m.tall/2,m.flip?-.5:.5,.5);
+}
+function findDecos(){
+  const q=stage.decos,F=window.DESERT_ART.frames,J=stage.jars,out=desert.seen;out.length=0;
+  findSpots(decoAt,q,jarSeed^0x2c9277b5,W/2+90,H/2+110);
+  for(const o of decoAt){
+    if(out.length>=36)break;
+    // 늪이나 항아리와 겹치는 자리는 비운다
+    if(sinks.some(s=>Math.abs(s.x-o.x)<150&&Math.abs(s.y-o.y)<90))continue;
+    let near=false;
+    for(let b=-1;b<2&&!near;b++)for(let a=-1;a<2;a++){const j=spot(Math.floor(o.x/J.cell)+a,Math.floor(o.y/J.cell)+b,jarSeed,J.cell,J.chance);if(j&&Math.abs(j.x-o.x)<70&&Math.abs(j.y-o.y)<70){near=true;break}}
+    if(near)continue;
+    o.deco=q.kinds.find(k=>o.pick<=k[1])[0];const f=F[o.deco];
+    o.tall=f.h/2;o.wide=f.w/2;o.base=o.y;o.y-=14;o.flip=Math.floor(o.pick*1e4)%2===1;out.push(o);
+  }
+}
+function drawSands(){
+  let n=0;
+  for(const o of sinks)if(n<desert.sinks.length)show(desert.sinks[n++],o.x,o.y).setScale(.6);
+  hideTail(desert.sinks,n);findDecos();
+  // 기사가 키 큰 기둥 뒤로 가면 기둥을 앞에 비치게 덧그린다
+  n=0;
+  for(const o of desert.seen)if(o.tall>60&&n<desert.front.length&&p.y+20<o.base&&p.y+20>o.base-o.tall&&Math.abs(p.x-o.x)<o.wide*.5)
+    paint(desert.front[n++],o.deco,o.x,o.base+3-o.tall/2).setFlipX(o.flip).setAlpha(.72);
+  hideTail(desert.front,n);
+  for(let i=0;i<desert.shots.length;i++){
+    const q=arrows[i],img=desert.shots[i];img.visible=i<na&&!!q.kind;if(!img.visible)continue;
+    paint(img,q.kind==='wrap'?'wrapBall':'venom',q.x,q.y).setRotation(Math.atan2(q.vy,q.vx)+(q.kind==='wrap'?Math.sin(time*22+i)*.16:0)).setScale(q.kind==='wrap'?.56:.55);
+  }
+  desert.bind.visible=time<boundUntil&&!over;
+  if(desert.bind.visible)desert.bind.setPosition(p.x,p.y+12).setAlpha(Math.min(1,(boundUntil-time)*4));
+  const m=king,on=m&&!finish?m.state:'',done=m&&!over?clamp(1-m.timer/(m.wait||1),0,1):0,B=K.beam;
+  desert.rays.forEach(([a,b],i)=>{
+    a.visible=b.visible=on==='charge'&&i<m.rays.length;if(!a.visible)return;
+    a.setPosition(m.x,m.y).setRotation(m.rays[i]).setDisplaySize(B.length,B.width).setAlpha(.62);
+    b.setPosition(m.x,m.y).setRotation(m.rays[i]).setDisplaySize(Math.max(1,B.length*done),B.width).setAlpha(.8);
+  });
+  desert.lights.forEach((q,i)=>{
+    q.visible=on==='beam'&&i<m.rays.length;if(!q.visible)return;
+    q.setPosition(m.x+Math.cos(m.rays[i])*30,m.y-14+Math.sin(m.rays[i])*30).setRotation(m.rays[i]).setDisplaySize(B.length,B.width*1.7*(1-done*.75)).setAlpha(($('flash').checked?1:.6)*(1-done**3));
+  });
+  const sun=desert.sun;sun.visible=on==='charge'||on==='beam';
+  if(sun.visible){
+    const left=m.ax<0?-1:1;
+    if(on==='charge')sun.setPosition(m.x-left*36,m.y-76).setScale(.25+.4*done).setRotation(time*2).setAlpha(.9);
+    else sun.setPosition(m.x+left*58,m.y-28).setScale(.75*(1-done*.5)).setRotation(time*5).setAlpha(1-done);
+  }
+  desert.circle.visible=desert.disc.visible=on==='quake';
+  if(on==='quake'){
+    const d=2*K.quake.radius;desert.circle.setPosition(m.x,m.y).setDisplaySize(d,d);desert.disc.setPosition(m.x,m.y).setDisplaySize(d*done,d*done);
+  }
+  desert.puff.visible=on==='thud';
+  if(on==='thud'){const d=2*K.quake.radius*(.55+.5*done);desert.puff.setPosition(m.x,m.y).setDisplaySize(d,d).setAlpha(1-done)}
+  desert.spots.forEach((q,i)=>{
+    const e=desert.mounds[i];q.visible=e.visible=on==='call'&&i<ncalls;if(!q.visible)return;
+    q.setPosition(calls[i].x,calls[i].y+12).setDisplaySize(48,30);
+    e.setPosition(calls[i].x+(done>.5?Math.sin(time*50+i)*.8:0),calls[i].y+17).setScale(.5*(.5+.6*done),.5*(.2+.95*done));
+  });
+  // 이긴 뒤: 무릎 꿇고, 인사하고, 금빛 모래가 되어 흩어진다.
+  const e=desert.boss,bye=!!finish&&!!m;e.visible=bye;
+  const t=bye?K.win-finish:0,fade=clamp((t-2.5)/1,0,1);
+  if(bye){
+    const name=t<1.1?'p_kneel':t<1.95?'p_bow':t<2.3?'p_stand':'p_sand',[foot,high,z]=sandFoot.p;
+    if(e.frame.name!==name)e.setFrame(name);
+    m.x=m.ay+(m.ax-m.ay)*clamp(t/.6,0,1);
+    e.setPosition(m.x,m.y+30-(foot-high/2)*z).setScale(z).setFlipX(m.x>p.x).setAlpha(1-fade);
+  }
+  desert.motes.forEach((q,i)=>{
+    const u=(t-2-i*.03)/1;q.visible=bye&&u>0&&u<1;if(!q.visible)return;
+    q.setPosition(m.x+Math.sin(i*2.4)*(14+i%5*8)+u*u*(40+i%4*16),m.y+28-(i*37%120)-u*46).setScale(.5*(.6+i%3*.35)).setAlpha(Math.min(1,u*5)*(1-u));
+  });
+}
+const scuttle=['r_run1','r_run2','r_run3','r_run4'],plod=['m_walk1','m_walk2','m_walk3','m_walk4'],prowl=['x_walk1','x_pass1','x_walk2','x_pass2'],stroll=['p_walk1','p_pass','p_walk2','p_pass'],sway=['n_idle','n_sway1','n_idle','n_sway2'];
+const pharaohPose={enter:'',walk:'',charge:'p_charge',beam:'p_beam',quake:'p_order',thud:'p_slam',rest:'p_rest',call:'p_call'};
+function drawSandFoe(m,i,flash){
+  const at=(name,x,left,ground,lit)=>{
+    const [foot,high,z]=sandFoot[name[0]],f=lit==='half'?2:1;
+    pairImage(slimes,i,true,name+(lit==='half'?'Lit':''),x,m.y+ground-(foot-high/2)*z,(left?-z:z)*f,z*f);
+  };
+  const lit=flash&&m.lit>0;
+  if(m===king){
+    const calm=m.state==='walk'||m.state==='enter',heavy=time<m.heavyUntil&&(calm||m.state==='rest');
+    const pose=heavy?'p_hurt':calm?stroll[Math.floor(time*(m.state==='enter'?6:3))%4]:m.state==='quake'&&m.stage?'p_angry':pharaohPose[m.state]||'p_idle';
+    const shake=(m.state==='charge'||m.state==='quake')&&m.timer<.35?Math.sin(time*70)*1.5:0;
+    pairImage(slimes,i,false,'shade',m.x,m.y+28,2.5*K.zoom,1.9*K.zoom);
+    at(pose,m.x+shake,m.state==='charge'||m.state==='beam'?m.ax<0:m.x>p.x,30,lit?'half':'');return;
+  }
+  if(m===giant){
+    const up=m.state==='slam',left=(up||m.state==='rest'?m.ax:p.x)<m.x;
+    const pose=time<m.heavyUntil?'x_hurt':up?'x_lift':m.state==='rest'?(m.timer>G.rest-.5?'x_slam':'x_idle'):prowl[Math.floor(time/.19)%4];
+    pairImage(slimes,i,false,'shade',m.x,m.y+27,2.1,1.5);
+    at(poses[pose][lit?1:0],m.x+(up?Math.sin(time*63)*1.5:0),left,30);return;
+  }
+  const look=pose=>poses[pose][lit?3:m.slow?1:m.burn?2:0]||pose;
+  pairImage(slimes,i,false,'shade',m.x,m.y+12,m.type==='wolf'?.95:m.state==='under'?.01:.62,.55);
+  if(m.type==='wolf'){
+    const run=m.state==='ready'||m.state==='dash';
+    at(look(m.lit>0?'r_hurt':m.state==='ready'?'r_ready':m.state==='dash'?'r_dash':m.state==='rest'?'r_rest':scuttle[Math.floor(time*12+m.phase)%4]),
+      m.x+(m.state==='ready'?Math.sin(time*40+m.phase)*.6:0),run?m.ax<0:m.x>p.x,14);return;
+  }
+  if(m.type==='archer'){
+    const s=m.state,low=s==='rise'||s==='sink',aim=s==='aim',shot=time<m.shotUntil;
+    const pose=s==='under'?'n_mound':low?(m.timer>(s==='rise'?.25:.15)===(s==='rise')?'n_mound':'n_dive'):m.lit>0?'n_hurt':aim?'n_aim':shot?'n_shot':sway[Math.floor(time*3.5+m.phase)%4];
+    at(s==='under'?pose:poses[pose][lit&&pose==='n_hurt'?3:m.slow?1:m.burn?2:0],m.x,(aim||shot)?m.ax<0:m.x>p.x,17);return;
+  }
+  const s=m.state,aim=s==='aim',shot=time<m.shotUntil;
+  at(look(s==='rise'?'m_rise':m.lit>0?'m_hurt':aim?'m_wind':shot?'m_throw':m.stun?'m_wind':plod[Math.floor(time*4.5+m.phase)%4]),m.x,(aim||shot)?m.ax<0:m.x>p.x,14);
+}
 // 지금 스테이지의 바닥과 적 그림으로 바꾼다.
+let shownStage='forest',view=castle;
 function dress(){
-  const inCastle=stageId==='castle';
-  looks.forest||=poses;castle.forest||={layer:slimes,ground};
-  const now=inCastle?castle:castle.forest,old=inCastle?castle.forest:castle;
+  const sets={castle,desert};
+  looks.forest||=poses;sets.forest=castle.forest||={layer:slimes,ground};
+  const now=sets[stageId],old=sets[shownStage];shownStage=stageId;
   if(old.layer.addMember){old.layer.memberCount=0;old.layer.visible=false;now.layer.visible=true}
   else hidePairs(old.layer,0);
   old.ground.visible=false;now.ground.visible=true;
-  slimes=now.layer;ground=now.ground;poses=looks[stageId];
-  if(!inCastle&&castle.moon)for(const q of [castle.moon,castle.wideMoon,castle.wake,castle.captain,castle.trail,...castle.half,...castle.paths,...castle.spots,...castle.beacons,...castle.motes])q.visible=false;
-  $('kingName').textContent=(inCastle?'':'거대 ')+stage.boss;$('kingBar').classList.toggle('half',inCastle);
-  hideTail(castle.jars,0);for(const q of castle.shards)q.visible=false;
-  field.style.background=inCastle?'#2e363d':'';
+  slimes=now.layer;ground=now.ground;poses=looks[stageId];view=now===desert?desert:castle;
+  for(const set of [castle,desert])for(const q of set.extra||[])q.visible=false;
+  if(castle.moon)castle.moon.visible=castle.wideMoon.visible=castle.wake.visible=false;
+  $('kingName').textContent=(stageId==='forest'?'거대 ':'')+stage.boss;$('kingBar').classList.toggle('half',stageId!=='forest');
+  for(const set of [castle,desert])for(const q of [...set.jars||[],...set.shards||[]])q.visible=false;
+  for(const q of chips)if(stageId==='desert')q.setTint(0xffcf7a);else q.clearTint();
+  field.style.background={castle:'#2e363d',desert:'#8a6039'}[stageId]||'';
 }
 // 기사단장의 자세. 발바닥은 그림의 y 146(축소 뒤)에 맞춰 두었다.
 const captainWalk=['c_walk1','c_pass','c_walk2','c_pass'],soleY=150;
@@ -3047,11 +3440,11 @@ function drawBoss(){
 }
 function drawJars(){
   let n=0;
-  eachJar(W/2+30,H/2+40,(x,y)=>{if(n<castle.jars.length)show(castle.jars[n++],x,y-8).setScale(.36)});
-  hideTail(castle.jars,n);
+  eachJar(W/2+30,H/2+40,(x,y)=>{if(n<view.jars.length)show(view.jars[n++],x,y-8).setScale(.36)});
+  hideTail(view.jars,n);
   const J=stage.jars;
-  for(let i=0;i<castle.shards.length;i++){
-    const img=castle.shards[i],k=i%J.shards,q=shards[(i-k)/J.shards];
+  for(let i=0;i<view.shards.length;i++){
+    const img=view.shards[i],k=i%J.shards,q=shards[(i-k)/J.shards];
     img.visible=(i-k)/J.shards<nshard;if(!img.visible)continue;
     const a=TAU*(k+.5)/J.shards,t=q.t;
     img.setPosition(q.x+Math.cos(a)*(8+95*t),q.y-8+Math.sin(a)*(8+70*t)-90*t+330*t*t).setRotation(q.flip*t*(k%2?7:-5)).setScale(.4).setAlpha(Math.min(1,(1-t/J.time)*2));
@@ -3380,19 +3773,20 @@ function danger(){
   remnant.visible=!!finish&&!K.knight;
   if(remnant.visible)show(remnant,king.x,king.y+king.size-K.sole*K.zoom*K.scale[king.stage])
     .setScale(K.zoom*K.scale[king.stage]).setAlpha((finish/K.win)**3);
-  let paths=0,marks=0;
+  let paths=0,marks=0;const wolfy=foe.wolf,bow=foe.archer;
   for(let i=0;i<count;i++){
     const m=mobs[i],wolf=m.state==='ready';
     if(!wolf&&m.state!=='aim')continue;
-    const length=wolf?C.wolf.dash*C.wolf.duration:C.archer.arrow*C.archer.life;
+    const length=wolf?wolfy.dash*wolfy.duration:m.type==='slime'?foe.wrap.speed*foe.wrap.life:bow.arrow*bow.life;
     paint(lines[paths++],wolf?'path':'aim',m.x,m.y).setRotation(Math.atan2(m.ay,m.ax)).setDisplaySize(length,wolf?26:3);
     if(wolf)show(alerts[marks++],m.x,m.y-36);
   }
   hideTail(lines,paths);hideTail(alerts,marks);
   for(let i=0;i<na;i++){
-    const q=arrows[i];show(shots[i],q.x,q.y).setRotation(Math.atan2(q.vy,q.vx));
+    const q=arrows[i];if(q.kind){shots[i].visible=false;continue}
+    show(shots[i],q.x,q.y).setRotation(Math.atan2(q.vy,q.vx));
   }
-  hideTail(shots,na);
+  if(stageId==='desert')for(let i=na;i<shots.length;i++)shots[i].visible=false;else hideTail(shots,na);
 }
 const grips={};
 let lower,hand,bladeBack,floorLight,warm,walkDistance,cutFace,going=0,body=1,cutUntil=0,cutSet='c',artReady=false;
@@ -3586,7 +3980,8 @@ function draw(){
       paint(lootIcons[shown++],q.type==='magnet'?'i_magnet':'i_potion',q.x,q.y-5+Math.sin(time*4+i)*3);
   }
   hideTail(lootIcons,shown);
-  if(stage.jars){drawJars();drawBoss()}
+  if(stage.jars)drawJars();
+  if(stageId==='castle')drawBoss();else if(stageId==='desert')drawSands();
   // 상태 배열은 그대로 두고 보이는 적의 참조만 정렬한다. 그림은 그리기 순서대로 재사용한다.
   const flash=$('flash').checked;
   let used=0;
@@ -3594,11 +3989,13 @@ function draw(){
     const m=mobs[i];
     if(m===king||m===giant||Math.abs(p.x-m.x)<=W/2+38&&Math.abs(p.y-m.y)<=H/2+61)visibleMobs[used++]=m;
   }
+  if(stageId==='desert')for(const o of desert.seen)visibleMobs[used++]=o;
   visibleMobs.length=used;visibleMobs.sort(byY);
   let ns=0,nburn=0;
   for(let i=0;i<used;i++){
     const m=visibleMobs[i];
-    const wolf=m.type==='wolf',soldier=m.type==='slime'&&stageId==='castle',slime=m.type==='slime'&&!soldier;
+    if(m.deco){drawDeco(m,i);continue}
+    const wolf=m.type==='wolf',soldier=m.type==='slime'&&stageId!=='forest',slime=m.type==='slime'&&!soldier;
     const cycle=time*1.28+m.phase/TAU,t=cycle%1;
     const lift=slime&&m.lit<=0&&t>.34&&t<.83?7*Math.sin(Math.PI*(t-.34)/.49):0;
     if(m.stun&&ns<stars.length&&(!lowFx||ns<S.bolt.count[C.maxRank-1]))
@@ -3606,6 +4003,7 @@ function draw(){
     if(m.burn&&(!lowFx||nburn<C.burnNumbers))
       show(sparks[nburn++],m.x+9,m.y-(wolf?10:5)-lift).setRotation(lowFx?0:.18*Math.sin(time*10+m.phase));
 
+    if(stageId==='desert'){drawSandFoe(m,i,flash);continue}
     if(m===king&&K.knight){drawCaptain(m,i,flash);continue}
     if(m===king){
       const air=m.state==='leap',rise=air?K.lift*Math.sin(Math.PI*m.timer/K.air[m.stage]):0;
@@ -4237,6 +4635,7 @@ $('bombTest').onclick=()=>{bombTest();$('bombTest').blur()};
 $('boxTest').onclick=()=>{treasureTest();$('boxTest').blur()};
 $('shinyTest').onclick=()=>{shinyTest();$('shinyTest').blur()};
 $('castleTest').onclick=()=>{openCastle();travel('castle',$('castleTest'))};
+$('desertTest').onclick=()=>{travel('desert',$('desertTest'))};
 // 칸 두 개. 물약만 눌리고, 부활석과 빈칸 위에서는 그대로 끌어 움직인다.
 const bagSlots=[];
 let bagShown=false;
@@ -4297,7 +4696,7 @@ window.__sv=Object.freeze({
   },
   peek(){
     const copy=(a,n)=>a.slice(0,n).map(q=>({...q}));
-    return {raid,king:king&&{...king,remaining:finish||king.timer,landing:{x:king.ax,y:king.ay}},calls:calls.slice(0,ncalls).map(q=>({...q})),golem:giant&&{...giant},slam:giant?.state==='slam'?{x:giant.ax,y:giant.ay,r:G.radius,remaining:giant.timer}:null,
+    return {raid,king:king&&{...king,remaining:finish||king.timer,landing:{x:king.ax,y:king.ay}},calls:calls.slice(0,ncalls).map(q=>({...q})),sinks:sinks.map(q=>({...q})),bound:time<boundUntil,drag:stage.sinks?drag():1,golem:giant&&{...giant},slam:giant?.state==='slam'?{x:giant.ax,y:giant.ay,r:G.radius,remaining:giant.timer}:null,
       bomb:bomb.active?{...bomb}:null,chest:chest.active?{...chest}:null,treasure:treasure.active?{...treasure}:null,jars:stage.jars?(()=>{const a=[];eachJar(W/2,H/2,(x,y)=>a.push({x,y}));return a})():[],gales:gales.filter(q=>q.t>=0).map(q=>({...q})),held:mobs.slice(0,count).filter(m=>m.gale).length,volley:{...volley},flyers:flyers.map(({x,y,stage,angle})=>({x,y,stage,angle})),ult:{wind:beam.wind,flight:beam.t,angle:beam.a,width:beam.width},
       enemies:copy(mobs,count),arrows:copy(arrows,na),crystals:copy(gems,ng),items:copy(items,ni)};
   },

@@ -3,7 +3,7 @@
 // 이 파일을 못 받아도 게임은 소리 없이 그대로 된다.
 (()=>{
 // 스테이지마다 곡 하나. 새 스테이지는 여기에 한 줄, 아래 SONGS에 곡 하나를 더한다.
-const STAGES={forest:'adventure',castle:'tension'};
+const STAGES={forest:'adventure',castle:'tension',desert:'sunset'};
 /* melody  한 칸이 한 마디. 음/길이(8분음표 수), -는 쉼. 한 마디의 합은 8.
    chords  마디마다 화음 하나. C/E 는 낮은 음이 E.
    scenes  같은 가락을 장면마다 다르게 연주하는 방법
@@ -39,6 +39,21 @@ const SONGS={
         drums:{k:['7.4.7.4.'],s:['..5...5.','..5..35.'],h:['.3.3.3.3']}},
       king:{bpm:96,level:.011,lead:[['brass',.24,0,.97],['brass',.20,-1,.97]],bass:['1--11---'],bassVol:.38,arp:['0...3...'],arpVol:.05,pad:.12,
         drums:{k:['8..5....'],s:['....5...'],t:['.....345','6....456']}}
+    }
+  },
+  sunset:{
+    name:'노을 낙타길',swing:.5,
+    chords:'D Eb D Cm Gm Eb D D Gm Cm Eb D',
+    melody:`A4/3 Bb4/1 A4/1 F#4/3 | G4/2 Bb4/2 A4/1 G4/3 | F#4/1 G4/1 A4/4 D4/2 | Eb4/3 G4/1 C5/4
+      | D5/3 C5/1 Bb4/2 A4/2 | Bb4/2 G4/2 Eb5/3 D5/1 | C5/1 Bb4/1 A4/2 F#4/4 | A4/1 G4/1 F#4/1 Eb4/1 D4/4
+      | G4/2 Bb4/2 D5/4 | Eb5/1 D5/1 C5/3 G4/3 | Bb4/2 A4/1 G4/1 Bb4/2 G4/2 | F#4/1 G4/1 F#4/1 Eb4/1 D4/4`,
+    scenes:{
+      calm:{bpm:96,level:.009,lead:[['hollow',.28,0,.92]],bass:['1--5--1-'],bassVol:.33,arp:['0..2..1.'],arpVol:.10,pad:.055,
+        drums:{k:['6..4....'],h:['..3..3.2']}},
+      raid:{bpm:140,level:.0105,lead:[['pulse',.24,0,.75],['hollow',.13,-1,.75]],bass:['1..1..5.','1..1..8.'],bassVol:.32,arp:['0121012101210121'],arpVol:.08,pad:0,
+        drums:{k:['7..6..5.'],s:['...4..5.','...4..55'],h:['32232232']}},
+      king:{bpm:98,level:.011,lead:[['brass',.24,0,.97],['brass',.18,-1,.97]],bass:['1--1--5-'],bassVol:.37,arp:['0..3..2.'],arpVol:.05,pad:.11,
+        drums:{k:['8..5....'],s:['....5...'],t:['......56','....4.56']}}
     }
   }
 };
