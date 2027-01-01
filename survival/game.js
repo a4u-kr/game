@@ -914,7 +914,7 @@ function enter(id,n=1){
   }
   setStars(n);reset();if(n===2)announce('★★ '+stage.name+' · 적이 더 튼튼해요!');
   if(waiting){waiting=false;$('start').hidden=true;field.classList.remove('waiting')}
-  resetMeter();
+  resetMeter();loadStorm();
 }
 async function travel(id,button,n=1){
   if(moveTo||!artReady)return false;
@@ -3385,7 +3385,8 @@ function dress(){
   if(old.layer.addMember){old.layer.memberCount=0;old.layer.visible=false;now.layer.visible=true}
   else hidePairs(old.layer,0);
   old.ground.visible=false;now.ground.visible=true;
-  slimes=now.layer;ground=now.ground;poses=looks[stageId];view=now===desert?desert:castle;
+  for(const q of old.layer.more||[])q.visible=false;
+  slimes=now.layer;stormLayers();ground=now.ground;poses=looks[stageId];view=now===desert?desert:castle;
   for(const set of [castle,desert])for(const q of set.extra||[])q.visible=false;
   if(castle.moon)castle.moon.visible=castle.wideMoon.visible=castle.wake.visible=false;
   $('kingName').textContent=(stageId==='forest'?'거대 ':'')+stage.boss;$('kingBar').classList.toggle('half',stageId!=='forest');
@@ -3536,7 +3537,7 @@ function create(){
     for(const id of ['kingBar','veil'])$(id).classList.remove('preparing');
     $('veil').inert=false;$('options').hidden=false;
     $('ultimate').inert=false;
-    artReady=true;resetMeter();$('start').hidden=!waiting;window.loadDone?.();
+    artReady=true;resetMeter();$('start').hidden=!waiting;window.loadDone?.();setTimeout(loadStorm,300);
   });
   resetMeter();draw();
   if(stones.addMember)stones.addMember({frame:'i_gem',x:p.x,y:p.y,alpha:.01,scaleX:.02,scaleY:.02});
@@ -3564,7 +3565,105 @@ function paint(img,name,x,y){
   if(img.frame.name!==name)img.setFrame(name);
   return show(img,x,y);
 }
+// ── 그린 돌개바람 ─────────────────────────────
+// 그림(fx.js)은 첫 화면이 뜬 뒤에 따로 읽는다. 아직 못 읽었으면 아래의 코드 그림으로 그린다. 규칙에는 손대지 않는다.
+let storm=null,stormAsked=false;
+// glass 기둥이 비치는 정도, bits 함께 도는 돌과 나뭇잎, dust 발치의 먼지, sparks 맞은 적의 불꽃
+const stormLook={glass:.85,bits:14,dust:7,sparks:14};
+const stormCut=(kind,n)=>kind==='flow'?[n%4*302,(n>>2)*302,300,300]:kind==='floor'?[n%4*258,1210+(n>>2)*178,256,176]:[1212+n%8*98,(n>>3)*98,96,96];
+async function loadStorm(){
+  if(storm||stormAsked)return;
+  stormAsked=true;
+  try{
+    if(!window.FX_ART)await new Promise((resolve,reject)=>{
+      const el=document.createElement('script');el.onload=resolve;
+      el.onerror=()=>{el.remove();reject(Error('스킬 그림을 받지 못했어요'))};
+      el.src='fx.js'+version;document.head.appendChild(el);
+    });
+    const data=FX_ART.page;window.FX_ART=null;let page;
+    // 덩어리로 넘겨 뒤에서 풀게 하면 화면이 덜 멎는다. 안 되는 기기에서는 보통 그림으로 읽는다.
+    try{
+      const raw=atob(data.slice(data.indexOf(',')+1)),bytes=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
+      page=await createImageBitmap(new Blob([bytes],{type:'image/webp'}));
+    }catch{page=new Image();page.src=data;await page.decode()}
+    // 바로 올리면 기기에 따라 위아래가 뒤집히므로 캔버스에 한 번 옮긴다
+    const sheet=document.createElement('canvas');sheet.width=page.width;sheet.height=page.height;sheet.getContext('2d').drawImage(page,0,0);page.close?.();
+    buildStorm(sheet);
+  }catch(error){stormAsked=false;console.warn(error)}
+}
+function buildStorm(page){
+  const scene=game.scene.scenes[0],kids=scene.children,sheet=scene.textures.addImage('fx',page);
+  for(const [kind,n] of [['flow',16],['floor',8],['bit',32]])for(let i=0;i<n;i++)sheet.add(kind+i,0,...stormCut(kind,i));
+  const low=galeView[0].floor,top=galeView[0].front.box;
+  const put=(ref,name,key='fx')=>{const q=scene.add.image(0,0,key,name).setVisible(false);kids.moveBelow(q,ref);return q};
+  const sets=gales.map(()=>({
+    dark:put(low,'galeFloor','glow').setTint(0x03161c),light:put(low,'galeFloor','glow').setTint(0x7dffd0),
+    wave:put(low,'floor0'),dust:pool(stormLook.dust,()=>put(low,'bit16'))
+  }));
+  for(const q of sets){q.back=pool(stormLook.bits,()=>put(top,'bit0'));q.body=put(top,'flow0').setOrigin(.5,.905);q.front=pool(stormLook.bits,()=>put(top,'bit0'))}
+  const late={sparks:pool(stormLook.sparks,()=>put(top,'bit24')),pops:gales.map(()=>({wave:put(top,'floor0').setTint(0xffefb0),flash:put(top,'bit24'),bits:pool(12,()=>put(top,'bit0')),dust:pool(6,()=>put(top,'bit16'))}))};
+  storm={kids,scene,top,sets,...late,all:[...sets.flatMap(q=>[q.dark,q.light,q.wave,...q.dust,...q.back,q.body,...q.front]),...late.sparks,...late.pops.flatMap(q=>[q.wave,q.flash,...q.bits,...q.dust])]};
+  for(const v of galeView){v.floor.visible=v.back.box.visible=v.front.box.visible=v.ring.visible=false;for(const q of [...v.low,...v.high])q.visible=false}
+  const c=icons.gale.getContext('2d');c.save();c.setTransform(2,0,0,2,0,0);c.clearRect(0,0,44,44);oval(c,'#03161c66',22,39,15,4);c.drawImage(page,...stormCut('flow',4),0,0,44,44);c.restore();
+  stormLayers();
+}
+// 적 묶음을 셋으로 나눈다: 기둥 뒤의 적 → 기둥 → 기둥 앞의 적. 모인 적이 기둥에 가려지지 않는다.
+function stormLayers(){
+  if(!storm||!slimes.addMember||slimes.more)return;
+  slimes.more=[storm.sets[1]?.back[0]||storm.top,storm.sparks[0]].map(ref=>{
+    const layer=storm.scene.add.spriteGPULayer(stageId==='forest'?'art':stageId,2*capacity+80);
+    layer.visible=false;storm.kids.moveBelow(layer,ref);return layer;
+  });
+}
+const stormsNow=()=>gales.filter(q=>q.t>=S.gale.born&&q.t<S.gale.born+S.gale.life+S.gale.fade).sort(byY);
+function drawStorms(flash){
+  const a=S.gale,light=flash?1:.45;
+  for(const q of storm.all)q.visible=false;
+  const bit=(img,row,n,x,y,size,alpha,turn=0)=>{if(alpha>.01)paint(img,'bit'+(row*8+n),x,y).setScale(size/96).setAlpha(alpha).setRotation(turn)};
+  const wave=(img,u,x,y,far,alpha)=>{if(u>=0&&u<1)paint(img,'floor'+Math.floor(u*8),x,y).setScale(far*2.05/256).setAlpha(alpha)};
+  let used=0;
+  stormsNow().forEach((q,k)=>{
+    const v=storm.sets[k],far=a.range[q.rank],age=q.t-a.born,left=a.life+a.fade-age,n=gales.indexOf(q),t=time+n*.6;
+    const size=(.9+far/300)*.86,grow=1-(1-clamp(age/.3,0,1))**3,fade=clamp(age/.2,0,1)*clamp(left/.3,0,1),x=q.x,y=q.y+6;
+    show(v.dark,x,y-2).setDisplaySize(far*1.9,far*1.24).setAlpha(.62*fade);
+    show(v.light,x,y-2).setDisplaySize(far*1.1,far*.6).setAlpha(.34*fade*light);
+    // 처음 한 번 크게 퍼지고, 그 뒤로는 낮게 돈다
+    if(age<.62)wave(v.wave,age/.62,x,y-6,far,clamp(left/.2,0,1));else wave(v.wave,age/.62%1,x,y-6,far*.78,.5*clamp(left/.2,0,1));
+    v.dust.forEach((e,i)=>{
+      const u=(age*1.25+i/v.dust.length)%1,b=i*2.4,d=10+u*far*.5;if(lowFx&&i%2||age<u/1.25-.02)return;
+      bit(e,2,Math.floor(u*7),x+Math.cos(b+u)*d,y-2+Math.sin(b+u)*d*.5-u*7,24+u*10,.62*fade);
+    });
+    paint(v.body,'flow'+(age<.09?0:age<.18?1:left<.13?3:left<.26?2:4+Math.floor(t*24)%12),x,y).setScale(size/2).setAlpha(clamp(age/.08,0,1)*stormLook.glass);
+    for(let i=0;i<stormLook.bits;i++){
+      if(lowFx&&i%3)continue;
+      const u=(i*.271+t*(.34+i%3*.08))%1,b=t*(8-3.2*u)+i*2.4,r=(13+42*u**1.1)*size*1.06,z=Math.sin(b),near=z>0,leaf=i%2;
+      bit((near?v.front:v.back)[i],leaf,i*3%8,x+Math.cos(b)*r,y-u*98*size*(.3+.7*grow)+z*r*.33,(leaf?17:i%4?11:17)*(near?1:.82),
+        clamp(age/.12,0,1)*clamp(left/.28,0,1)*Math.sin(Math.min(1,u*6)*Math.PI/2)*(1-u**4)*(near?1:.75),b*.8+i);
+    }
+    // 맞은 적에게 작은 불꽃
+    const hitAge=age%a.tick/.26;
+    if(age>a.tick&&age<a.life&&hitAge<1&&!lowFx)for(let i=0;i<count&&used<storm.sparks.length;i++){
+      const m=mobs[i];if(m.gale===n+1&&(m.slot+Math.floor(age/a.tick))%2)bit(storm.sparks[used++],3,Math.floor(hitAge*7),m.x+Math.sin(m.slot*9)*7,m.y-8,38,light,m.slot);
+    }
+  });
+  gales.forEach((q,n)=>{
+    // 생길 자리를 먼저 알려 주는 작은 바람
+    if(q.t>=0&&q.t<a.born){
+      const v=storm.sets[storm.sets.length-1-n],u=clamp(q.t/.25,0,1);
+      paint(v.wave,'floor0',q.x,q.y+4).setScale(.35+.25*u).setAlpha(.85*u);
+      for(let i=0;i<3;i++)bit(v.dust[i],2,1+Math.floor(q.t*8)%3,q.x+Math.cos(q.t*9+i*2.1)*17*u,q.y+4+Math.sin(q.t*9+i*2.1)*8*u,18,.6*u);
+    }
+    if(q.pop<=0)return;
+    // 반짝이는 돌개바람: 사라지며 펑
+    const v=storm.pops[n],u=1-q.pop/a.pop[2],far=a.range[q.rank]+8,wide=1-(1-clamp(u*1.5,0,1))**3;
+    paint(v.wave,'floor'+Math.min(6,1+Math.floor(u*6)),q.x,q.y).setScale(far*2.3/256*(.35+.65*wide)).setAlpha(Math.min(1,(1-u)*2)*light);
+    bit(v.flash,3,Math.min(6,1+Math.floor(u*6)),q.x,q.y-16,far*1.5,light*Math.min(1,(1-u)*2.5),.4);
+    v.bits.forEach((e,i)=>{if(lowFx&&i%2)return;const b=i*TAU/12+.2,d=far*(.2+.9*wide);bit(e,i%2,i*3%8,q.x+Math.cos(b)*d,q.y-6+Math.sin(b)*d*.72-Math.sin(u*Math.PI)*22,i%2?19:16,Math.min(1,(1-u)*2),b+u*7)});
+    v.dust.forEach((e,i)=>{const b=i*TAU/6+.6,d=far*.75*wide;bit(e,2,Math.min(6,1+Math.floor(u*6)),q.x+Math.cos(b)*d,q.y+Math.sin(b)*d*.6,40,.7*(1-u))});
+  });
+}
 function drawGales(flash){
+  if(storm)return drawStorms(flash);
   gales.forEach((q,n)=>{
     const a=S.gale,v=galeView[n],on=q.t>=0,age=q.t-a.born,fade=on?clamp(age/.25,0,1)*(1-clamp((age-a.life)/a.fade,0,1)):0;
     const live=on&&age>=0&&fade>0,early=on&&age<0,far=a.range[q.rank],t=time+n*.6;
@@ -3992,8 +4091,11 @@ function draw(){
   if(stageId==='desert')for(const o of desert.seen)visibleMobs[used++]=o;
   visibleMobs.length=used;visibleMobs.sort(byY);
   let ns=0,nburn=0;
+  const pile=slimes,piles=storm&&slimes.more||[],walls=piles.length?stormsNow():[];
+  piles.forEach((q,k)=>{q.memberCount=0;q.visible=k<walls.length});let past=0;
   for(let i=0;i<used;i++){
     const m=visibleMobs[i];
+    while(past<walls.length&&m.y>walls[past].y+5)slimes=piles[past++];
     if(m.deco){drawDeco(m,i);continue}
     const wolf=m.type==='wolf',soldier=m.type==='slime'&&stageId!=='forest',slime=m.type==='slime'&&!soldier;
     const cycle=time*1.28+m.phase/TAU,t=cycle%1;
@@ -4052,7 +4154,7 @@ function draw(){
     const flip=wolf&&(m.state==='ready'||m.state==='dash')?m.ax<0:m.x>p.x;
     pairImage(slimes,i,true,key,m.x,m.y+14-lift-(wolf?82:sole-80)*scale,flip?-scale:scale,scale);
   }
-  hidePairs(slimes,used);drawGales(flash);drawMagic(flash);
+  slimes=pile;hidePairs(slimes,used);drawGales(flash);drawMagic(flash);
   const progress=1-Math.max(0,swing)/C.swing;
   arc.visible=swing>0;
   const cut=cuts[swingFrame];
@@ -4664,7 +4766,7 @@ $('up').onclick=()=>{
   xp+=need;checkLevel();hud();$('up').blur();
 };
 $('skip').onclick=()=>{skip(C.skip);$('skip').blur()};
-window.__sv=Object.freeze({
+window.__sv=Object.freeze({get painted(){return !!storm},stormLook,
   start:begin,get save(){return readSave()},get paidOut(){return paid},get power(){return {hp:C.hp,speed:C.speed,heal:C.heal,magnet:C.magnet+pullPlus,slots:C.slots}},shop:openShop,closeShop,buy,buySlot,askSlot,testGold,makeCode,readCode,pickStars,get stars(){return starRank},get rule(){return [stage.tough,stage.sting]},get waiting(){return waiting},get stage(){return stageId},travel:id=>travel(id,$('castleTest')),home,
   get sound(){return sound.info()},get music(){return music.info()},
   get renderer(){return game?.renderer?.type===Phaser.WEBGL?'webgl':'canvas'},
