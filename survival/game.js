@@ -40,15 +40,17 @@ const CFG = {
   // cap 쓰고 나서 다시 쓸 때까지의 시간(초). 게임 시간으로만 차고, 멈춤과 카드 고르기 때는 흐르지 않는다
   ult:{cap:40,charge:.25,flight:.5,after:.5,trail:.22,angles:16,weight:30,width:110,damage:150,
     // 2단계 십자 검기: 엇갈린 두 줄, 더 센 피해
-    cross:{name:'십자 검기',damage:260,boss:480,notice:2.6}},
-  // 스테이지마다 다른 것은 여기 한 줄에 모은다. tough 1분 뒤 적 체력 배수, sting 맞을 때 피해 배수, ult 필살기를 들고 시작, cross 3분 상자에서 십자 검기, king 보스 설정, boss 보스 이름
+    cross:{name:'십자 검기',damage:260,boss:480,notice:2.6},
+    // 3단계 태양의 검: 기사 둘레를 한 바퀴 벤다. reach 세운 폰(짧은 쪽 420)에서 칼끝까지의 거리, turn 한 바퀴 도는 초, tail 뒤따르는 빛의 길이(라디안)
+    sun:{name:'태양의 검',damage:400,boss:720,reach:330,turn:.66,tail:2.6,fade:.3,grains:72,grain:.5}},
+  // 스테이지마다 다른 것은 여기 한 줄에 모은다. tough 1분 뒤 적 체력 배수, sting 맞을 때 피해 배수, ult 필살기를 들고 시작, cross 3분 상자에서 십자 검기, sun 십자 검기를 들고 시작해 상자에서 태양의 검, king 보스 설정, boss 보스 이름
   // jars 부서지는 항아리: cell 칸 하나의 크기, chance 칸에 있을 확률, reach 깨지는 거리, gems 크리스탈 수, potion 물약 확률, regrow 다시 놓이는 시간, clear 시작 자리 둘레에 비우는 거리
   stages:{
     forest:{name:'숲',tough:1,sting:1,ult:false,cross:false,king:'king',boss:'슬라임 킹',jars:null},
     castle:{name:'폐허가 된 성',tough:1.8,sting:1.2,ult:true,cross:true,king:'captain',boss:'해골 기사단장',
       jars:{cell:330,chance:.5,reach:60,gems:3,potion:.08,regrow:60,clear:120,shards:9,time:.5}},
     // sinks 모래 늪: rx·ry 느려지는 자리의 반지름, knight·foe 기사와 적이 느려지는 정도 / decos 보기만 하는 바위와 기둥
-    desert:{name:'해 질 녘 사막',tough:2,sting:1.2,ult:true,cross:true,king:'pharaoh',boss:'파라오',
+    desert:{name:'해 질 녘 사막',tough:2,sting:1.2,ult:true,cross:true,sun:true,king:'pharaoh',boss:'파라오',
       jars:{cell:330,chance:.5,reach:60,gems:3,potion:.08,regrow:60,clear:120,shards:9,time:.5},
       sinks:{cell:560,chance:.42,rx:76,ry:38,knight:.6,foe:.6,clear:230},
       decos:{cell:300,chance:.55,clear:110,kinds:[['o_rock',.28],['o_flat',.48],['o_pillar',.62],['o_fallen',.75],['o_lion',.82],['o_bush',1]]}}
@@ -134,9 +136,9 @@ const CFG = {
     fly:{hurry:.5,name:'날아다니는 검',count:[2,4,6],interval:4,life:10,damage:[13,15,18],boost:1.15,speed:700,touch:14,edge:10,turn:.35,slant:.35,apart:.978,
       wait:[[30,-22],[34,0],[20,-40],[27,21],[4,-50],[-13,-54]],effect:{}},
     // 회오리: near 기사에게서 이보다 가까이는 생기지 않고, 그 안으로는 적을 끌지도 않는다. born 생길 자리를 알려 주는 초, life 도는 초, tick 피해를 주는 간격(끌 적도 이때 다시 고른다),
-    // show 기둥이 칸과 단추에 가리지 않고 보여야 하는 몫, drift 도는 동안 기사 반대쪽으로 밀려가는 거리, hold 한 회오리가 끄는 가장 많은 수, pull 끄는 빠르기(처음 값, 멀수록 더하는 몫), turn 함께 도는 빠르기,
+    // show 기둥이 칸과 단추에 가리지 않고 보여야 하는 몫, orbit 도는 동안 한 바퀴 그리는 원의 반지름(자리가 좁으면 뒤의 것), ease 원을 돌기 시작하고 멈출 때 천천히 움직이는 몫, lean 가는 쪽으로 기우는 각(라디안), hold 한 회오리가 끄는 가장 많은 수, pull 끄는 빠르기(처음 값, 멀수록 더하는 몫), turn 함께 도는 빠르기,
     // pack 끌려온 적끼리 떨어지는 거리, loose 풀려난 뒤 원래 간격으로 돌아오는 초, pop 반짝 덤: 사라질 때 피해 배수와 튕기는 거리
-    gale:{name:'돌개바람',count:[1,1,2],range:[75,90,90],damage:[6,8,10],interval:[6,5.5,5],near:120,born:.35,life:2.4,tick:.4,fade:.3,drift:18,hold:30,show:.62,
+    gale:{name:'돌개바람',count:[1,1,2],range:[75,90,90],damage:[6,8,10],interval:[6,5.5,5],near:120,born:.35,life:2.4,tick:.4,fade:.3,orbit:[45,36,27,18],ease:.14,lean:.13,hold:30,show:.62,
       pull:[70,1.6],turn:2.2,pack:15,loose:.6,pop:[3,20,.6],effect:{}},
     boots:{name:'신속의 장화',speed:[12,24,36],dodge:.25,grace:.4,support:true,effect:{}},
     // 1초에 돌아오는 체력(최대 체력의 %)
@@ -233,7 +235,7 @@ const flyers=pool(Math.max(...S.fly.count),()=>({...point(),stage:'home',vx:0,vy
 const orbit=pool(Math.max(...S.spin.count,V.count),point);
 // 반짝: 고른 스킬은 shiny에, 지금 빛나는 카드는 glow에 적는다. 게임의 무작위 순서를 건드리지 않게 따로 뽑는다.
 // 회오리 자리. t 가 음수면 쉬는 중, k 는 지금까지 준 피해 횟수, pop 은 터지는 빛의 남은 초
-const gales=pool(S.gale.count[C.maxRank-1],()=>({x:0,y:0,vx:0,vy:0,t:-1,rank:0,k:0,pop:0}));
+const gales=pool(S.gale.count[C.maxRank-1],()=>({x:0,y:0,dx:0,dy:0,cx:0,cy:0,r:0,from:0,way:1,t:-1,rank:0,k:0,pop:0}));
 function calmGale(){for(const q of gales){q.t=-1;q.pop=0}}
 const Y=C.shiny,shiny={},glow=[],outer=pool(Y.spin.count,point);
 const hops=pool(Y.fire.limit,()=>({x0:0,y0:0,x:0,y:0,t:0,slot:0,id:0,life:0,hit:0}));
@@ -413,7 +415,21 @@ function burstFx(kind,x,y){
     addFx(strong||big?'fxAmber':'fxPale',x,y,[big?.8:.5,.1,a.life],Math.cos(b)*v,Math.sin(b)*v,big&&!lowFx);
   }
 }
+// 맞은 자리 표시. 보이기만 하고 판의 흐름은 건드리지 않는다.
+const markLife={slash:.26,bolt:.5,sun:.4},marks=pool(48,()=>({m:null,id:0,x:0,y:0,t:0,kind:''}));let nmark=0;
+function mark(m,kind){
+  if(!skillArt||!markLife[kind])return;
+  if(nmark===marks.length)remove(marks,0,--nmark);
+  const q=marks[nmark++];q.m=m;q.id=m.id;q.x=m.x;q.y=m.y;q.t=0;q.kind=kind;
+}
+function moveMarks(dt){
+  for(let i=nmark-1;i>=0;i--){
+    const q=marks[i];if(q.m.id===q.id&&q.m.hp>0){q.x=q.m.x;q.y=q.m.y}
+    if((q.t+=dt)>=markLife[q.kind])remove(marks,i,--nmark);
+  }
+}
 function moveFx(dt){
+  moveMarks(dt);
   tremor.t=Math.max(0,tremor.t-dt);blast.t=Math.min(B.show,blast.t+dt);
   for(let i=nfx-1;i>=0;i--)if((fxs[i].t+=dt)>=fxs[i].life)remove(fxs,i,--nfx);
 }
@@ -443,9 +459,9 @@ function reset(){
   evolved='';evolvedAt=giant=null;golemSpawned=owned=chest.active=false;
   for(const m of mobs)if(m.type==='king'){delete m.stage;delete m.jumps}
   stats.golem=totals.golem=damage.whirl=damage.ult=picks=busyTime=breath=noticeTime=rumble=charge=nfx=tremor.t=stillUntil=0;
-  beam.wind=beam.t=beam.fade=beam.a=beam.front=0;beam.hits.fill(0);
+  beam.wind=beam.t=beam.fade=beam.a=beam.front=0;beam.hits.fill(0);beam.sun=false;ngrain=0;
   $('tests').hidden=true;$('menu').setAttribute('aria-expanded','false');
-  introduced=false;level=1;pending=na=ne=nw=nl=ni=potions=waveCD=boltCD=galeCD=heading=orbitAngle=0;
+  introduced=false;level=1;pending=nmark=na=ne=nw=nl=ni=potions=waveCD=boltCD=galeCD=heading=orbitAngle=0;
   lastPotion=-Infinity;magnetDropped=won=choosing=false;offer.length=0;
   totals.slime=totals.wolf=totals.archer=0;
   calmGale();damage.slash=damage.burn=0;
@@ -466,7 +482,7 @@ function reset(){
   $('test').setAttribute('aria-pressed','false');
   $('veil').hidden=true; $('pause').disabled=$('test').disabled=false;
   while(count<C.initial)spawn("slime");
-  if(stage.ult){owned=true;charge=U.cap}
+  if(stage.ult){owned=true;charge=U.cap;setRank(stage.sun?2:1)}
   broken.clear();nshard=0;if(stage.jars)jarSeed=Math.floor(Math.random()*2**31);
   wrapAt=boundUntil=sinks.length=0;sinkTold=false;
   buttons(false);resetMeter(); hud();
@@ -905,6 +921,7 @@ function loadStage(id){
     const list=[new Image(),new Image()];
     list[0].src=window[key].sheet;list[1].src=window[key].ground;
     await Promise.all(list.map(image=>image.decode()));
+    if(id==='desert')list.push(await unpack(window.DESERT_SUN.page));
     (id==='desert'?buildDesert:buildCastle)(...list);
   })().catch(error=>{ready[id]=null;throw error});
 }
@@ -1496,6 +1513,7 @@ function chase(dt){
   // 큰 몸은 격자 한 칸보다 넓어 별도로 한 번만 검사한다.
   if(giant)pushAway(giant);
   if(king&&king.state!=='leap')pushAway(king);
+  keepOut();
 }
 function pushAway(big){
   for(let i=0;i<count;i++){
@@ -1567,7 +1585,7 @@ function attack(){
   }
 }
 function clearEffects(m){
-  m.k=m.kx=m.ky=m.push=m.stun=m.guard=m.burn=m.tick=m.burnHit=m.slow=m.gale=m.loose=0;m.rate=1;m.passed=m.chill=false;
+  m.k=m.kx=m.ky=m.push=m.stun=m.guard=m.burn=m.tick=m.burnHit=m.slow=m.gale=m.loose=m.gripFar=0;m.rate=1;m.passed=m.chill=false;
 }
 // 불타던 적이 쓰러지면 가까운 적에게 불씨가 날아간다. 옮겨붙은 불(passed)은 다시 옮지 않는다.
 function passFire(m){
@@ -1703,11 +1721,11 @@ function fell(m,id,crit=false){
 }
 function strike(m,base,id,x=0,y=0,r=skills[id]-1){
   if(m.hp<=0||m.state==='flee'||m.state==='leap'&&id!=='ult')return;
-  if(m===king&&id==='ult')base=ultRank>1?U.cross.boss:K.ult;
+  if(m===king&&id==='ult')base=ultRank>2?U.sun.boss:ultRank>1?U.cross.boss:K.ult;
   const dot=id==='burn';
   const fixed=dot||id==='ult',crit=!fixed&&Math.random()<C.crit;
   const v=fixed?base:Math.max(1,Math.round(base*(1+jitter(C.variance/C.damage))))*(crit?C.multiplier:1);
-  damage[id]+=v;m.hp-=v;
+  damage[id]+=v;m.hp-=v;mark(m,id==='ult'&&beam.sun?'sun':id);
   if(dot){
     if(ne<embers.length){
       const n=embers[ne++];n.x=m.x;n.y=m.y;n.t=0;n.v=v;
@@ -1879,19 +1897,44 @@ function galeSeen(x,y,far,covers){
   }
   return seen/all;
 }
+// 나온 뒤 age 초에 있을 자리. 천천히 떠나 한 바퀴를 돌고 처음 자리에 천천히 선다.
+function galeAt(q,age){
+  const e=S.gale.ease,u=clamp(age/S.gale.life,0,1),go=(u<e?u*u/2/e:u>1-e?1-e-(1-u)**2/2/e:u-e/2)/(1-e),b=q.from+q.way*go*TAU;
+  return [q.cx+Math.cos(b)*q.r,q.cy+Math.sin(b)*q.r];
+}
+// 기사에게서 x, y 떨어진 곳에서 시작하는 원을 고른다. 되도록 크게, 되도록 기사 반대쪽으로.
+// 원 전체가 near 밖에 있고, 칸과 단추에 가리지 않고, 먼저 세운 회오리 other 와 내내 떨어져 있어야 한다.
+function galeOrbit(q,x,y,other,far,clear,covers){
+  const a=S.gale,out=Math.atan2(y,x),near=a.near-1e-6;
+  for(const r of a.orbit)for(const turn of [0,.7,-.7,1.3,-1.3,2,-2,2.6,-2.6,Math.PI]){
+    const b=out+turn,cx=x+Math.cos(b)*r,cy=y+Math.sin(b)*r;
+    if(Math.abs(Math.hypot(cx,cy)-r)<near)continue;
+    // 원을 도는 기둥이 쓸고 지나가는 네모에 걸리는 칸과 단추만 본다
+    const size=.9+far/300,x0=cx-r-40*size,x1=cx+r+40*size,y0=cy-r-104*size,y1=cy+r+6,rects=covers.filter(k=>k[0]<x1&&k[2]>x0&&k[1]<y1&&k[3]>y0);
+    if(!rects.length&&(x0<-W/2||x1>W/2||y0<-H/2||y1>H/2))rects.push([0,0,0,0]);
+    let ok=true;for(let i=1;i<40&&ok;i++)ok=clear(cx-Math.cos(b+i*TAU/40)*r,cy-Math.sin(b+i*TAU/40)*r,rects);
+    if(!ok)continue;
+    q.r=r;q.from=b+Math.PI;q.cx=p.x+cx;q.cy=p.y+cy;
+    // 둘일 때는 서로 반대로 도는 쪽을 먼저 본다
+    for(const way of other?[-other.way,other.way]:[x<0?-1:1]){
+      q.way=way;
+      if(other)for(let i=0;i<=24&&ok;i++){const u=galeAt(q,i*a.life/24),v=galeAt(other,i*a.life/24);ok=Math.hypot(u[0]-v[0],u[1]-v[1])>=far*1.5-1e-6}
+      if(ok){[q.x,q.y]=galeAt(q,0);return true}
+      ok=true;
+    }
+  }
+  return false;
+}
 // 적이 가장 많이 모인 곳을 고른다. 기사 곁의 적이면 그쪽으로 near 만큼 나간 자리로 민다.
 // 칸이나 단추에 가리면 화면 가운데 높이 쪽으로 조금씩 옮겨 보고, 그래도 가리면 그 자리는 쓰지 않는다.
 function castGale(rank){
   const a=S.gale,far=a.range[rank],stride=Math.max(1,Math.ceil(count/50)),used=[];
   let covers;
-  const clear=(x,y)=>{
-    const f=1+a.drift/Math.hypot(x,y);covers||=coverRects();
-    return galeSeen(x,y,far,covers)>=a.show&&galeSeen(x*f,y*f,far,covers)>=a.show;
-  };
+  const clear=(x,y,list=covers||=coverRects())=>!list.length||galeSeen(x,y,far,list)>=a.show;
   for(const q of gales){
     if(used.length>=a.count[rank])break;
     if(q.t>=0)continue;
-    let best=0,bx=0,by=0;
+    const spots=[];
     for(let i=0;i<count;i+=stride){
       const m=mobs[i];if(!hittable(m)||!inside(m))continue;
       let x=m.x-p.x,y=m.y-p.y;const d=Math.hypot(x,y);
@@ -1901,11 +1944,12 @@ function castGale(rank){
       if(isNaN(y)||used.some(o=>(o.x-p.x-x)**2+(o.y-p.y-y)**2<(far*1.5)**2))continue;
       let n=0;
       for(let j=0;j<count;j++){const o=mobs[j];if((o.x-p.x-x)**2+(o.y-p.y-y)**2<=far*far&&hittable(o))n++}
-      if(n>best){best=n;bx=x;by=y}
+      if(n)spots.push([n,x,y]);
     }
-    if(!best)break;
-    const d=Math.hypot(bx,by);
-    q.x=p.x+bx;q.y=p.y+by;q.vx=bx/d*a.drift/a.life;q.vy=by/d*a.drift/a.life;q.t=q.k=q.pop=0;q.rank=rank;used.push(q);
+    // 적이 많은 자리부터, 원을 그릴 곳이 있는 첫 자리에 세운다
+    spots.sort((u,v)=>v[0]-u[0]);
+    if(!spots.some(([,x,y])=>galeOrbit(q,x,y,used[0],far,clear,covers)))break;
+    q.dx=q.dy=q.t=q.k=q.pop=0;q.rank=rank;used.push(q);
   }
   if(used.length)sound.play('gale');
   return used.length;
@@ -1930,11 +1974,22 @@ function blown(m,dt){
   const a=S.gale,q=gales[m.gale-1];
   if(!(q.t>=a.born&&q.t<a.born+a.life)){m.gale=0;return}
   displace(m,dt);m.loose=time+a.loose;
-  const x=q.x-m.x,y=q.y-m.y,d=Math.hypot(x,y);if(d<6)return;
-  const go=Math.min(1,(a.pull[0]/d+a.pull[1])*dt),turn=a.turn*dt,u=m.x+x*go-y*turn,v=m.y+y*go+x*turn;
+  // 회오리가 움직인 만큼 함께 실려 가며 감긴다
+  const x=q.x-m.x-q.dx,y=q.y-m.y-q.dy,d=Math.hypot(x,y),held=d<6;
+  const go=held?0:Math.min(1,(a.pull[0]/d+a.pull[1])*dt),turn=held?0:a.turn*dt,u=m.x+q.dx+x*go-y*turn,v=m.y+q.dy+y*go+x*turn;
   const now=(m.x-p.x)**2+(m.y-p.y)**2,then=(u-p.x)**2+(v-p.y)**2;
+  m.gripFar=Math.sqrt(now);
   if(then<now&&then<a.near*a.near)return;
-  m.x=u;m.y=v;
+  m.x=u;m.y=v;m.gripFar=Math.sqrt(then);
+}
+// 붙잡힌 적이 서로 밀치다 기사 둘레(near) 안으로 밀려 들어오면 제 거리로 되돌린다.
+function keepOut(){
+  if(!gales.some(q=>q.t>=0))return;
+  for(let i=0;i<count;i++){
+    const m=mobs[i];if(!m.gale)continue;
+    const x=m.x-p.x,y=m.y-p.y,d=Math.hypot(x,y),r=Math.min(m.gripFar,S.gale.near);
+    if(d&&d<r){m.x=p.x+x*r/d;m.y=p.y+y*r/d}
+  }
 }
 function packRoom(m,o){return C.spacing-(C.spacing-S.gale.pack)*Math.min(1,(Math.min(m.loose,o.loose)-time)/S.gale.loose)}
 function blow(q,hit,far,pop){
@@ -1953,7 +2008,8 @@ function moveGales(dt){
     if(q.pop>0)q.pop=Math.max(0,q.pop-dt);
     if(q.t<0)return;
     const old=q.t;q.t+=dt;
-    if(q.t>=a.born&&q.t<a.born+a.life){q.x+=q.vx*dt;q.y+=q.vy*dt}
+    q.dx=q.dy=0;
+    if(q.t>=a.born&&old<a.born+a.life){const [x,y]=galeAt(q,q.t-a.born);q.dx=x-q.x;q.dy=y-q.y;q.x=x;q.y=y}
     if(old<a.born&&q.t>=a.born&&effectsOn)holdFoes(q,i+1);
     const all=Math.round(a.life/a.tick);
     while(q.k<all&&q.t>=a.born+a.tick*(q.k+1)-1e-9){
@@ -2188,8 +2244,8 @@ function announce(text){put('notice',text);noticeTime=C.notice;$('notice').class
 // 필살기 단계: 단추의 글과 그림도 함께 바꾼다.
 function setRank(n){
   if(ultRank===n)return;
-  ultRank=n;$('ultName').textContent=n>1?U.cross.name:'필살기';
-  $('ultimate').classList.toggle('cross',n>1);drawBadge();
+  ultRank=n;$('ultName').textContent=n>2?U.sun.name:n>1?U.cross.name:'필살기';
+  $('ultimate').classList.toggle('cross',n===2);$('ultimate').classList.toggle('sun',n>2);drawBadge();
 }
 function blocked(){return !!finish||rising>0||paused||over||choosing||busyTime>0||beam.wind>0}
 function golem(){
@@ -2197,11 +2253,13 @@ function golem(){
   spawn('golem');giant=mobs[count-1];golemSpawned=true;sound.play('golem');
   announce('강한 몬스터가 나타났어요!');return true;
 }
+// 이 스테이지의 상자에서 얻는 단계
+function topRank(){return stage.sun?3:stage.cross?2:1}
 function giveUlt(){
   if(blocked())return false;
-  if(stage.cross&&ultRank<2){
-    setRank(2);sound.play('evolve');
-    announce('필살기 2단계! '+U.cross.name);noticeTime=U.cross.notice;$('notice').classList.add('big');
+  if(ultRank<topRank()){
+    setRank(topRank());sound.play('evolve');
+    announce('필살기 '+ultRank+'단계! '+(ultRank>2?U.sun:U.cross).name);noticeTime=U.cross.notice;$('notice').classList.add('big');
   }else if(!owned)announce('필살기를 얻었어요!');
   owned=true;charge=U.cap;hud();return true;
 }
@@ -2213,7 +2271,11 @@ function ult(){
   // 폭은 쓰기 시작할 때 정하고, 도중에 화면을 돌려도 끝까지 그대로 쓴다.
   q.width=U.width*Math.min(W,H)/C.width;
   q.moon=bladeSkill+'Moon';q.wake=bladeSkill+'Wake';q.big=q.width>U.width*1.25;
-  let best=-1;q.cross=ultRank>1;
+  let best=-1;q.cross=ultRank===2;q.sun=ultRank>2;
+  if(q.sun){
+    q.a=q.swept=0;q.c=q.length=q.other=1;q.s=0;q.reach=U.sun.reach*Math.min(W,H)/C.width;
+    immune=Math.max(immune,U.sun.turn+U.after);hud();return true;
+  }
   for(let i=0;i<U.angles;i++){
     if(q.cross&&i>=U.angles/2)break;
     const a=Math.PI*i/U.angles,c=Math.cos(a),s=Math.sin(a);
@@ -2231,9 +2293,34 @@ function ult(){
   }
   immune=Math.max(immune,U.flight+U.after);hud();return true;
 }
+// 태양의 검: 위쪽에서 시작해 시계 방향으로 한 바퀴. 기사를 따라다니고, 칼이 지나간 자리의 적은 한 번만 맞는다.
+function sunSweep(q,dt){
+  q.t=Math.max(0,q.t-dt);if(q.t<1e-9)q.t=0;
+  const u=1-q.t/U.sun.turn;q.swept=TAU*u*u*(3-2*u);q.x=p.x;q.y=p.y;
+  for(let i=0;i<count;i++){
+    const m=mobs[i],x=m.x-p.x,y=m.y-p.y,d=Math.hypot(x,y);
+    if(m.hp<=0||q.hits[m.slot]===m.id||d>q.reach+m.size)continue;
+    if((Math.atan2(y,x)+Math.PI/2+TAU)%TAU>q.swept+m.size/Math.max(d,20))continue;
+    q.hits[m.slot]=m.id;strike(m,U.sun.damage,'ult');
+    if(m.hp<=0&&m!==king&&effectsOn)sandOut(m);
+  }
+  if(!q.t){q.fade=U.sun.fade;immune=Math.max(immune,U.after)}
+}
+// 금빛 모래 알갱이
+const grains=pool(U.sun.grains,()=>({x:0,y:0,vx:0,vy:0,t:0}));let ngrain=0;
+function sandOut(m){
+  for(let i=lowFx?1:3;i--&&ngrain<grains.length;){
+    const q=grains[ngrain++],a=Math.random()*TAU,v=30+Math.random()*50;
+    q.x=m.x+Math.cos(a)*7;q.y=m.y-6-Math.random()*22;q.vx=Math.cos(a)*v;q.vy=Math.sin(a)*v*.5-30;q.t=0;
+  }
+}
+function moveGrains(dt){
+  for(let i=ngrain-1;i>=0;i--){const q=grains[i];q.t+=dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.vy+=130*dt;if(q.t>=U.sun.grain)remove(grains,i,--ngrain)}
+}
 function sweep(dt){
   const q=beam;
   if(q.t<=0){q.fade=Math.max(0,q.fade-dt);return}
+  if(q.sun){sunSweep(q,dt);return}
   const from=q.front,reach=q.other/q.length;
   q.t=Math.max(0,q.t-dt);if(q.t<1e-9)q.t=0;
   q.front=q.length*(1-2*q.t/U.flight);
@@ -2256,7 +2343,7 @@ function advanceClock(dt){
 function step(dt){
   if(paused||over||choosing||!Number.isFinite(dt)||dt<=0)return;
   dt=Math.min(dt,C.maxStep);
-  rumble=Math.max(0,rumble-dt);moveFx(dt);
+  rumble=Math.max(0,rumble-dt);moveFx(dt);moveGrains(dt);
   if(finish){
     finish=Math.max(0,finish-dt);
     for(let i=nb-1;i>=0;i--)if((bits[i].t+=dt)>=K.win)remove(bits,i,--nb);
@@ -2277,7 +2364,7 @@ function step(dt){
   if(beam.wind){
     beam.wind-=dt;
     if(beam.wind<=1e-9){
-      sound.play('burst');beam.wind=0;beam.t=U.flight;beam.front=-beam.length;shakeOnce();
+      sound.play('burst');beam.wind=0;beam.t=beam.sun?U.sun.turn:U.flight;beam.front=-beam.length;shakeOnce();
     }
     return;
   }
@@ -2300,7 +2387,7 @@ function step(dt){
     if(m.state!=='split'&&m.stage<K.scale.length-1&&m.hp*K.scale.length<=K.hp*(K.scale.length-1-m.stage))splitKing(m);
     if(!m.hp){
       if(m.state==='split')return;
-      kills++;bagged++;stats.king++;finish=K.win;noticeTime=na=nw=nl=nb=nn=ne=broke=0;calmShiny();calmGale();
+      kills++;bagged++;stats.king++;finish=K.win;noticeTime=nmark=na=nw=nl=nb=nn=ne=broke=0;calmShiny();calmGale();
       giant=null;chest.active=false;beam.t=beam.fade=swing=0;ncalls=0;
       for(const type in totals)totals[type]=0;
       count=0;m.state='defeat';burstFx('boss',m.x,m.y);hold('boss');
@@ -3146,7 +3233,7 @@ function buildCastle(sheet,floor){
 }
 // 3스테이지 그림. 칸마다 발바닥 줄(foot)이 정해져 있다.
 const sandFoot={r:[142,152,.36],m:[158,166,.4],n:[190,200,.38],x:[242,250,.52],p:[292,304,.45]};
-function buildDesert(sheet,floor){
+function buildDesert(sheet,floor,sunPage){
   if(desert.layer)return;
   const list=[],F=window.DESERT_ART.frames,found=looks.desert={};
   const add=(name,c)=>list.push({name,c});
@@ -3167,6 +3254,7 @@ function buildDesert(sheet,floor){
       add(key,sprite(w,h,g=>{cut(g,f);g.globalCompositeOperation='source-atop';rect(g,color,0,0,w,h)}));
     }
   }
+  add('grain',sprite(8,8,g=>{rect(g,'#8a5418',0,0,8,8);rect(g,'#ffd877',1,1,6,6);rect(g,'#fff6c8',1,1,3,3)}));
   add('shade',sprite(30,10,g=>oval(g,'#2a142a8c',15,5,15,5)));
   // 붉은 표시: 해 질 녘 모래 위에서도 보이게 밝은 줄과 어두운 줄을 겹친다
   add('ray',sprite(64,32,g=>{
@@ -3258,7 +3346,9 @@ function buildDesert(sheet,floor){
   castle.moon||=low(scene.add.image(0,0,'art','slashMoon').setOrigin(1,.5),wideMoon);
   castle.wideMoon||=low(scene.add.image(0,0,'beams','slashMoon').setOrigin(1,.5),wideMoon);
   desert.seen=[];
-  desert.extra=[...desert.sinks,...desert.rays.flat(),desert.circle,desert.disc,...desert.spots,...desert.mounds,desert.puff,...desert.lights,desert.sun,...desert.shots,desert.bind,...desert.front,desert.boss,...desert.motes];
+  buildSun(scene,kids,sunPage);
+  desert.grains=pool(grains.length,()=>over('grain'));
+  desert.extra=[...desert.sinks,...desert.rays.flat(),desert.circle,desert.disc,...desert.spots,...desert.mounds,desert.puff,...desert.lights,desert.sun,...desert.shots,desert.bind,...desert.front,desert.boss,...desert.motes,...desert.sword.all,...desert.grains];
   desert.layer=slimes.addMember?scene.add.spriteGPULayer('desert',2*capacity+80):pool(capacity+40,()=>({shadow:img('shade'),body:img('m_walk1')}));
   if(desert.layer.addMember){kids.moveBelow(desert.layer,slimes);desert.layer.visible=false}
   desert.ground=scene.add.tileSprite(0,0,Math.ceil((C.maxWidth+4)/scale),Math.ceil((C.maxHeight+4)/scale),'desertGround').setScale(scale).setOrigin(0).setVisible(false);
@@ -3571,25 +3661,93 @@ let storm=null,stormAsked=false;
 // glass 기둥이 비치는 정도, bits 함께 도는 돌과 나뭇잎, dust 발치의 먼지, sparks 맞은 적의 불꽃
 const stormLook={glass:.85,bits:14,dust:7,sparks:14};
 const stormCut=(kind,n)=>kind==='flow'?[n%4*302,(n>>2)*302,300,300]:kind==='floor'?[n%4*258,1210+(n>>2)*178,256,176]:[1212+n%8*98,(n>>3)*98,96,96];
+// 그림 파일 하나를 읽어 캔버스로 푼다
+async function readArt(key,file){
+  if(!window[key])await new Promise((resolve,reject)=>{
+    const el=document.createElement('script');el.onload=resolve;
+    el.onerror=()=>{el.remove();reject(Error('스킬 그림을 받지 못했어요'))};
+    el.src=file+version;document.head.appendChild(el);
+  });
+  const {page:data,frames}=window[key];window[key]=null;
+  return {sheet:await unpack(data),frames};
+}
+async function unpack(data){
+  let page;
+  // 덩어리로 넘겨 뒤에서 풀게 하면 화면이 덜 멎는다. 안 되는 기기에서는 보통 그림으로 읽는다.
+  try{
+    const raw=atob(data.slice(data.indexOf(',')+1)),bytes=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
+    page=await createImageBitmap(new Blob([bytes],{type:'image/webp'}));
+  }catch{page=new Image();page.src=data;await page.decode()}
+  // 바로 올리면 기기에 따라 위아래가 뒤집히므로 캔버스에 한 번 옮긴다
+  const sheet=document.createElement('canvas');sheet.width=page.width;sheet.height=page.height;sheet.getContext('2d').drawImage(page,0,0);page.close?.();
+  return sheet;
+}
+// 첫 화면이 뜬 뒤 차례로 읽는다: 돌개바람(fx.js) → 베기와 번개(fx2.js, 불꽃 그림은 fx.js 것을 쓴다)
 async function loadStorm(){
-  if(storm||stormAsked)return;
+  if(stormAsked||storm&&skillArt)return;
   stormAsked=true;
   try{
-    if(!window.FX_ART)await new Promise((resolve,reject)=>{
-      const el=document.createElement('script');el.onload=resolve;
-      el.onerror=()=>{el.remove();reject(Error('스킬 그림을 받지 못했어요'))};
-      el.src='fx.js'+version;document.head.appendChild(el);
-    });
-    const data=FX_ART.page;window.FX_ART=null;let page;
-    // 덩어리로 넘겨 뒤에서 풀게 하면 화면이 덜 멎는다. 안 되는 기기에서는 보통 그림으로 읽는다.
-    try{
-      const raw=atob(data.slice(data.indexOf(',')+1)),bytes=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
-      page=await createImageBitmap(new Blob([bytes],{type:'image/webp'}));
-    }catch{page=new Image();page.src=data;await page.decode()}
-    // 바로 올리면 기기에 따라 위아래가 뒤집히므로 캔버스에 한 번 옮긴다
-    const sheet=document.createElement('canvas');sheet.width=page.width;sheet.height=page.height;sheet.getContext('2d').drawImage(page,0,0);page.close?.();
-    buildStorm(sheet);
-  }catch(error){stormAsked=false;console.warn(error)}
+    if(!storm)buildStorm((await readArt('FX_ART','fx.js')).sheet);
+    const {sheet,frames}=await readArt('FX2_ART','fx2.js');buildSkills(sheet,frames);
+  }catch(error){console.warn(error)}
+  stormAsked=false;
+}
+let skillArt=null;
+function buildSkills(page,frames){
+  const scene=game.scene.scenes[0],kids=scene.children,tex=scene.textures.addImage('fx2',page);
+  for(const k in frames)tex.add(k,0,...frames[k]);
+  const put=(ref,name,key='fx2')=>{const q=scene.add.image(0,0,key,name).setVisible(false);kids.moveBelow(q,ref);return q};
+  const low=galeView[0].floor,top=zaps[0];
+  skillArt={
+    ground:pool(16,()=>put(low,'zap12')),cut:put(top,'cut0'),
+    bolts:pool(bolts.length,()=>put(top,'bolt0').setOrigin(0,.5)),hits:pool(marks.length,()=>put(top,'zap0')),
+    glow:put(top,'galeFloor','glow').setTint(0x46b4ff),tip:put(top,'zap1'),
+    bursts:pool(surges.length,()=>put(top,'zap0')),sparks:pool(marks.length,()=>put(top,'bit24','fx'))
+  };
+  hideTail(zaps,0);hideTail(zapHeads,0);hideTail(zapStars,0);hideTail(surgeImages,0);tipGlow.visible=false;
+}
+function drawSkills(flash,progress){
+  const A=skillArt,light=flash?1:.55;
+  // 기본 베기: 자랐다가 꼬리부터 사라지는 강철빛 칼자국. 불·얼음 베기는 전 그림 그대로.
+  A.cut.visible=swing>0&&swingFrame==='slash';
+  if(A.cut.visible){
+    arc.visible=false;
+    paint(A.cut,'cut'+Math.min(5,Math.floor(progress*6.6)),p.x,p.y).setRotation(angle).setFlipY(cutFace<0).setScale(cuts.slash.range/138).setAlpha(flash?1:.7);
+  }
+  let nh=0,low=0,ns=0;
+  for(let i=0;i<nmark;i++){
+    const q=marks[i],u=q.t/markLife[q.kind],big=q.m.size>20?1.5:1;
+    if(q.kind==='slash'){paint(A.sparks[ns++],'bit'+(24+Math.floor(u*7)),q.x,q.y-8).setScale(.5*big).setRotation(q.id%7).setAlpha(light);continue}
+    if(q.kind==='sun'){if(!lowFx)paint(A.sparks[ns++],'bit'+(24+Math.floor(u*7)),q.x,q.y-10).setScale(.72*big).setRotation(q.id%7).setAlpha(light);continue}
+    // 번개: 터짐은 짧게, 몸을 감싼 전기는 조금 더 남는다
+    if(q.t<.2&&nh<A.hits.length)paint(A.hits[nh++],'zap'+Math.floor(q.t/.2*7),q.x,q.y-6).setScale(.5*big).setRotation(q.id%6).setAlpha(light);
+    if(q.t>.06&&nh<A.hits.length)paint(A.hits[nh++],'zap'+(8+Math.min(3,Math.floor(u*4))),q.x,q.y-6).setScale((q.id%2?-.5:.5)*big,.5*big).setRotation(0).setAlpha(light*(1-u*u));
+    if(!lowFx&&low<A.ground.length)paint(A.ground[low++],'zap'+(12+Math.min(3,Math.floor(u*4))),q.x,q.y+12).setScale(.5*big).setAlpha(light*(1-u));
+  }
+  hideTail(A.hits,nh);hideTail(A.ground,low);hideTail(A.sparks,ns);
+  paintZaps(flash);
+}
+function paintZaps(flash){
+  const A=skillArt,a=S.bolt,tick=Math.floor(time*(flash?16:7)),light=flash?1:.6;let near=0,nb=0;
+  for(let i=0;i<nl;i++){
+    const q=bolts[i],first=!q.hop,x=first?tipX:q.x,y=first?tipY:q.y-6,u=q.done?1:clamp(q.t/a.step,.15,1),old=q.done?clamp((q.t-a.step)/q.long,0,1):0;
+    const ex=q.endX-x,ey=q.endY-6-y,d=Math.hypot(ex,ey)*u;
+    if(first)near=Math.max(near,1-old);
+    paint(A.bolts[i],'bolt'+(q.seed+tick)%8,x,y).setRotation(Math.atan2(ey,ex)).setDisplaySize(Math.max(8,d),clamp(d*.3,24,46)*(first?1.25:1)*(1-q.hop*.06)*(1-.45*old)).setFlipY(!!(q.seed+tick&8)).setAlpha(light*(1-old**2));
+  }
+  hideTail(A.bolts,nl);
+  const ready=skills.bolt&&!over&&!finish?clamp(1-boltCD/.28,0,1):0,glow=rising||over||finish?0:Math.max(near,ready);
+  A.glow.visible=A.tip.visible=glow>.02;
+  if(glow>.02){
+    show(A.glow,tipX,tipY).setDisplaySize(46*glow,46*glow).setAlpha(.7*glow*light);
+    paint(A.tip,'zap'+(1+tick%2),tipX,tipY).setScale(.2+.16*glow).setRotation(tick*1.9).setAlpha(glow*light);
+  }
+  // 반짝 번개 덤: 줄기 끝의 큰 터짐
+  for(let i=0;i<nsurge;i++){
+    const q=surges[i],v=(q.t-Y.bolt.wait)/Y.bolt.show,d=Y.bolt.radius*2.3;
+    if(v>0&&v<1)paint(A.bursts[nb++],'zap'+Math.min(7,Math.floor(v*8)),q.x,q.y-4).setDisplaySize(d,d).setRotation(q.turn).setAlpha(flash?1:.5);
+  }
+  hideTail(A.bursts,nb);
 }
 function buildStorm(page){
   const scene=game.scene.scenes[0],kids=scene.children,sheet=scene.textures.addImage('fx',page);
@@ -3625,19 +3783,21 @@ function drawStorms(flash){
   stormsNow().forEach((q,k)=>{
     const v=storm.sets[k],far=a.range[q.rank],age=q.t-a.born,left=a.life+a.fade-age,n=gales.indexOf(q),t=time+n*.6;
     const size=(.9+far/300)*.86,grow=1-(1-clamp(age/.3,0,1))**3,fade=clamp(age/.2,0,1)*clamp(left/.3,0,1),x=q.x,y=q.y+6;
+    const [ax,ay]=galeAt(q,age-.05),[bx,by]=galeAt(q,age+.05),full=TAU*a.orbit[0]/a.life*.1/(1-a.ease),tilt=-a.lean*(bx-ax)/full,tall=1+.07*(by-ay)/full;
     show(v.dark,x,y-2).setDisplaySize(far*1.9,far*1.24).setAlpha(.62*fade);
     show(v.light,x,y-2).setDisplaySize(far*1.1,far*.6).setAlpha(.34*fade*light);
     // 처음 한 번 크게 퍼지고, 그 뒤로는 낮게 돈다
     if(age<.62)wave(v.wave,age/.62,x,y-6,far,clamp(left/.2,0,1));else wave(v.wave,age/.62%1,x,y-6,far*.78,.5*clamp(left/.2,0,1));
     v.dust.forEach((e,i)=>{
       const u=(age*1.25+i/v.dust.length)%1,b=i*2.4,d=10+u*far*.5;if(lowFx&&i%2||age<u/1.25-.02)return;
-      bit(e,2,Math.floor(u*7),x+Math.cos(b+u)*d,y-2+Math.sin(b+u)*d*.5-u*7,24+u*10,.62*fade);
+      const [sx,sy]=galeAt(q,age-u/1.25);
+      bit(e,2,Math.floor(u*7),sx+Math.cos(b+u)*d,sy+4+Math.sin(b+u)*d*.5-u*7,24+u*10,.62*fade);
     });
-    paint(v.body,'flow'+(age<.09?0:age<.18?1:left<.13?3:left<.26?2:4+Math.floor(t*24)%12),x,y).setScale(size/2).setAlpha(clamp(age/.08,0,1)*stormLook.glass);
+    paint(v.body,'flow'+(age<.09?0:age<.18?1:left<.13?3:left<.26?2:4+Math.floor(t*24)%12),x,y).setScale(size/2,size/2*tall).setRotation(tilt).setAlpha(clamp(age/.08,0,1)*stormLook.glass);
     for(let i=0;i<stormLook.bits;i++){
       if(lowFx&&i%3)continue;
       const u=(i*.271+t*(.34+i%3*.08))%1,b=t*(8-3.2*u)+i*2.4,r=(13+42*u**1.1)*size*1.06,z=Math.sin(b),near=z>0,leaf=i%2;
-      bit((near?v.front:v.back)[i],leaf,i*3%8,x+Math.cos(b)*r,y-u*98*size*(.3+.7*grow)+z*r*.33,(leaf?17:i%4?11:17)*(near?1:.82),
+      bit((near?v.front:v.back)[i],leaf,i*3%8,x+Math.cos(b)*r+tilt*u*98*size,y-u*98*size*(.3+.7*grow)+z*r*.33,(leaf?17:i%4?11:17)*(near?1:.82),
         clamp(age/.12,0,1)*clamp(left/.28,0,1)*Math.sin(Math.min(1,u*6)*Math.PI/2)*(1-u**4)*(near?1:.75),b*.8+i);
     }
     // 맞은 적에게 작은 불꽃
@@ -3711,6 +3871,58 @@ function drawGales(flash){
     if(pop>=0)hideTail(v.low,0);
   });
 }
+// 태양의 검: 강철 날의 큰 검, 금빛 불꽃 꼬리, 바닥의 둥근 빛과 빛줄기, 먼지
+function buildSun(scene,kids,page){
+  const tex=scene.textures.addImage('sunArt',page),F=window.DESERT_SUN.frames;
+  for(const k in F)tex.add(k,0,...F[k]);
+  scene.textures.addCanvas('sunRays',sprite(256,256,g=>{
+    g.translate(128,128);
+    for(let i=0;i<14;i++){
+      const a=i*TAU/14,w=i%2 ? .05 : .09,far=i%2?96:126,l=g.createRadialGradient(0,0,14,0,0,far);
+      l.addColorStop(0,'#fff3b8d0');l.addColorStop(.4,'#ffc94a80');l.addColorStop(1,'#ff9a1e00');
+      g.fillStyle=l;g.beginPath();g.moveTo(0,0);g.lineTo(Math.cos(a-w)*far,Math.sin(a-w)*far);g.lineTo(Math.cos(a+w)*far,Math.sin(a+w)*far);g.fill();
+    }
+  }));
+  const put=(ref,name,key='sunArt')=>{const q=scene.add.image(0,0,key,name).setVisible(false);kids.moveBelow(q,ref);return q};
+  const low=galeView[0].floor,top=zaps[0],dim=scene.add.rectangle(0,0,C.maxWidth+80,C.maxHeight+80,0x180a24).setVisible(false);kids.moveBelow(dim,low);
+  const A=desert.sword={page,cut:F.sword,dim,shade:put(low,'galeFloor','glow').setTint(0x1a0c04),warm:put(low,'galeFloor','glow').setTint(0xffb43c),ring:put(low,'sun0'),
+    rays:put(low,undefined,'sunRays'),halo:put(low,'galeFloor','glow').setTint(0xffe9a0).setBlendMode(Phaser.BlendModes.ADD),
+    tail:put(top,'tail0'),ghosts:pool(2,()=>put(top,'sword').setOrigin(.02,.5)),sword:put(top,'sword').setOrigin(.02,.5),dust:[]};
+  A.all=[dim,A.shade,A.warm,A.ring,A.rays,A.halo,A.tail,...A.ghosts,A.sword];A.put=put;
+}
+function drawSun(flash){
+  const q=beam,A=desert.sword,Z=U.sun,light=flash?1:.55,on=q.sun&&(q.wind>0||q.t>0||q.fade>0)&&!over;
+  for(const e of A.all)e.visible=false;
+  for(let i=0;i<grains.length;i++){
+    const e=desert.grains[i],g=grains[i];e.visible=i<ngrain;
+    if(i<ngrain)e.setPosition(g.x,g.y).setScale(.45+.2*(i%3)).setAlpha(Math.min(1,2*(1-g.t/Z.grain)));
+  }
+  if(!on)return;
+  // 먼지 그림은 돌개바람 파일(fx.js)에 있다. 아직 못 읽었으면 먼지만 빠진다.
+  if(storm&&!A.dust.length){A.dust=pool(18,()=>A.put(zaps[0],'bit16','fx').setTint(0xffe2ac));A.all.push(...A.dust);desert.extra.push(...A.dust)}
+  // 칼자루는 기사 바로 밖, 칼끝은 reach 에 닿는다
+  const wind=q.wind>0,up=wind?1-(q.wind/U.charge)**3:1,gone=wind||q.t>0?1:q.fade/Z.fade,a=(wind?0:q.t>0?q.swept:TAU)-Math.PI/2;
+  const y=p.y-8,hold=30,size=Math.max(.05,(q.reach-hold)/620*(wind?.35+.65*up:1)),far=q.reach*up;
+  const blade=(img,b,alpha)=>show(img,p.x+Math.cos(b)*hold,y+Math.sin(b)*hold).setRotation(b).setScale(size,size*1.25).setAlpha(alpha);
+  A.dim.setVisible(true).setPosition(p.x,p.y).setAlpha((flash?.34:.2)*(wind?up:gone));
+  show(A.shade,p.x,p.y+6).setDisplaySize(far*1.5,far*.9).setAlpha(.4*gone);
+  show(A.warm,p.x,p.y+6).setDisplaySize(far*2.2,far*1.5).setAlpha(.4*gone*light);
+  show(A.rays,p.x,y).setDisplaySize(far*2,far*2).setRotation(time*.5).setAlpha((wind?up:.7)*gone*light);
+  if(wind)show(A.halo,p.x,y+4).setDisplaySize(150*up,150*up).setAlpha(.55*up*light);
+  else{
+    const age=q.t>0?Z.turn-q.t:Z.turn+Z.fade-q.fade;
+    paint(A.ring,'sun'+Math.min(7,Math.floor(age/(Z.turn+Z.fade)*8)),p.x,p.y+4).setDisplaySize(q.reach*2.25,q.reach*2.25).setAlpha(.95*Math.min(1,gone*1.6));
+    let k=-1;while(k<3&&q.swept>=[.7,1.35,2,2.6][k+1]*.8)k++;
+    if(k>=0)paint(A.tail,'tail'+k,p.x,y).setRotation(a).setScale(q.reach/252).setAlpha((flash?1:.7)*gone);
+    if(q.t>0&&q.swept>.5)A.ghosts.forEach((e,i)=>blade(e,a-.13*(i+1),.34-.14*i));
+    A.dust.forEach((e,i)=>{
+      if(lowFx&&i%2)return;
+      const b=TAU*i/A.dust.length+.3,v=(age-Z.turn*(.5-Math.cos(b/2)/2))/.5,d=q.reach*(.72+.34*v),c=b-Math.PI/2;
+      if(v>0&&v<1)paint(e,'bit'+(16+Math.floor(v*7)),p.x+Math.cos(c)*d,y+10+Math.sin(c)*d-v*10).setScale(.62+.3*v).setAlpha(.85*(1-v*v));
+    });
+  }
+  blade(A.sword,a,wind?Math.min(1,up*1.6):gone);
+}
 function drawMagic(flash){
   const s=skills.spin-1,a=evolved?V:S.spin,n=s<0||over||finish&&K.knight?0:evolved?V.count:a.count[s];
   const t=C.evolution-busyTime,burst=busyTime&&t>=C.gather;
@@ -3751,12 +3963,14 @@ function drawMagic(flash){
   hideTail(flySparks,nf);  hideTail(flySwords,nf);hideTail(flyTails,nf);
   const q=beam;
   moon.visible=q.t>0&&!q.big;wideMoon.visible=q.t>0&&q.big;wake.visible=!lowFx&&!!(q.t||q.fade);
-  if(wake.visible||q.t>0){
+  if(!q.sun&&(wake.visible||q.t>0)){
     const x=q.x+q.c*q.front,y=q.y+q.s*q.front;
     if(wake.visible)paint(wake,q.wake,x,y).setRotation(q.a).setDisplaySize(Math.max(1,q.front+q.length),q.width*2)
       .setAlpha(.58*(q.t?1:q.fade/U.trail));
     if(q.t)paint(q.big?wideMoon:moon,q.moon,x,y).setRotation(q.a).setDisplaySize(94*q.width/U.width,q.width*2).setAlpha(flash ? .82 :.61);
   }
+  if(q.sun)moon.visible=wideMoon.visible=wake.visible=false;
+  if(desert.sword)drawSun(flash);
   if(castle.moon){
     const on=!!q.cross,x=q.x-q.s*q.front*q.other/q.length,y=q.y+q.c*q.front*q.other/q.length;
     castle.wake.visible=on&&wake.visible;castle.moon.visible=on&&q.t>0&&!q.big;castle.wideMoon.visible=on&&q.t>0&&q.big;
@@ -4197,7 +4411,7 @@ function draw(){
   hideTail(fxImages,nfx);
   danger();
   show(foot,p.x,p.y+15);
-  drawKnight(progress);tilt();drawZaps(flash);drawItems(flash);
+  drawKnight(progress);tilt();if(skillArt)drawSkills(flash,progress);else drawZaps(flash);drawItems(flash);
   for(let i=0;i<ne;i++){
     const n=embers[i],t=n.t/C.pop;
     paint(burnLabels[i],burnKeys[S.fire.effect.burn.indexOf(n.v)],n.x+12,n.y-18-30*t).setAlpha(Math.min(1,3*(1-t)));
@@ -4334,6 +4548,13 @@ const empty=pool(C.slots+1,()=>{
 function drawBadge(){
   const g=$('ultArt').getContext('2d'),moon=(x,w)=>g.drawImage(art.slashMoon,x,0,w,64);
   g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,64,64);
+  if(ultRank>2&&desert.sword){
+    const {page,cut}=desert.sword;g.setTransform(1,0,0,1,32,32);
+    for(let i=0;i<10;i++){g.rotate(TAU/10);g.fillStyle=i%2?'#ffd34d':'#ff9a2a';g.beginPath();g.moveTo(-5,-12);g.lineTo(5,-12);g.lineTo(0,-31);g.fill()}
+    g.fillStyle='#ffe58a';g.beginPath();g.arc(0,0,15,0,TAU);g.fill();
+    g.rotate(-Math.PI/4);g.imageSmoothingQuality='high';g.drawImage(page,...cut,-34,-13,68,26);
+    g.setTransform(1,0,0,1,0,0);return;
+  }
   if(ultRank>1){
     // 엇갈린 검기 두 줄: 가운데가 굵고 끝이 가는 빛
     for(const a of [Math.PI/4,-Math.PI/4])for(const [w,c] of [[9,'#ff8a2a'],[6,'#ffd34d'],[2.6,'#fffdf0']]){
@@ -4688,7 +4909,7 @@ function jumpTest(target){
     }
   }
   time=target.at;introduced=true;
-  if(target===K&&stage.cross)setRank(2);
+  if(target===K)setRank(topRank());
   if(target===R)golem();
   encounters();hud();
   $('tests').hidden=true;$('menu').setAttribute('aria-expanded','false');
@@ -4766,7 +4987,7 @@ $('up').onclick=()=>{
   xp+=need;checkLevel();hud();$('up').blur();
 };
 $('skip').onclick=()=>{skip(C.skip);$('skip').blur()};
-window.__sv=Object.freeze({get painted(){return !!storm},stormLook,
+window.__sv=Object.freeze({get painted(){return !!storm},get skillArt(){return !!skillArt},stormLook,
   start:begin,get save(){return readSave()},get paidOut(){return paid},get power(){return {hp:C.hp,speed:C.speed,heal:C.heal,magnet:C.magnet+pullPlus,slots:C.slots}},shop:openShop,closeShop,buy,buySlot,askSlot,testGold,makeCode,readCode,pickStars,get stars(){return starRank},get rule(){return [stage.tough,stage.sting]},get waiting(){return waiting},get stage(){return stageId},travel:id=>travel(id,$('castleTest')),home,
   get sound(){return sound.info()},get music(){return music.info()},
   get renderer(){return game?.renderer?.type===Phaser.WEBGL?'webgl':'canvas'},
